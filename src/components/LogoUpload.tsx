@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { Upload, X, Image } from 'lucide-react';
+import { X, Image } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 interface LogoUploadProps {
   currentLogo?: string;
@@ -11,6 +12,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { showToast } = useToast();
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -41,12 +43,12 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
 
   const handleFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file');
+      showToast('File harus berupa gambar (PNG, JPG, SVG).', 'error');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) { // 5MB limit
-      alert('File size must be less than 5MB');
+      showToast('Ukuran logo maksimal 5MB.', 'error');
       return;
     }
 
@@ -66,7 +68,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
 
   return (
     <div className="space-y-4">
-      <label className="block text-sm font-medium text-gray-700">Logo Bisnis</label>
+      <p id="logo-upload-label" className="block text-sm font-medium text-gray-700">Logo Bisnis</p>
       
       {currentLogo ? (
         <div className="relative inline-block">
@@ -82,6 +84,8 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           <button
             type="button"
             onClick={onLogoRemove}
+            aria-label="Hapus logo"
+            title="Hapus logo"
             className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
           >
             <X size={12} />
@@ -97,6 +101,16 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           onDragOver={handleDrag}
           onDrop={handleDrop}
           onClick={onButtonClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onButtonClick();
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-labelledby="logo-upload-label"
+          aria-describedby="logo-upload-hint"
         >
           <input
             ref={fileInputRef}
@@ -104,6 +118,8 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
             className="hidden"
             accept="image/*"
             onChange={handleChange}
+            tabIndex={-1}
+            aria-hidden
           />
           
           {uploading ? (
@@ -117,7 +133,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
               <p className="text-sm text-gray-600">
                 <span className="font-medium text-blue-600">Click to upload</span> or drag and drop
               </p>
-              <p className="text-xs text-gray-500 mt-1">PNG, JPG, GIF up to 5MB</p>
+              <p id="logo-upload-hint" className="text-xs text-gray-500 mt-1">PNG, JPG, GIF up to 5MB</p>
             </div>
           )}
         </div>

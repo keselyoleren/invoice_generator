@@ -450,8 +450,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           />
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('businessName')}</label>
+            <label htmlFor="business-name" className="block text-sm font-medium text-gray-700">{t('businessName')}</label>
             <input
+              id="business-name"
               type="text"
               name="name"
               value={formData.business.name}
@@ -463,8 +464,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('email')}</label>
+            <label htmlFor="business-email" className="block text-sm font-medium text-gray-700">{t('email')}</label>
             <input
+              id="business-email"
               type="email"
               name="email"
               value={formData.business.email}
@@ -476,8 +478,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('address')}</label>
+            <label htmlFor="business-address" className="block text-sm font-medium text-gray-700">{t('address')}</label>
             <textarea
+              id="business-address"
               name="address"
               value={formData.business.address}
               onChange={handleBusinessChange}
@@ -489,8 +492,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('phone')} <span className="text-gray-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
+            <label htmlFor="business-phone" className="block text-sm font-medium text-gray-700">{t('phone')} <span className="text-gray-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
             <input
+              id="business-phone"
               type="tel"
               inputMode="tel"
               name="phone"
@@ -506,8 +510,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <div className="space-y-4">
           <h3 className="text-lg font-medium text-gray-700">{t('customerInfo')}</h3>
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('customerName')}</label>
+            <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700">{t('customerName')}</label>
             <input
+              id="customer-name"
               type="text"
               name="name"
               value={formData.customer.name}
@@ -519,8 +524,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('email')}</label>
+            <label htmlFor="customer-email" className="block text-sm font-medium text-gray-700">{t('email')}</label>
             <input
+              id="customer-email"
               type="email"
               name="email"
               value={formData.customer.email}
@@ -532,8 +538,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('address')}</label>
+            <label htmlFor="customer-address" className="block text-sm font-medium text-gray-700">{t('address')}</label>
             <textarea
+              id="customer-address"
               name="address"
               value={formData.customer.address}
               onChange={handleCustomerChange}
@@ -545,8 +552,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">{t('phone')} <span className="text-gray-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
+            <label htmlFor="customer-phone" className="block text-sm font-medium text-gray-700">{t('phone')} <span className="text-gray-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
             <input
+              id="customer-phone"
               type="tel"
               inputMode="tel"
               name="phone"
@@ -562,8 +570,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700">{t('invoiceNumber')}</label>
+          <label htmlFor="invoice-number" className="block text-sm font-medium text-gray-700">{t('invoiceNumber')}</label>
           <input
+            id="invoice-number"
             type="text"
             name="invoiceNumber"
             value={formData.invoiceNumber}
@@ -573,8 +582,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">{t('date')}</label>
+          <label htmlFor="invoice-date" className="block text-sm font-medium text-gray-700">{t('date')}</label>
           <input
+            id="invoice-date"
             type="date"
             name="date"
             value={formData.date}
@@ -584,8 +594,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">{t('dueDate')}</label>
+          <label htmlFor="invoice-due-date" className="block text-sm font-medium text-gray-700">{t('dueDate')}</label>
           <input
+            id="invoice-due-date"
             type="date"
             name="dueDate"
             value={formData.dueDate}
@@ -611,8 +622,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">{t('status')}</label>
-        <div className="grid grid-cols-3 gap-2">
+        <p id="invoice-status-label" className="block text-sm font-medium text-gray-700 mb-2">{t('status')}</p>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="invoice-status-label">
           {([
             { value: 'Dp', label: t('Dp'), ring: 'ring-blue-500', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-500' },
             { value: 'Belum Terbayar', label: t('BelumTerbayar'), ring: 'ring-amber-500', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-500' },
@@ -624,6 +635,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                 type="button"
                 key={opt.value}
                 onClick={() => handleStatusChange(opt.value)}
+                aria-pressed={active}
                 className={`px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${active ? `${opt.bg} ${opt.text} ${opt.border} shadow-sm` : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
               >
                 {opt.label}
@@ -648,11 +660,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-blue-900 mb-1.5">{t('downPaymentMode')}</label>
-            <div className="inline-flex rounded-lg bg-white p-1 shadow-sm border border-blue-100">
+            <p id="dp-mode-label" className="block text-xs font-medium text-blue-900 mb-1.5">{t('downPaymentMode')}</p>
+            <div className="inline-flex rounded-lg bg-white p-1 shadow-sm border border-blue-100" role="group" aria-labelledby="dp-mode-label">
               <button
                 type="button"
                 onClick={() => handleDpModeChange('percentage')}
+                aria-pressed={formData.downPaymentMode !== 'amount'}
                 className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${formData.downPaymentMode !== 'amount' ? 'bg-blue-600 text-white shadow' : 'text-blue-700 hover:text-blue-900'}`}
               >
                 % {t('percentage')}
@@ -660,6 +673,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               <button
                 type="button"
                 onClick={() => handleDpModeChange('amount')}
+                aria-pressed={formData.downPaymentMode === 'amount'}
                 className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${formData.downPaymentMode === 'amount' ? 'bg-blue-600 text-white shadow' : 'text-blue-700 hover:text-blue-900'}`}
               >
                 {formData.currency === 'usd' ? '$' : 'Rp'} {t('fixedAmount')}
@@ -669,7 +683,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
           {formData.downPaymentMode === 'amount' ? (
             <div>
-              <label className="block text-xs font-medium text-blue-900 mb-1">{t('fixedAmount')}</label>
+              <label htmlFor="dp-amount" className="block text-xs font-medium text-blue-900 mb-1">{t('fixedAmount')}</label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <span className="text-gray-500 text-sm font-medium">
@@ -677,6 +691,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                   </span>
                 </div>
                 <input
+                  id="dp-amount"
                   type="number"
                   inputMode="decimal"
                   name="downPaymentAmount"
@@ -694,12 +709,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-medium text-blue-900 mb-1">{t('percentage')}</label>
+              <label htmlFor="dp-percentage" className="block text-xs font-medium text-blue-900 mb-1">{t('percentage')}</label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <Percent className="h-4 w-4 text-gray-400" />
                 </div>
                 <input
+                  id="dp-percentage"
                   type="number"
                   inputMode="numeric"
                   name="downPaymentPercentage"
@@ -781,22 +797,25 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                   onClick={() => removeItem(item.id)}
                   className="text-red-500 hover:text-red-700 p-1"
                   title={language === 'id' ? 'Hapus item' : 'Delete item'}
+                  aria-label={language === 'id' ? 'Hapus item' : 'Delete item'}
                 >
-                  <Trash2 size={18} />
+                  <Trash2 size={18} aria-hidden />
                 </button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                 {/* Description */}
                 <div className="md:col-span-4">
-                  <label className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('description')}</label>
+                  <label htmlFor={`item-${item.id}-description`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('description')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <Tag className="h-4 w-4 text-gray-400" />
                     </div>
                     <input
+                      id={`item-${item.id}-description`}
                       type="text"
                       value={item.description}
+                      aria-label={t('description')}
                       onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
                       required
                       className={itemInputClass}
@@ -807,12 +826,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
                 {/* Quantity */}
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('quantity')}</label>
+                  <label htmlFor={`item-${item.id}-quantity`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('quantity')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <Hash className="h-4 w-4 text-gray-400" />
                     </div>
                     <input
+                      id={`item-${item.id}-quantity`}
                       type="number"
                       inputMode="numeric"
                       value={item.quantity}
@@ -830,7 +850,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
                 {/* Price */}
                 <div className="md:col-span-3">
-                  <label className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('price')}</label>
+                  <label htmlFor={`item-${item.id}-price`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('price')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <span className="text-gray-500 sm:text-sm font-medium">
@@ -838,6 +858,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                       </span>
                     </div>
                     <input
+                      id={`item-${item.id}-price`}
                       type="number"
                       inputMode="decimal"
                       value={item.price}
@@ -855,12 +876,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
                 {/* Tax */}
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('tax')}</label>
+                  <label htmlFor={`item-${item.id}-tax`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('tax')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <Percent className="h-4 w-4 text-gray-400" />
                     </div>
                     <input
+                      id={`item-${item.id}-tax`}
                       type="number"
                       inputMode="decimal"
                       value={item.tax || 0}
@@ -886,8 +908,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                     onClick={() => removeItem(item.id)}
                     className="hidden md:flex items-center justify-center w-8 h-8 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
                     title={language === 'id' ? 'Hapus item' : 'Delete item'}
+                    aria-label={language === 'id' ? 'Hapus item' : 'Delete item'}
                   >
-                    <Trash2 size={18} />
+                    <Trash2 size={18} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -911,8 +934,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">{t('bankTransfer')}</label>
+        <label htmlFor="invoice-notes" className="block text-sm font-medium text-gray-700">{t('bankTransfer')}</label>
         <textarea
+          id="invoice-notes"
           name="notes"
           value={formData.notes}
           onChange={handleChange}
@@ -923,8 +947,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">{t('termsConditions')}</label>
+        <label htmlFor="invoice-terms" className="block text-sm font-medium text-gray-700">{t('termsConditions')}</label>
         <textarea
+          id="invoice-terms"
           name="terms"
           value={formData.terms}
           onChange={handleChange}
