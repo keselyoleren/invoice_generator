@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import InvoiceForm from '../components/InvoiceForm';
 import InvoicePreview from '../components/InvoicePreview';
@@ -7,7 +7,7 @@ import { useInvoices } from '../context/InvoiceContext';
 import { useToast } from '../context/ToastContext';
 import { Invoice, InvoiceFormData } from '../types/invoice';
 import { Download, ArrowLeft, FileText, CheckCircle2, Pencil, Eye } from 'lucide-react';
-import { usePDF } from 'react-to-pdf';
+import { downloadInvoicePdf } from '../utils/pdf';
 import { InvoiceTemplate } from '../components/TemplateSelector';
 import { formatCurrency } from '../utils/format';
 
@@ -57,21 +57,23 @@ const CreateInvoice: React.FC = () => {
     };
   }, [parentInvoice]);
 
-  const { toPDF, targetRef } = usePDF({
-    filename: `invoice-${previewInvoice?.invoiceNumber || 'new'}.pdf`,
-    resolution: 2,
-    page: {
-      format: 'A4',
-      orientation: 'portrait',
-      margin: 2,
-    },
-    canvas: {
-      mimeType: 'image/jpeg',
-      qualityRatio: 0.92,
-      useCORS: true,
-      logging: false,
-    },
-  });
+  const targetRef = useRef<HTMLDivElement>(null);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const exportPdf = async () => {
+    if (!targetRef.current || isExporting) return;
+    setIsExporting(true);
+    try {
+      await downloadInvoicePdf(targetRef.current, {
+        filename: `invoice-${previewInvoice?.invoiceNumber || 'new'}.pdf`,
+      });
+    } catch (error) {
+      console.error('Failed to generate PDF', error);
+      showToast('Gagal membuat PDF. Silakan coba lagi.', 'error');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleSubmit = async (data: InvoiceFormData) => {
     setIsSaving(true);
@@ -91,7 +93,7 @@ const CreateInvoice: React.FC = () => {
   const handleDownloadPDF = () => {
     if (!previewInvoice) return;
     if (!targetRef.current) return;
-    toPDF();
+    exportPdf();
   };
 
   const pageTitle = parentInvoice ? 'Buat Invoice Pelunasan' : 'Buat Invoice Baru';
@@ -116,9 +118,10 @@ const CreateInvoice: React.FC = () => {
           {previewInvoice && (
             <button
               onClick={handleDownloadPDF}
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition active:scale-95"
+              disabled={isExporting}
+              className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition active:scale-95 disabled:opacity-60 disabled:cursor-wait"
             >
-              <Download size={16} className="mr-2" /> Download PDF
+              <Download size={16} className="mr-2" /> {isExporting ? 'Membuat PDF…' : 'Download PDF'}
             </button>
           )}
         </div>
@@ -199,7 +202,7 @@ const CreateInvoice: React.FC = () => {
                     template={selectedTemplate}
                   />
                 ) : (
-                  <div className="flex flex-col items-center justify-center text-gray-400 bg-white border-2 border-dashed border-gray-200" style={{ width: '210mm', height: '293mm' }}>
+                  <div className="flex flex-col items-center justify-center text-gray-400 bg-white border-2 border-dashed border-gray-200" style={{ width: '210mm', height: '297mm' }}>
                     <div className="p-4 bg-gray-50 rounded-full mb-4">
                       <FileText size={32} />
                     </div>
@@ -221,11 +224,9 @@ const CreateInvoice: React.FC = () => {
           top: 0,
           left: 0,
           width: '210mm',
-          height: '293mm',
           opacity: 0,
           pointerEvents: 'none',
           zIndex: -1,
-          overflow: 'hidden',
         }}
       >
         <div ref={targetRef}>
@@ -243,9 +244,10 @@ const CreateInvoice: React.FC = () => {
         <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 px-3 pt-3 pb-safe shadow-lg z-20">
           <button
             onClick={handleDownloadPDF}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] transition"
+            disabled={isExporting}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] transition disabled:opacity-60 disabled:cursor-wait"
           >
-            <Download size={16} /> Download PDF
+            <Download size={16} /> {isExporting ? 'Membuat PDF…' : 'Download PDF'}
           </button>
         </div>
       )}
