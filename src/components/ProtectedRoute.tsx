@@ -13,7 +13,8 @@ const FullScreen = ({ children }: { children: React.ReactNode }) => (
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     const { user, loading, logout } = useAuth();
-    const { status, retry } = useOrg();
+    const { status, retry, error } = useOrg();
+    const errorCode = (error as { code?: string } | null)?.code;
 
     if (loading) {
         return (
@@ -35,7 +36,14 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
                         <AlertTriangle size={22} aria-hidden />
                     </div>
                     <h1 className="mt-4 text-base font-semibold text-gray-900">Workspace gagal dimuat</h1>
-                    <p className="mt-1 text-sm text-gray-600">Periksa koneksi internet Anda, lalu coba lagi.</p>
+                    <p className="mt-1 text-sm text-gray-600">
+                        {errorCode === 'permission-denied'
+                            ? 'Akses ke data ditolak. Pastikan Firestore rules terbaru sudah di-deploy.'
+                            : 'Periksa koneksi internet Anda, lalu coba lagi.'}
+                    </p>
+                    {errorCode && (
+                        <p className="mt-2 text-xs font-mono text-gray-400">Kode: {errorCode}</p>
+                    )}
                     <div className="mt-5 flex flex-col gap-2">
                         <button
                             type="button"

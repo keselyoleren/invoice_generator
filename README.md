@@ -48,14 +48,14 @@ users/{uid}                            profil user + workspace aktif (activeOrgI
 organizations/{orgId}                  profil bisnis (workspace)
 organizations/{orgId}/members/{uid}    keanggotaan + role (owner/admin/staff/viewer)
 organizations/{orgId}/invoices/{id}    invoice milik workspace
-invoices/{id}                          data lama per-user, cadangan read-only
+invoices/{id}                          data lama per-user (cadangan; dikunci setelah transisi)
 ```
 
 Saat login, `bootstrapWorkspace` (`src/services/workspace.ts`) membuat workspace bila user belum punya, lalu menyalin invoice lama dari `invoices` ke workspace sekali saja (ID sama, aman diulang).
 
 ## Firebase
 
-- `firestore.rules`: akses berdasarkan keanggotaan workspace dan role; koleksi `invoices` lama read-only; koleksi lain tertutup. Diuji di `tests/emulator/firestore.rules.test.ts`.
+- `firestore.rules`: akses berdasarkan keanggotaan workspace dan role; koleksi `invoices` lama masih memakai aturan per-user selama masa transisi (dikunci read-only setelah semua user termigrasi); koleksi lain tertutup. Diuji di `tests/emulator/firestore.rules.test.ts`.
 - `firestore.indexes.json`: index `userId` + `createdAt desc` (data lama).
 - `storage.rules`: semua ditutup, karena Storage belum dipakai.
 
