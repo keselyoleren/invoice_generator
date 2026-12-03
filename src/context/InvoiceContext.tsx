@@ -13,6 +13,7 @@ import {
 import { db, auth } from '../config/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Invoice, InvoiceFormData } from '../types/invoice';
+import { calculateTotals } from '../utils/totals';
 
 interface InvoiceContextType {
   invoices: Invoice[];
@@ -83,49 +84,6 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
 
     return () => unsubscribe();
   }, [userId]);
-
-  const calculateTotals = (data: InvoiceFormData): {
-    subtotal: number;
-    taxTotal: number;
-    total: number;
-    downPaymentPercentage: number;
-    downPaymentAmount: number;
-    balanceDue: number;
-  } => {
-    const subtotal = data.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
-    const taxTotal = data.items.reduce((sum, item) => {
-      const itemTotal = item.quantity * item.price;
-      return sum + (itemTotal * (item.tax || 0)) / 100;
-    }, 0);
-    const total = subtotal + taxTotal;
-
-    let downPaymentPercentage = data.downPaymentPercentage || 0;
-    let downPaymentAmount = data.downPaymentAmount || 0;
-
-    if (data.status === 'Dp') {
-      if (data.downPaymentMode === 'amount') {
-        downPaymentAmount = Math.min(downPaymentAmount, total);
-        downPaymentPercentage = total > 0 ? (downPaymentAmount / total) * 100 : 0;
-      } else {
-        downPaymentPercentage = Math.min(Math.max(downPaymentPercentage, 0), 100);
-        downPaymentAmount = (total * downPaymentPercentage) / 100;
-      }
-    } else {
-      downPaymentPercentage = 0;
-      downPaymentAmount = 0;
-    }
-
-    const balanceDue = Math.max(total - downPaymentAmount, 0);
-
-    return {
-      subtotal,
-      taxTotal,
-      total,
-      downPaymentPercentage,
-      downPaymentAmount,
-      balanceDue
-    };
-  };
 
   const createInvoice = async (data: InvoiceFormData) => {
     if (!userId) throw new Error("User must be logged in to create an invoice");

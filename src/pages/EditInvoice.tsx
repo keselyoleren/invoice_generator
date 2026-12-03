@@ -5,7 +5,7 @@ import InvoicePreview from '../components/InvoicePreview';
 import PreviewScaler from '../components/PreviewScaler';
 import { useInvoices } from '../context/InvoiceContext';
 import { useToast } from '../context/ToastContext';
-import { InvoiceFormData } from '../types/invoice';
+import { Invoice, InvoiceFormData } from '../types/invoice';
 import { Download, ArrowLeft, Pencil, Eye } from 'lucide-react';
 import { downloadInvoicePdf } from '../utils/pdf';
 import { InvoiceTemplate } from '../components/TemplateSelector';
@@ -18,7 +18,7 @@ const EditInvoice: React.FC = () => {
   const { getInvoice, updateInvoice } = useInvoices();
   const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
-  const [previewInvoice, setPreviewInvoice] = useState<any>(null);
+  const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<InvoiceTemplate>('modern');
   const [mobileTab, setMobileTab] = useState<MobileTab>('form');
 

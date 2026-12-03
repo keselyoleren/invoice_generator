@@ -26,7 +26,7 @@ const CreateInvoice: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const [previewInvoice, setPreviewInvoice] = useState<any>(null);
+  const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<InvoiceTemplate>('modern');
 
   const parentInvoice: Invoice | undefined = (location.state as { parentInvoice?: Invoice } | null)?.parentInvoice;
