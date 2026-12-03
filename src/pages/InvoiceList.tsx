@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useInvoices } from '../context/InvoiceContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency, formatDate } from '../utils/format';
 import { outstandingByCurrency } from '../utils/outstanding';
+import ConfirmDialog from '../components/ConfirmDialog';
 import {
   Plus,
   CreditCard as Edit,
@@ -29,6 +30,7 @@ const InvoiceList: React.FC = () => {
   const { logout, user } = useAuth();
   const { showToast } = useToast();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
 
@@ -64,18 +66,21 @@ const InvoiceList: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string, invoiceNumber: string) => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus invoice ${invoiceNumber}?`)) {
-      setDeletingId(id);
-      try {
-        await deleteInvoice(id);
-        showToast('Invoice berhasil dihapus', 'success');
-      } catch (error) {
-        console.error('Failed to delete invoice', error);
-        showToast('Gagal menghapus invoice', 'error');
-      } finally {
-        setDeletingId(null);
-      }
+  const closeDeleteDialog = useCallback(() => setPendingDelete(null), []);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const { id } = pendingDelete;
+    setDeletingId(id);
+    try {
+      await deleteInvoice(id);
+      showToast('Invoice berhasil dihapus', 'success');
+      setPendingDelete(null);
+    } catch (error) {
+      console.error('Failed to delete invoice', error);
+      showToast('Gagal menghapus invoice', 'error');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -135,6 +140,7 @@ const InvoiceList: React.FC = () => {
           <div className="flex gap-2">
             <button
               onClick={handleLogout}
+              aria-label="Logout"
               className="flex-1 sm:flex-none inline-flex items-center justify-center px-3 sm:px-4 py-2 border border-gray-200 rounded-xl shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition"
             >
               <LogOut size={16} className="sm:mr-2" />
@@ -200,6 +206,7 @@ const InvoiceList: React.FC = () => {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Cari invoice atau pelanggan..."
+                aria-label="Cari invoice atau pelanggan"
                 className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
               />
             </div>
@@ -315,6 +322,7 @@ const InvoiceList: React.FC = () => {
                             <button
                               onClick={() => goToPelunasan(invoice)}
                               title="Buat invoice pelunasan"
+                              aria-label={`Buat invoice pelunasan untuk ${invoice.invoiceNumber}`}
                               className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-sm active:scale-95 transition"
                             >
                               <CheckCircle2 size={14} /> <span className="hidden xs:inline">Pelunasan</span><span className="xs:hidden">Lunasi</span>
@@ -323,14 +331,16 @@ const InvoiceList: React.FC = () => {
                           <Link
                             to={`/edit/${invoice.id}`}
                             title="Edit invoice"
+                            aria-label={`Edit invoice ${invoice.invoiceNumber}`}
                             className="p-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 active:scale-95 transition"
                           >
                             <Edit size={14} />
                           </Link>
                           <button
-                            onClick={() => handleDelete(invoice.id, invoice.invoiceNumber)}
+                            onClick={() => setPendingDelete(invoice)}
                             disabled={deletingId === invoice.id}
                             title="Hapus invoice"
+                            aria-label={`Hapus invoice ${invoice.invoiceNumber}`}
                             className="p-2 border border-red-200 rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 active:scale-95 transition"
                           >
                             {deletingId === invoice.id ? (
@@ -349,6 +359,25 @@ const InvoiceList: React.FC = () => {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        destructive
+        title="Hapus invoice?"
+        description={
+          pendingDelete && (
+            <>
+              Invoice <span className="font-semibold text-gray-900">#{pendingDelete.invoiceNumber}</span>
+              {pendingDelete.customer?.name && <> untuk {pendingDelete.customer.name}</>} akan dihapus permanen dan
+              tidak bisa dikembalikan.
+            </>
+          )
+        }
+        confirmLabel="Hapus"
+        loading={!!pendingDelete && deletingId === pendingDelete.id}
+        onConfirm={confirmDelete}
+        onCancel={closeDeleteDialog}
+      />
     </div>
   );
 };
