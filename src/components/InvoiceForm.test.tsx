@@ -8,6 +8,9 @@ import type { Organization } from '../types/organization';
 import type { InvoiceFormData } from '../types/invoice';
 
 vi.mock('../config/firebase', () => ({ db: {}, auth: {} }));
+vi.mock('../services/invoiceNumber', () => ({
+  peekNextInvoiceNumber: vi.fn(async () => 'INV/2026/12/0007'),
+}));
 
 const organization: Organization = {
   id: 'org1',
@@ -57,6 +60,22 @@ describe('InvoiceForm with a workspace', () => {
     expect(screen.getByLabelText('Jatuh Tempo')).toHaveValue('2026-12-17');
     expect((document.getElementById('invoice-notes') as HTMLTextAreaElement).value).toBe('Transfer bank:\nBCA 123456 a.n. Sinar');
     expect((document.getElementById('invoice-terms') as HTMLTextAreaElement).value).toBe('Bayar 14 hari');
+  });
+
+  it('leaves the number empty for the automatic sequence and shows the next number', async () => {
+    renderForm();
+    const input = screen.getByLabelText('Nomor Invoice');
+    expect(input).toHaveValue('');
+    expect(input).not.toBeRequired();
+    vi.useRealTimers();
+    expect(input).toHaveAttribute('placeholder', 'Otomatis');
+    expect(await screen.findByText('INV/2026/12/0007')).toBeInTheDocument();
+  });
+
+  it('keeps the number of an existing invoice', () => {
+    renderForm({ initialData: { invoiceNumber: 'INV-2026-5', business: { name: 'X', email: '', address: '' } } });
+    expect(screen.getByLabelText('Nomor Invoice')).toHaveValue('INV-2026-5');
+    expect(screen.getByText('Kosongkan untuk nomor otomatis.')).toBeInTheDocument();
   });
 
   it('keeps the business snapshot of an existing invoice and can refresh it', async () => {

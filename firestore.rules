@@ -6,6 +6,7 @@ rules_version = '2';
 //   organizations/{orgId}/members/{uid}      membership + role
 //   organizations/{orgId}/invoices/{id}      invoices of the workspace
 //   organizations/{orgId}/assets/{id}        images (logos), immutable
+//   organizations/{orgId}/counters/{id}      invoice number sequences
 //   invoices/{id}                            legacy per-user invoices (transition, see below)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -84,6 +85,20 @@ service cloud.firestore {
           && request.resource.data.dataUrl.size() <= 450000
           && request.resource.data.contentType in ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/gif'];
         allow update, delete: if false;
+      }
+
+      // Invoice number sequences, one document per period (invoice-2026-12, invoice-all).
+      // Only ever advanced by exactly one, so a sequence number is never handed out twice.
+      match /counters/{counterId} {
+        allow read: if isMember(orgId);
+        allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && counterId.matches('invoice-.+')
+          && request.resource.data.keys().hasOnly(['seq', 'updatedAt'])
+          && request.resource.data.seq == 1;
+        allow update: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && request.resource.data.keys().hasOnly(['seq', 'updatedAt'])
+          && request.resource.data.seq == resource.data.seq + 1;
+        allow delete: if false;
       }
 
       match /invoices/{invoiceId} {

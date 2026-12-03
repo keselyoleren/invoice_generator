@@ -135,6 +135,29 @@ describe('workspace invoices', () => {
   });
 });
 
+describe('invoice counters', () => {
+  const c = (uid: string, id = 'invoice-2026-12') => db(uid).doc(`organizations/${ORG}/counters/${id}`);
+
+  it('start at 1 and only ever advance by one', async () => {
+    await assertFails(c('staff').set({ seq: 5, updatedAt: 't' }));
+    await assertSucceeds(c('staff').set({ seq: 1, updatedAt: 't' }));
+    await assertFails(c('staff').set({ seq: 1, updatedAt: 't' }));
+    await assertFails(c('staff').set({ seq: 3, updatedAt: 't' }));
+    await assertSucceeds(c('admin').set({ seq: 2, updatedAt: 't' }));
+    await assertFails(c('owner').set({ seq: 3, updatedAt: 't', extra: true }));
+    await assertFails(c('owner').delete());
+  });
+
+  it('are written by editors only and read by members', async () => {
+    await assertFails(c('viewer').set({ seq: 1, updatedAt: 't' }));
+    await assertFails(c('stranger').set({ seq: 1, updatedAt: 't' }));
+    await assertFails(c('owner', 'other').set({ seq: 1, updatedAt: 't' }));
+    await assertSucceeds(c('owner').set({ seq: 1, updatedAt: 't' }));
+    await assertSucceeds(c('viewer').get());
+    await assertFails(c('stranger').get());
+  });
+});
+
 describe('assets', () => {
   const logo = (createdBy: string, extra: object = {}) => ({
     kind: 'logo',

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { InvoiceFormData, InvoiceItem } from '../types/invoice';
@@ -9,6 +9,8 @@ import { calculateTotals } from '../utils/totals';
 import TemplateSelector, { InvoiceTemplate } from './TemplateSelector';
 import { formatCurrency } from '../utils/format';
 import { useImageSrc } from '../hooks/useImageSrc';
+import { db } from '../config/firebase';
+import { peekNextInvoiceNumber } from '../services/invoiceNumber';
 
 interface InvoiceFormProps {
   initialData?: Partial<InvoiceFormData>;
@@ -187,7 +189,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
   onTemplateChange,
   isLoading = false
 }) => {
-  const { organization } = useOrg();
+  const { organization, orgId } = useOrg();
   // Starting values for a new invoice come from the workspace profile (Settings).
   const [defaults] = useState(() => newInvoiceDefaults(organization ?? {}, new Date().toISOString().split('T')[0]));
   const [language, setLanguage] = useState<'en' | 'id'>(initialData?.language || defaults.language);
@@ -195,7 +197,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
   const t = (key: string) => translations[key]?.[language] || key;
 
   const [formData, setFormData] = useState<InvoiceFormData>({
-    invoiceNumber: initialData?.invoiceNumber || `INV-${new Date().getFullYear()}-${Math.floor(Math.random() * 1000)}`,
+    // Empty means "next number from the workspace sequence", assigned when the invoice is saved.
+    invoiceNumber: initialData?.invoiceNumber || '',
     date: initialData?.date || defaults.date,
     dueDate: initialData?.dueDate || defaults.dueDate,
     customer: initialData?.customer || {
@@ -226,6 +229,20 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     currency: initialData?.currency || defaults.currency,
     language: initialData?.language || defaults.language
   });
+
+  // Shows which number an empty field will get (the real one is reserved on save).
+  const [nextNumber, setNextNumber] = useState('');
+  const numberIsAuto = !formData.invoiceNumber.trim();
+  useEffect(() => {
+    if (!numberIsAuto || !orgId || !formData.date) return;
+    let active = true;
+    peekNextInvoiceNumber(db, orgId, organization?.numbering, formData.date)
+      .then(n => active && setNextNumber(n))
+      .catch(() => active && setNextNumber(''));
+    return () => {
+      active = false;
+    };
+  }, [numberIsAuto, orgId, organization?.numbering, formData.date]);
 
   const totals = useMemo(() => {
     const r = calculateTotals(formData);
@@ -482,9 +499,21 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             name="invoiceNumber"
             value={formData.invoiceNumber}
             onChange={handleChange}
-            required
-            className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+            placeholder="Otomatis"
+            aria-describedby="invoice-number-hint"
+            className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition placeholder:text-gray-400"
           />
+          <p id="invoice-number-hint" className="mt-1 text-xs text-gray-500">
+            {numberIsAuto ? (
+              nextNumber ? (
+                <>Berikutnya: <span className="inline-block whitespace-nowrap font-mono font-semibold text-gray-700">{nextNumber}</span></>
+              ) : (
+                'Nomor berikutnya dipakai saat disimpan.'
+              )
+            ) : (
+              'Kosongkan untuk nomor otomatis.'
+            )}
+          </p>
         </div>
         <div>
           <label htmlFor="invoice-date" className="block text-sm font-medium text-gray-700">{t('date')}</label>

@@ -18,6 +18,13 @@ export interface OrganizationDefaults {
   dueDays: number;
 }
 
+export interface InvoiceNumbering {
+  /** e.g. INV/{YYYY}/{MM}/{SEQ:4} */
+  format: string;
+  /** When the sequence starts again at 1. */
+  reset: 'yearly' | 'monthly' | 'never';
+}
+
 export interface Organization {
   id: string;
   name: string;
@@ -27,6 +34,8 @@ export interface Organization {
   logo: string;
   bankAccounts: BankAccount[];
   defaults: OrganizationDefaults;
+  /** Missing on workspaces created before numbering existed: DEFAULT_NUMBERING applies. */
+  numbering?: InvoiceNumbering;
   plan: Plan;
   ownerId: string;
   createdAt: string;
@@ -41,7 +50,7 @@ export interface Organization {
 export type OrganizationProfile = Pick<
   Organization,
   'name' | 'email' | 'phone' | 'address' | 'logo' | 'bankAccounts' | 'defaults'
->;
+> & { numbering: InvoiceNumbering };
 
 export interface Member {
   role: MemberRole;

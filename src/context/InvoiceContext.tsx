@@ -13,6 +13,8 @@ import { db } from '../config/firebase';
 import { useAuth } from './AuthContext';
 import { useOrg } from './OrgContext';
 import { paths } from '../services/workspace';
+import { allocateInvoiceNumber, InvoiceNumberTakenError, isInvoiceNumberTaken } from '../services/invoiceNumber';
+import { invoiceNumberKey } from '../utils/invoiceNumber';
 import { Invoice, InvoiceFormData } from '../types/invoice';
 import { calculateTotals } from '../utils/totals';
 
@@ -46,7 +48,7 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
   const [currentInvoice, setCurrentInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const { orgId } = useOrg();
+  const { orgId, organization } = useOrg();
   const userId = user?.uid ?? null;
 
   // Subscribe to the active workspace's invoices
@@ -81,9 +83,19 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
 
     const { subtotal, taxTotal, total, downPaymentPercentage, downPaymentAmount, balanceDue } = calculateTotals(data);
 
+    // Empty number = next number from the workspace sequence; a typed number must be unused.
+    let invoiceNumber = data.invoiceNumber.trim();
+    if (!invoiceNumber) {
+      invoiceNumber = await allocateInvoiceNumber(db, orgId, organization?.numbering, data.date);
+    } else if (await isInvoiceNumberTaken(db, orgId, invoiceNumber)) {
+      throw new InvoiceNumberTakenError(invoiceNumber);
+    }
+
     const now = new Date().toISOString();
     const newInvoiceData = {
       ...data,
+      invoiceNumber,
+      invoiceNumberKey: invoiceNumberKey(invoiceNumber),
       createdBy: userId,
       subtotal,
       taxTotal,
@@ -109,8 +121,17 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
 
     const { subtotal, taxTotal, total, downPaymentPercentage, downPaymentAmount, balanceDue } = calculateTotals(data);
 
+    let invoiceNumber = data.invoiceNumber.trim();
+    if (!invoiceNumber) {
+      invoiceNumber = await allocateInvoiceNumber(db, orgId, organization?.numbering, data.date);
+    } else if (await isInvoiceNumberTaken(db, orgId, invoiceNumber, id)) {
+      throw new InvoiceNumberTakenError(invoiceNumber);
+    }
+
     const updatedData = {
       ...data,
+      invoiceNumber,
+      invoiceNumberKey: invoiceNumberKey(invoiceNumber),
       subtotal,
       taxTotal,
       total,
