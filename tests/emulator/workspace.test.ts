@@ -163,6 +163,37 @@ describe('bootstrapWorkspace', () => {
     expect(invoices.size).toBe(450);
   }, 60_000);
 
+  it('normalizes invoices from the first app version while migrating', async () => {
+    const { db, user } = await signIn();
+    await env.withSecurityRulesDisabled(async ctx => {
+      await ctx.firestore().doc(`invoices/old-${user.uid}`).set({
+        userId: user.uid,
+        invoiceNumber: 'INV-001',
+        date: '2025-01-01',
+        dueDate: '2025-01-15',
+        customer: { name: 'C', email: '', address: '' },
+        business: { name: 'Lama', email: '', address: '' },
+        items: [],
+        status: 'paid',
+        currency: 'IDR',
+        language: 'id',
+        subtotal: 0,
+        taxTotal: 0,
+        total: 0,
+        createdAt: '2025-01-01T00:00:00Z',
+        template: 'modern',
+      });
+    });
+    const { orgId, migrated } = await bootstrapWorkspace(db, user);
+    expect(migrated).toBe(1);
+    const inv = (await getDoc(doc(db, `organizations/${orgId}/invoices/old-${user.uid}`))).data();
+    expect(inv).toMatchObject({ status: 'Lunas', currency: 'idr', invoiceNumber: 'INV-001', createdBy: user.uid });
+    expect(inv).not.toHaveProperty('template');
+    expect(inv).not.toHaveProperty('userId');
+    const org = (await getDoc(doc(db, `organizations/${orgId}`))).data();
+    expect(org?.defaults.currency).toBe('idr');
+  });
+
   it("keeps users' workspaces apart", async () => {
     const a = await signIn('A');
     const b = await signIn('B');

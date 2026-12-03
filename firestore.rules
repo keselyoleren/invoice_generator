@@ -38,8 +38,107 @@ service cloud.firestore {
       return request.resource.data.get(field, null) == resource.data.get(field, null);
     }
 
+    // ---- Schema helpers --------------------------------------------------------
+    // Optional fields: absent, or of the right type and size.
+    function optStr(d, k, max) {
+      return !(k in d) || (d[k] is string && d[k].size() <= max);
+    }
+    function optNum(d, k) {
+      return !(k in d) || d[k] is number;
+    }
+    function reqStr(d, k, min, max) {
+      return k in d && d[k] is string && d[k].size() >= min && d[k].size() <= max;
+    }
+    // On update only the fields being changed must be allowed ones, so documents
+    // written by older app versions with extra fields stay editable.
+    function changesOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function changed(k) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([k]);
+    }
+
+    // ---- Users -------------------------------------------------------------------
+    function userKeys() {
+      return ['activeOrgId', 'email', 'displayName', 'createdAt', 'legacyMigratedAt'];
+    }
+    function validUser(d) {
+      return optStr(d, 'activeOrgId', 128) && optStr(d, 'email', 320)
+        && optStr(d, 'displayName', 200) && optStr(d, 'createdAt', 40) && optStr(d, 'legacyMigratedAt', 40);
+    }
+
+    // ---- Workspaces --------------------------------------------------------------
+    function orgProfileKeys() {
+      return ['name', 'email', 'phone', 'address', 'logo', 'bankAccounts', 'defaults', 'numbering',
+        'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt'];
+    }
+    function validDefaults(v) {
+      return v is map
+        && v.keys().hasOnly(['currency', 'language', 'notes', 'terms', 'dueDays'])
+        && v.currency in ['idr', 'usd'] && v.language in ['id', 'en']
+        && optStr(v, 'notes', 5000) && optStr(v, 'terms', 5000)
+        && v.dueDays is int && v.dueDays >= 0 && v.dueDays <= 365;
+    }
+    function validNumbering(v) {
+      return v is map
+        && v.keys().hasOnly(['format', 'reset'])
+        && v.format is string && v.format.size() >= 1 && v.format.size() <= 40
+        && v.format.matches('.*[{]SEQ(:[1-8])?[}].*')
+        && v.reset in ['yearly', 'monthly', 'never'];
+    }
+    function validOrg(d, orgId) {
+      return reqStr(d, 'name', 1, 120)
+        && optStr(d, 'email', 320) && optStr(d, 'phone', 60) && optStr(d, 'address', 1000)
+        && ('bankAccounts' in d && d.bankAccounts is list && d.bankAccounts.size() <= 5)
+        && ('defaults' in d && validDefaults(d.defaults))
+        && (!('numbering' in d) || validNumbering(d.numbering))
+        && optStr(d, 'updatedAt', 40) && optStr(d, 'onboardingCompletedAt', 40) && optStr(d, 'logoMigratedAt', 40);
+    }
+    // A logo is set to an asset of this workspace (or removed); inline images and
+    // paths from older versions may stay but cannot be written anew.
+    function validLogoChange(d, orgId) {
+      return !changed('logo') || d.logo == '' || d.logo.matches('asset:' + orgId + '/[A-Za-z0-9]+');
+    }
+
+    // ---- Invoices ----------------------------------------------------------------
+    // Keep in sync with INVOICE_FIELDS in src/services/workspace.ts.
+    function invoiceKeys() {
+      return ['invoiceNumber', 'invoiceNumberKey', 'date', 'dueDate', 'customer', 'business', 'items',
+        'notes', 'terms', 'status', 'subtotal', 'taxTotal', 'total', 'downPaymentMode',
+        'downPaymentPercentage', 'downPaymentAmount', 'balanceDue', 'invoiceType', 'parentInvoiceId',
+        'parentInvoiceNumber', 'currency', 'language', 'createdAt', 'updatedAt', 'createdBy',
+        'migratedFromLegacyAt'];
+    }
+    function invoiceStatuses() {
+      return ['Dp', 'Belum Terbayar', 'Lunas'];
+    }
+    function validInvoice(d) {
+      return reqStr(d, 'invoiceNumber', 1, 60) && optStr(d, 'invoiceNumberKey', 60)
+        && reqStr(d, 'date', 0, 10) && reqStr(d, 'dueDate', 0, 10)
+        && d.customer is map && d.business is map
+        && d.items is list && d.items.size() <= 200
+        && optStr(d, 'notes', 5000) && optStr(d, 'terms', 5000)
+        && optNum(d, 'subtotal') && optNum(d, 'taxTotal') && optNum(d, 'total') && optNum(d, 'balanceDue')
+        && optNum(d, 'downPaymentPercentage') && optNum(d, 'downPaymentAmount')
+        && (!('downPaymentMode' in d) || d.downPaymentMode in ['percentage', 'amount'])
+        && (!('invoiceType' in d) || d.invoiceType in ['full', 'dp', 'pelunasan'])
+        && optStr(d, 'parentInvoiceId', 128) && optStr(d, 'parentInvoiceNumber', 64)
+        && reqStr(d, 'createdAt', 1, 40) && optStr(d, 'updatedAt', 40) && optStr(d, 'migratedFromLegacyAt', 40);
+    }
+    // Enumerations are strict for new invoices. Invoices from the first app version
+    // (status draft/sent/paid, currency IDR/USD) keep those values until changed.
+    function validInvoiceEnums(d, isNew) {
+      return (d.status in invoiceStatuses() || (!isNew && !changed('status')))
+        && (d.currency in ['idr', 'usd'] || (!isNew && !changed('currency')))
+        && (d.language in ['id', 'en'] || (!isNew && !changed('language')));
+    }
+
     match /users/{userId} {
-      allow read, create, update: if signedIn() && me() == userId;
+      allow read: if signedIn() && me() == userId;
+      allow create: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(userKeys()) && validUser(request.resource.data);
+      allow update: if signedIn() && me() == userId
+        && changesOnly(userKeys()) && validUser(request.resource.data);
       allow delete: if false;
     }
 
@@ -50,12 +149,15 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ownerId == me()
         && request.resource.data.plan == 'free'
-        && getAfter(memberPath(orgId)).data.role == 'owner';
+        && getAfter(memberPath(orgId)).data.role == 'owner'
+        && request.resource.data.keys().hasOnly(orgProfileKeys().concat(['ownerId', 'plan', 'createdAt']))
+        && validOrg(request.resource.data, orgId);
 
       // Plan and ownership change only on the server (billing, F6).
       allow update: if hasRole(orgId, ['owner', 'admin'])
-        && unchanged('ownerId')
-        && unchanged('plan');
+        && changesOnly(orgProfileKeys())
+        && validOrg(request.resource.data, orgId)
+        && validLogoChange(request.resource.data, orgId);
 
       allow delete: if false;
 
@@ -67,6 +169,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && memberId == me()
           && request.resource.data.role == 'owner'
+          && request.resource.data.keys().hasOnly(['role', 'email', 'displayName', 'joinedAt'])
           && !exists(orgPath(orgId))
           && getAfter(orgPath(orgId)).data.ownerId == me();
 
@@ -104,9 +207,16 @@ service cloud.firestore {
       match /invoices/{invoiceId} {
         allow read: if isMember(orgId);
         allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
-          && request.resource.data.createdBy == me();
+          && request.resource.data.createdBy == me()
+          && request.resource.data.keys().hasOnly(invoiceKeys())
+          && validInvoice(request.resource.data)
+          && validInvoiceEnums(request.resource.data, true);
+        // Totals are still computed by the app; they become server-only with Cloud Functions (F2-07).
         allow update: if hasRole(orgId, ['owner', 'admin', 'staff'])
-          && unchanged('createdBy');
+          && unchanged('createdBy') && unchanged('createdAt')
+          && changesOnly(invoiceKeys())
+          && validInvoice(request.resource.data)
+          && validInvoiceEnums(request.resource.data, false);
         allow delete: if hasRole(orgId, ['owner', 'admin']);
       }
     }

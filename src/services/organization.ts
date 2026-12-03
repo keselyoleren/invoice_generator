@@ -1,6 +1,6 @@
 import { doc, Firestore, updateDoc, writeBatch } from 'firebase/firestore';
 import { paths } from './workspace';
-import { isDataUrl, prepareLogoAsset } from './assets';
+import { isAssetRef, isDataUrl, prepareLogoAsset } from './assets';
 import { normalizeProfile } from '../utils/organization';
 import type { OrganizationProfile } from '../types/organization';
 
@@ -20,14 +20,20 @@ export const saveOrganizationProfile = async (
   const batch = writeBatch(db);
   const normalized = normalizeProfile(profile);
 
-  if (isDataUrl(normalized.logo)) {
-    const asset = prepareLogoAsset(db, orgId, normalized.logo, uid);
+  const { logo, ...rest } = normalized;
+  const update: Partial<OrganizationProfile> = rest;
+  if (isDataUrl(logo)) {
+    const asset = prepareLogoAsset(db, orgId, logo, uid);
     batch.set(asset.docRef, asset.data);
-    normalized.logo = asset.ref;
+    update.logo = asset.ref;
+  } else if (logo === '' || isAssetRef(logo)) {
+    update.logo = logo;
   }
+  // Any other value is a logo from an older version (path or inline image) that the
+  // background migration may be replacing right now: leave the stored one alone.
 
   batch.update(doc(db, paths.organization(orgId)), {
-    ...normalized,
+    ...update,
     updatedAt: now,
     ...(options.completeOnboarding ? { onboardingCompletedAt: now } : {}),
   });

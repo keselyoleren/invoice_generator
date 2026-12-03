@@ -25,6 +25,21 @@ const client = async (): Promise<{ db: Firestore; uid: string; email: string }> 
   return { db, uid: cred.user.uid, email };
 };
 
+const invoice = (createdBy: string, invoiceNumber: string, withKey = true) => ({
+  invoiceNumber,
+  ...(withKey ? { invoiceNumberKey: invoiceNumber.toLowerCase() } : {}),
+  date: '2026-12-03',
+  dueDate: '2026-12-17',
+  customer: { name: 'C', email: '', address: '' },
+  business: { name: 'B', email: '', address: '' },
+  items: [],
+  status: 'Belum Terbayar',
+  currency: 'idr',
+  language: 'id',
+  createdAt: 't',
+  createdBy,
+});
+
 const MONTHLY = { format: 'INV/{YYYY}/{MM}/{SEQ:4}', reset: 'monthly' as const };
 
 beforeAll(async () => {
@@ -70,12 +85,7 @@ describe('allocateInvoiceNumber', () => {
 
   it('skips numbers already typed by hand', async () => {
     const { db, uid, orgId } = await workspace();
-    await addDoc(collection(db, `organizations/${orgId}/invoices`), {
-      invoiceNumber: 'INV/2026/12/0001',
-      invoiceNumberKey: 'inv/2026/12/0001',
-      createdBy: uid,
-      createdAt: 't',
-    });
+    await addDoc(collection(db, `organizations/${orgId}/invoices`), invoice(uid, 'INV/2026/12/0001'));
     expect(await allocateInvoiceNumber(db, orgId, MONTHLY, '2026-12-03')).toBe('INV/2026/12/0002');
   });
 });
@@ -83,13 +93,8 @@ describe('allocateInvoiceNumber', () => {
 describe('isInvoiceNumberTaken', () => {
   it('ignores case, spaces and the invoice being edited; finds invoices without a key', async () => {
     const { db, uid, orgId } = await workspace();
-    const ref = await addDoc(collection(db, `organizations/${orgId}/invoices`), {
-      invoiceNumber: 'INV-2026-7',
-      invoiceNumberKey: 'inv-2026-7',
-      createdBy: uid,
-      createdAt: 't',
-    });
-    await addDoc(collection(db, `organizations/${orgId}/invoices`), { invoiceNumber: 'OLD-1', createdBy: uid, createdAt: 't' });
+    const ref = await addDoc(collection(db, `organizations/${orgId}/invoices`), invoice(uid, 'INV-2026-7'));
+    await addDoc(collection(db, `organizations/${orgId}/invoices`), invoice(uid, 'OLD-1', false));
 
     expect(await isInvoiceNumberTaken(db, orgId, ' inv-2026-7 ')).toBe(true);
     expect(await isInvoiceNumberTaken(db, orgId, 'INV-2026-7', ref.id)).toBe(false);

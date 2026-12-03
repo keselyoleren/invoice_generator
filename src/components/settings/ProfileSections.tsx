@@ -61,24 +61,24 @@ export const BusinessProfileSection: React.FC<SectionProps> = ({ profile, onChan
       )}
       <Field label="Nama bisnis" error={errors.name}>
         {p => (
-          <input {...p} type="text" value={profile.name} onChange={set('name')} disabled={readOnly} autoComplete="organization" className={inputClass} placeholder="mis. Toko Sinar Jaya" />
+          <input {...p} type="text" value={profile.name} onChange={set('name')} disabled={readOnly} maxLength={120} autoComplete="organization" className={inputClass} placeholder="mis. Toko Sinar Jaya" />
         )}
       </Field>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Email" error={errors.email} optional>
           {p => (
-            <input {...p} type="email" value={profile.email} onChange={set('email')} disabled={readOnly} autoComplete="email" className={inputClass} placeholder="bisnis@contoh.com" />
+            <input {...p} type="email" value={profile.email} onChange={set('email')} disabled={readOnly} maxLength={320} autoComplete="email" className={inputClass} placeholder="bisnis@contoh.com" />
           )}
         </Field>
         <Field label="Telepon / WhatsApp" optional>
           {p => (
-            <input {...p} type="tel" value={profile.phone} onChange={set('phone')} disabled={readOnly} autoComplete="tel" className={inputClass} placeholder="08xxxxxxxxxx" />
+            <input {...p} type="tel" value={profile.phone} onChange={set('phone')} disabled={readOnly} maxLength={60} autoComplete="tel" className={inputClass} placeholder="08xxxxxxxxxx" />
           )}
         </Field>
       </div>
       <Field label="Alamat" optional>
         {p => (
-          <textarea {...p} rows={3} value={profile.address} onChange={set('address')} disabled={readOnly} autoComplete="street-address" className={inputClass} />
+          <textarea {...p} rows={3} value={profile.address} onChange={set('address')} disabled={readOnly} maxLength={1000} autoComplete="street-address" className={inputClass} />
         )}
       </Field>
     </div>
@@ -188,10 +188,10 @@ export const InvoiceDefaultsSection: React.FC<SectionProps> = ({ profile, onChan
         )}
       </Field>
       <Field label="Catatan pembayaran default" optional hint="Kosongkan untuk memakai daftar rekening di atas secara otomatis.">
-        {p => <textarea {...p} rows={3} value={d.notes} onChange={e => setDefaults({ notes: e.target.value })} disabled={readOnly} className={inputClass} />}
+        {p => <textarea {...p} rows={3} value={d.notes} onChange={e => setDefaults({ notes: e.target.value })} disabled={readOnly} maxLength={5000} className={inputClass} />}
       </Field>
       <Field label="Syarat & ketentuan default" optional>
-        {p => <textarea {...p} rows={3} value={d.terms} onChange={e => setDefaults({ terms: e.target.value })} disabled={readOnly} className={inputClass} />}
+        {p => <textarea {...p} rows={3} value={d.terms} onChange={e => setDefaults({ terms: e.target.value })} disabled={readOnly} maxLength={5000} className={inputClass} />}
       </Field>
     </div>
   );
@@ -225,7 +225,7 @@ export const InvoiceNumberingSection: React.FC<SectionProps> = ({ profile, onCha
         hint="Token: {YYYY} tahun, {YY} tahun 2 digit, {MM} bulan, {DD} tanggal, {SEQ:4} nomor urut 4 digit."
       >
         {p => (
-          <input {...p} value={n.format} onChange={e => set({ format: e.target.value })} disabled={readOnly} spellCheck={false} className={`${inputClass} font-mono`} />
+          <input {...p} value={n.format} onChange={e => set({ format: e.target.value })} disabled={readOnly} maxLength={40} spellCheck={false} className={`${inputClass} font-mono`} />
         )}
       </Field>
       {!readOnly && (
