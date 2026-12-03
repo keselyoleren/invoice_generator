@@ -4,6 +4,7 @@ import { useInvoices } from '../context/InvoiceContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency, formatDate } from '../utils/format';
+import { outstandingByCurrency } from '../utils/outstanding';
 import {
   Plus,
   CreditCard as Edit,
@@ -83,13 +84,13 @@ const InvoiceList: React.FC = () => {
     const lunas = invoices.filter(i => i.status === 'Lunas').length;
     const dp = invoices.filter(i => i.status === 'Dp').length;
     const unpaid = invoices.filter(i => i.status === 'Belum Terbayar').length;
-    const outstanding = invoices.reduce((sum, inv) => {
-      if (inv.status === 'Lunas') return sum;
-      if (inv.status === 'Dp') return sum + (inv.balanceDue ?? inv.total);
-      return sum + inv.total;
-    }, 0);
+    const outstanding = outstandingByCurrency(invoices);
     return { totalInvoices, lunas, dp, unpaid, outstanding };
   }, [invoices]);
+
+  const outstandingEntries = (['idr', 'usd'] as const)
+    .filter(c => stats.outstanding[c])
+    .map(c => [c, stats.outstanding[c] as number] as const);
 
   const filteredInvoices = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -172,7 +173,20 @@ const InvoiceList: React.FC = () => {
             <div className="flex items-center gap-1.5 sm:gap-2 text-amber-700 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
               <TrendingUp size={12} /> Outstanding
             </div>
-            <p className="text-sm sm:text-xl font-bold text-amber-900 mt-1.5 sm:mt-2 truncate">{formatCurrency(stats.outstanding, 'idr')}</p>
+            {outstandingEntries.length === 0 ? (
+              <p className="text-sm sm:text-xl font-bold text-amber-900 mt-1.5 sm:mt-2 truncate">{formatCurrency(0, 'idr')}</p>
+            ) : (
+              <div className="mt-1.5 sm:mt-2 space-y-0.5">
+                {outstandingEntries.map(([currency, amount]) => (
+                  <p
+                    key={currency}
+                    className={`font-bold text-amber-900 truncate ${outstandingEntries.length > 1 ? 'text-xs sm:text-base' : 'text-sm sm:text-xl'}`}
+                  >
+                    {formatCurrency(amount, currency)}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
