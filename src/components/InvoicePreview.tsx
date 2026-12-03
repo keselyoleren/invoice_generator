@@ -169,10 +169,11 @@ const InvoicePreview = forwardRef(
                 <img
                   src={invoice.business.logo}
                   alt="Business Logo"
-                  className="h-12 w-auto object-contain mb-3 rounded-lg bg-white/10 p-1.5"
-                  style={{
-                    filter: (template === 'modern' || template === 'professional') ? 'brightness(0) invert(1)' : 'none'
-                  }}
+                  className={`h-12 w-auto max-w-[180px] object-contain mb-3 ${
+                    (template === 'modern' || template === 'professional')
+                      ? 'rounded-lg bg-white p-1.5 shadow-sm'
+                      : ''
+                  }`}
                 />
               )}
               <h2 className={`text-xl font-bold tracking-tight ${(template === 'modern' || template === 'professional') ? 'text-white' : styles.accent}`}>
