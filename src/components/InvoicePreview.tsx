@@ -119,12 +119,12 @@ const InvoicePreview = forwardRef(
         thankYou: 'Thank you for your business!'
       },
       id: {
-        invoice: 'FAKTUR',
-        settlementInvoice: 'FAKTUR PELUNASAN',
+        invoice: 'INVOICE',
+        settlementInvoice: 'INVOICE PELUNASAN',
         from: 'Dari',
         billTo: 'Tagihan Kepada',
         dates: 'Tanggal',
-        invoiceDate: 'Tanggal Faktur',
+        invoiceDate: 'Tanggal Invoice',
         dueDate: 'Jatuh Tempo',
         description: 'Deskripsi',
         qty: 'Jml',
