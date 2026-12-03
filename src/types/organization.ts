@@ -33,6 +33,8 @@ export interface Organization {
   updatedAt: string;
   /** Set when an owner/admin finished (or skipped) the onboarding wizard. */
   onboardingCompletedAt?: string;
+  /** Set once inline/legacy logos of the workspace and its invoices were moved into assets. */
+  logoMigratedAt?: string;
 }
 
 /** The part of a workspace that owners and admins edit in Settings and onboarding. */

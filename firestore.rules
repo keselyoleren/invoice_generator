@@ -5,6 +5,7 @@ rules_version = '2';
 //   organizations/{orgId}                    business profile (workspace)
 //   organizations/{orgId}/members/{uid}      membership + role
 //   organizations/{orgId}/invoices/{id}      invoices of the workspace
+//   organizations/{orgId}/assets/{id}        images (logos), immutable
 //   invoices/{id}                            legacy per-user invoices (transition, see below)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -69,6 +70,19 @@ service cloud.firestore {
           && getAfter(orgPath(orgId)).data.ownerId == me();
 
         // Inviting and managing members comes with F7-04.
+        allow update, delete: if false;
+      }
+
+      // Images such as logos. Immutable: a new logo is a new asset, so old invoices
+      // keep the logo they were made with. Size is capped well below the 1 MiB limit.
+      match /assets/{assetId} {
+        allow read: if isMember(orgId);
+        allow create: if hasRole(orgId, ['owner', 'admin'])
+          && request.resource.data.kind == 'logo'
+          && request.resource.data.createdBy == me()
+          && request.resource.data.dataUrl is string
+          && request.resource.data.dataUrl.size() <= 450000
+          && request.resource.data.contentType in ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/gif'];
         allow update, delete: if false;
       }
 

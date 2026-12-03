@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Check, FileText } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { saveOrganizationProfile, skipOnboarding } from '../services/organization';
 import { profileFromOrganization, ProfileErrors, validateProfile } from '../utils/organization';
@@ -24,6 +25,7 @@ const Onboarding: React.FC = () => {
   const navigate = useNavigate();
   const { orgId, organization } = useOrg();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [step, setStep] = useState(0);
   const [profile, setProfile] = useState<OrganizationProfile>(() => profileFromOrganization(organization));
   const [errors, setErrors] = useState<ProfileErrors>({});
@@ -45,10 +47,10 @@ const Onboarding: React.FC = () => {
       setStep(s => s + 1);
       return;
     }
-    if (!orgId) return;
+    if (!orgId || !user) return;
     setBusy(true);
     try {
-      await saveOrganizationProfile(db, orgId, profile, { completeOnboarding: true });
+      await saveOrganizationProfile(db, orgId, user.uid, profile, { completeOnboarding: true });
       showToast('Workspace siap dipakai!', 'success');
       navigate('/', { replace: true });
     } catch (error) {

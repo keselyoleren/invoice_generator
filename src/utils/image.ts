@@ -59,3 +59,16 @@ export const resizeImageToDataUrl = async (
   if (dataUrlBytes(out) > maxBytes) throw new Error('Logo terlalu besar. Coba gambar yang lebih sederhana.');
   return out;
 };
+
+/**
+ * Small data URL for any stored image value (data URL, same-origin path or URL),
+ * scaled down when it is too large to keep as an asset.
+ */
+export const imageSrcToDataUrl = async (src: string, maxBytes = LOGO_MAX_BYTES): Promise<string> => {
+  if (src.startsWith('data:') && dataUrlBytes(src) <= maxBytes) return src;
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Gambar tidak ditemukan (${response.status}).`);
+  const blob = await response.blob();
+  if (!blob.type.startsWith('image/')) throw new Error('Bukan file gambar.');
+  return resizeImageToDataUrl(new File([blob], 'logo', { type: blob.type }));
+};

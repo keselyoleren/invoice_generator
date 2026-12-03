@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Building2, Landmark, FileText, Lock } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { saveOrganizationProfile } from '../services/organization';
 import { normalizeProfile, profileFromOrganization, ProfileErrors, validateProfile } from '../utils/organization';
@@ -30,6 +31,7 @@ const Card: React.FC<{ icon: React.ReactNode; title: string; description: string
 const Settings: React.FC = () => {
   const { orgId, organization, role } = useOrg();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const canEdit = role === 'owner' || role === 'admin';
 
   const saved = useMemo(() => profileFromOrganization(organization), [organization]);
@@ -39,9 +41,14 @@ const Settings: React.FC = () => {
 
   const dirty = JSON.stringify(normalizeProfile(draft)) !== JSON.stringify(normalizeProfile(saved));
 
-  // Follow remote changes while the user has nothing unsaved.
+  // Follow remote changes while the user has nothing unsaved, and adopt the stored
+  // version right after saving (e.g. an uploaded logo becomes an asset reference).
+  const adoptNextSave = useRef(false);
   useEffect(() => {
-    if (!dirty) setDraft(saved);
+    if (!dirty || adoptNextSave.current) {
+      adoptNextSave.current = false;
+      setDraft(saved);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
 
@@ -57,12 +64,14 @@ const Settings: React.FC = () => {
       showToast('Periksa kembali isian yang ditandai.', 'error');
       return;
     }
-    if (!orgId) return;
+    if (!orgId || !user) return;
     setSaving(true);
     try {
-      await saveOrganizationProfile(db, orgId, draft);
+      adoptNextSave.current = true;
+      await saveOrganizationProfile(db, orgId, user.uid, draft);
       showToast('Pengaturan tersimpan.', 'success');
     } catch (error) {
+      adoptNextSave.current = false;
       console.error('Failed to save settings', error);
       showToast('Gagal menyimpan pengaturan. Coba lagi.', 'error');
     } finally {
