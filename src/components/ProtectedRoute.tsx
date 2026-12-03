@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useOrg } from '../context/OrgContext';
@@ -13,7 +13,8 @@ const FullScreen = ({ children }: { children: React.ReactNode }) => (
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     const { user, loading, logout } = useAuth();
-    const { status, retry, error } = useOrg();
+    const { status, retry, error, organization, role } = useOrg();
+    const location = useLocation();
     const errorCode = (error as { code?: string } | null)?.code;
 
     if (loading) {
@@ -74,6 +75,16 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
                 </div>
             </FullScreen>
         );
+    }
+
+    // Owners and admins set up the business profile once before using the app.
+    const needsOnboarding = !!organization && !organization.onboardingCompletedAt && (role === 'owner' || role === 'admin');
+    const onOnboarding = location.pathname === '/onboarding';
+    if (needsOnboarding && !onOnboarding) {
+        return <Navigate to="/onboarding" replace />;
+    }
+    if (!needsOnboarding && onOnboarding) {
+        return <Navigate to="/" replace />;
     }
 
     return <>{children}</>;

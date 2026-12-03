@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import EmulatorSignIn from '../components/EmulatorSignIn';
 import { FileText, Sparkles, ShieldCheck, Cloud } from 'lucide-react';
 
 const Login = () => {
@@ -46,6 +47,8 @@ const Login = () => {
                             </svg>
                             Sign in with Google
                         </button>
+
+                        <EmulatorSignIn />
 
                         <div className="relative">
                             <div className="absolute inset-0 flex items-center">

@@ -31,7 +31,15 @@ export interface Organization {
   ownerId: string;
   createdAt: string;
   updatedAt: string;
+  /** Set when an owner/admin finished (or skipped) the onboarding wizard. */
+  onboardingCompletedAt?: string;
 }
+
+/** The part of a workspace that owners and admins edit in Settings and onboarding. */
+export type OrganizationProfile = Pick<
+  Organization,
+  'name' | 'email' | 'phone' | 'address' | 'logo' | 'bankAccounts' | 'defaults'
+>;
 
 export interface Member {
   role: MemberRole;

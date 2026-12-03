@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useInvoices } from '../context/InvoiceContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useOrg } from '../context/OrgContext';
 import { formatCurrency, formatDate } from '../utils/format';
 import { outstandingByCurrency } from '../utils/outstanding';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -18,7 +19,8 @@ import {
   Wallet,
   ArrowRight,
   Receipt,
-  TrendingUp
+  TrendingUp,
+  Settings as SettingsIcon
 } from 'lucide-react';
 import { Invoice } from '../types/invoice';
 
@@ -29,6 +31,7 @@ const InvoiceList: React.FC = () => {
   const { invoices, deleteInvoice, loading } = useInvoices();
   const { logout, user } = useAuth();
   const { showToast } = useToast();
+  const { organization } = useOrg();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
   const [filter, setFilter] = useState<StatusFilter>('all');
@@ -134,10 +137,20 @@ const InvoiceList: React.FC = () => {
               Invoice Generator
             </h1>
             <p className="text-gray-500 mt-1 text-xs sm:text-sm">
-              Hai, <span className="font-medium text-gray-700">{user?.displayName}</span> — kelola semua invoice & pelunasan di satu tempat.
+              Hai, <span className="font-medium text-gray-700">{user?.displayName}</span>
+              {organization?.name && <> · <span className="font-medium text-gray-700">{organization.name}</span></>} — kelola semua invoice & pelunasan di satu tempat.
             </p>
           </div>
           <div className="flex gap-2">
+            <Link
+              to="/settings"
+              aria-label="Pengaturan"
+              title="Pengaturan"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center px-3 sm:px-4 py-2 border border-gray-200 rounded-xl shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition"
+            >
+              <SettingsIcon size={16} className="sm:mr-2" aria-hidden />
+              <span className="hidden sm:inline">Pengaturan</span>
+            </Link>
             <button
               onClick={handleLogout}
               aria-label="Logout"

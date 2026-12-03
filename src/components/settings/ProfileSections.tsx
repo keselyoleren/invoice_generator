@@ -1,0 +1,195 @@
+import React, { useId } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import LogoUpload from '../LogoUpload';
+import { emptyBankAccount, MAX_BANK_ACCOUNTS, ProfileErrors } from '../../utils/organization';
+import type { BankAccount, OrganizationProfile } from '../../types/organization';
+
+export interface SectionProps {
+  profile: OrganizationProfile;
+  onChange: (profile: OrganizationProfile) => void;
+  errors?: ProfileErrors;
+  readOnly?: boolean;
+}
+
+const inputClass =
+  'mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-red-400';
+
+interface FieldProps {
+  label: string;
+  error?: string;
+  hint?: string;
+  optional?: boolean;
+  children: (props: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string }) => React.ReactNode;
+}
+
+export const Field: React.FC<FieldProps> = ({ label, error, hint, optional, children }) => {
+  const id = useId();
+  const msgId = `${id}-msg`;
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700">
+        {label} {optional && <span className="text-gray-400 font-normal">(opsional)</span>}
+      </label>
+      {children({ id, 'aria-invalid': !!error, 'aria-describedby': error || hint ? msgId : undefined })}
+      {(error || hint) && (
+        <p id={msgId} className={`mt-1 text-xs ${error ? 'text-red-600' : 'text-gray-500'}`}>
+          {error || hint}
+        </p>
+      )}
+    </div>
+  );
+};
+
+export const BusinessProfileSection: React.FC<SectionProps> = ({ profile, onChange, errors = {}, readOnly }) => {
+  const set = (field: 'name' | 'email' | 'phone' | 'address') => (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => onChange({ ...profile, [field]: e.target.value });
+
+  return (
+    <div className="space-y-4">
+      {readOnly ? (
+        profile.logo && <img src={profile.logo} alt="Logo bisnis" className="h-16 w-auto object-contain" />
+      ) : (
+        <LogoUpload
+          currentLogo={profile.logo}
+          onLogoChange={logo => onChange({ ...profile, logo })}
+          onLogoRemove={() => onChange({ ...profile, logo: '' })}
+        />
+      )}
+      <Field label="Nama bisnis" error={errors.name}>
+        {p => (
+          <input {...p} type="text" value={profile.name} onChange={set('name')} disabled={readOnly} autoComplete="organization" className={inputClass} placeholder="mis. Toko Sinar Jaya" />
+        )}
+      </Field>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Email" error={errors.email} optional>
+          {p => (
+            <input {...p} type="email" value={profile.email} onChange={set('email')} disabled={readOnly} autoComplete="email" className={inputClass} placeholder="bisnis@contoh.com" />
+          )}
+        </Field>
+        <Field label="Telepon / WhatsApp" optional>
+          {p => (
+            <input {...p} type="tel" value={profile.phone} onChange={set('phone')} disabled={readOnly} autoComplete="tel" className={inputClass} placeholder="08xxxxxxxxxx" />
+          )}
+        </Field>
+      </div>
+      <Field label="Alamat" optional>
+        {p => (
+          <textarea {...p} rows={3} value={profile.address} onChange={set('address')} disabled={readOnly} autoComplete="street-address" className={inputClass} />
+        )}
+      </Field>
+    </div>
+  );
+};
+
+export const BankAccountsSection: React.FC<SectionProps> = ({ profile, onChange, errors = {}, readOnly }) => {
+  const accounts = profile.bankAccounts;
+  const update = (i: number, field: keyof BankAccount, value: string) =>
+    onChange({ ...profile, bankAccounts: accounts.map((a, j) => (j === i ? { ...a, [field]: value } : a)) });
+  const remove = (i: number) => onChange({ ...profile, bankAccounts: accounts.filter((_, j) => j !== i) });
+  const add = () => onChange({ ...profile, bankAccounts: [...accounts, emptyBankAccount()] });
+
+  return (
+    <div className="space-y-3">
+      {accounts.length === 0 && (
+        <p className="text-sm text-gray-500 bg-gray-50 border border-dashed border-gray-200 rounded-xl p-4 text-center">
+          Belum ada rekening. Rekening akan otomatis tercantum di catatan pembayaran invoice.
+        </p>
+      )}
+      {accounts.map((account, i) => (
+        <fieldset key={i} className="rounded-xl border border-gray-200 p-3 sm:p-4" aria-invalid={!!errors[`bank.${i}`]}>
+          <legend className="px-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">Rekening {i + 1}</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_1.4fr_auto] gap-3 items-end">
+            <Field label="Bank">
+              {p => <input {...p} value={account.bank} onChange={e => update(i, 'bank', e.target.value)} disabled={readOnly} className={inputClass} placeholder="BCA" />}
+            </Field>
+            <Field label="Nomor rekening">
+              {p => (
+                <input {...p} inputMode="numeric" value={account.accountNumber} onChange={e => update(i, 'accountNumber', e.target.value)} disabled={readOnly} className={inputClass} placeholder="1234567890" />
+              )}
+            </Field>
+            <Field label="Atas nama">
+              {p => <input {...p} value={account.accountName} onChange={e => update(i, 'accountName', e.target.value)} disabled={readOnly} className={inputClass} />}
+            </Field>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => remove(i)}
+                aria-label={`Hapus rekening ${i + 1}`}
+                title="Hapus rekening"
+                className="justify-self-end sm:mb-1 p-2.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition"
+              >
+                <Trash2 size={18} aria-hidden />
+              </button>
+            )}
+          </div>
+          {errors[`bank.${i}`] && <p className="mt-2 text-xs text-red-600">{errors[`bank.${i}`]}</p>}
+        </fieldset>
+      ))}
+      {!readOnly && accounts.length < MAX_BANK_ACCOUNTS && (
+        <button
+          type="button"
+          onClick={add}
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-gray-300 text-sm font-medium text-gray-700 hover:border-blue-400 hover:text-blue-700 transition"
+        >
+          <Plus size={16} aria-hidden /> Tambah rekening
+        </button>
+      )}
+    </div>
+  );
+};
+
+export const InvoiceDefaultsSection: React.FC<SectionProps> = ({ profile, onChange, errors = {}, readOnly }) => {
+  const d = profile.defaults;
+  const setDefaults = (patch: Partial<OrganizationProfile['defaults']>) =>
+    onChange({ ...profile, defaults: { ...d, ...patch } });
+  const langId = useId();
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <p id={langId} className="block text-sm font-medium text-gray-700">Bahasa &amp; mata uang</p>
+        <div className="mt-1 inline-flex rounded-xl bg-gray-100 p-1" role="group" aria-labelledby={langId}>
+          {([
+            { language: 'id', currency: 'idr', label: 'Indonesia (Rp)' },
+            { language: 'en', currency: 'usd', label: 'English ($)' },
+          ] as const).map(opt => {
+            const active = d.language === opt.language;
+            return (
+              <button
+                key={opt.language}
+                type="button"
+                disabled={readOnly}
+                aria-pressed={active}
+                onClick={() => setDefaults({ language: opt.language, currency: opt.currency })}
+                className={`px-4 py-2 text-sm font-semibold rounded-lg transition ${active ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:text-gray-900'} disabled:cursor-not-allowed`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <Field label="Jatuh tempo (hari setelah tanggal invoice)" error={errors.dueDays}>
+        {p => (
+          <input
+            {...p}
+            type="number"
+            min={0}
+            max={365}
+            value={Number.isFinite(d.dueDays) ? d.dueDays : ''}
+            onChange={e => setDefaults({ dueDays: e.target.value === '' ? NaN : Number(e.target.value) })}
+            disabled={readOnly}
+            className={`${inputClass} max-w-[10rem]`}
+          />
+        )}
+      </Field>
+      <Field label="Catatan pembayaran default" optional hint="Kosongkan untuk memakai daftar rekening di atas secara otomatis.">
+        {p => <textarea {...p} rows={3} value={d.notes} onChange={e => setDefaults({ notes: e.target.value })} disabled={readOnly} className={inputClass} />}
+      </Field>
+      <Field label="Syarat & ketentuan default" optional>
+        {p => <textarea {...p} rows={3} value={d.terms} onChange={e => setDefaults({ terms: e.target.value })} disabled={readOnly} className={inputClass} />}
+      </Field>
+    </div>
+  );
+};

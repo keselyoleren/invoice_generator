@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { InvoiceFormData, InvoiceItem } from '../types/invoice';
-import { Plus, Trash2, Save, Tag, Hash, Percent, Wallet, Info } from 'lucide-react';
-import LogoUpload from './LogoUpload';
+import { Plus, Trash2, Save, Tag, Hash, Percent, Wallet, Info, Settings as SettingsIcon, RefreshCw } from 'lucide-react';
+import { useOrg } from '../context/OrgContext';
+import { businessFromOrganization, newInvoiceDefaults } from '../utils/organization';
+import { calculateTotals } from '../utils/totals';
 import TemplateSelector, { InvoiceTemplate } from './TemplateSelector';
 import { formatCurrency } from '../utils/format';
 
@@ -183,38 +186,24 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
   onTemplateChange,
   isLoading = false
 }) => {
-  const [language, setLanguage] = useState<'en' | 'id'>(initialData?.language || 'id');
+  const { organization } = useOrg();
+  // Starting values for a new invoice come from the workspace profile (Settings).
+  const [defaults] = useState(() => newInvoiceDefaults(organization ?? {}, new Date().toISOString().split('T')[0]));
+  const [language, setLanguage] = useState<'en' | 'id'>(initialData?.language || defaults.language);
 
   const t = (key: string) => translations[key]?.[language] || key;
 
-  const getCurrentDate = () => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  };
-
-  const getDefaultDueDate = () => {
-    const date = new Date();
-    date.setDate(date.getDate() + 30);
-    return date.toISOString().split('T')[0];
-  };
-
   const [formData, setFormData] = useState<InvoiceFormData>({
     invoiceNumber: initialData?.invoiceNumber || `INV-${new Date().getFullYear()}-${Math.floor(Math.random() * 1000)}`,
-    date: initialData?.date || getCurrentDate(),
-    dueDate: initialData?.dueDate || getDefaultDueDate(),
+    date: initialData?.date || defaults.date,
+    dueDate: initialData?.dueDate || defaults.dueDate,
     customer: initialData?.customer || {
       name: '',
       email: '',
       address: '',
       phone: ''
     },
-    business: initialData?.business || {
-      name: 'Klei Mate',
-      email: 'kleimatee@gmail.com',
-      address: 'Jl. Mawar Jl. Timbulrejo No.RT 04, RW.04, Krodan, Maguwoharjo',
-      phone: '082141096938',
-      logo: '/img/logo_keli_mate.jpeg'
-    },
+    business: initialData?.business || defaults.business,
     items: initialData?.items || [
       {
         id: uuidv4(),
@@ -224,8 +213,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         tax: 0
       }
     ],
-    notes: initialData?.notes || 'Transfer Bank: BCA No rek 4400136641 Atas Nama Rida Anggita Nurtrisna',
-    terms: initialData?.terms || '',
+    notes: initialData?.notes ?? defaults.notes,
+    terms: initialData?.terms ?? defaults.terms,
     status: initialData?.status || 'Dp',
     downPaymentMode: initialData?.downPaymentMode || 'percentage',
     downPaymentPercentage: initialData?.downPaymentPercentage ?? 0,
@@ -233,54 +222,14 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     invoiceType: initialData?.invoiceType || 'full',
     parentInvoiceId: initialData?.parentInvoiceId || '',
     parentInvoiceNumber: initialData?.parentInvoiceNumber || '',
-    currency: initialData?.currency || 'idr',
-    language: initialData?.language || 'id'
+    currency: initialData?.currency || defaults.currency,
+    language: initialData?.language || defaults.language
   });
 
   const totals = useMemo(() => {
-    const subtotal = formData.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
-    const taxTotal = formData.items.reduce((sum, item) => {
-      const itemTotal = item.quantity * item.price;
-      return sum + (itemTotal * (item.tax || 0)) / 100;
-    }, 0);
-    const total = subtotal + taxTotal;
-
-    let dpPercentage = formData.downPaymentPercentage || 0;
-    let dpAmount = formData.downPaymentAmount || 0;
-
-    if (formData.status === 'Dp') {
-      if (formData.downPaymentMode === 'amount') {
-        dpAmount = Math.min(dpAmount, total);
-        dpPercentage = total > 0 ? (dpAmount / total) * 100 : 0;
-      } else {
-        dpPercentage = Math.min(Math.max(dpPercentage, 0), 100);
-        dpAmount = (total * dpPercentage) / 100;
-      }
-    } else {
-      dpPercentage = 0;
-      dpAmount = 0;
-    }
-
-    return {
-      subtotal,
-      taxTotal,
-      total,
-      dpPercentage,
-      dpAmount,
-      balanceDue: Math.max(total - dpAmount, 0)
-    };
-  }, [formData.items, formData.status, formData.downPaymentMode, formData.downPaymentPercentage, formData.downPaymentAmount]);
-
-  const handleBusinessChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      business: {
-        ...formData.business,
-        [name]: value
-      }
-    });
-  };
+    const r = calculateTotals(formData);
+    return { ...r, dpPercentage: r.downPaymentPercentage, dpAmount: r.downPaymentAmount };
+  }, [formData]);
 
   const handleCustomerChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -351,25 +300,18 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }
   };
 
-  const handleLogoChange = (logoUrl: string) => {
-    setFormData({
-      ...formData,
-      business: {
-        ...formData.business,
-        logo: logoUrl
-      }
-    });
+  // Replace the business snapshot of this invoice with the current workspace profile.
+  const refreshBusiness = () => {
+    if (!organization) return;
+    setFormData({ ...formData, business: businessFromOrganization(organization) });
   };
 
-  const handleLogoRemove = () => {
-    setFormData({
-      ...formData,
-      business: {
-        ...formData.business,
-        logo: ''
-      }
-    });
-  };
+  const businessOutdated = (() => {
+    if (!organization) return false;
+    const latest = businessFromOrganization(organization);
+    const current = formData.business;
+    return (['name', 'email', 'phone', 'address', 'logo'] as const).some(k => (current[k] ?? '') !== (latest[k] ?? ''));
+  })();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -442,68 +384,28 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
           <h3 className="text-lg font-medium text-gray-700">{t('businessInfo')}</h3>
-
-          <LogoUpload
-            currentLogo={formData.business.logo}
-            onLogoChange={handleLogoChange}
-            onLogoRemove={handleLogoRemove}
-          />
-
-          <div>
-            <label htmlFor="business-name" className="block text-sm font-medium text-gray-700">{t('businessName')}</label>
-            <input
-              id="business-name"
-              type="text"
-              name="name"
-              value={formData.business.name}
-              onChange={handleBusinessChange}
-              autoComplete="organization"
-              required
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-              placeholder={t('businessName')}
-            />
-          </div>
-          <div>
-            <label htmlFor="business-email" className="block text-sm font-medium text-gray-700">{t('email')}</label>
-            <input
-              id="business-email"
-              type="email"
-              name="email"
-              value={formData.business.email}
-              onChange={handleBusinessChange}
-              autoComplete="email"
-              required
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-              placeholder="business@example.com"
-            />
-          </div>
-          <div>
-            <label htmlFor="business-address" className="block text-sm font-medium text-gray-700">{t('address')}</label>
-            <textarea
-              id="business-address"
-              name="address"
-              value={formData.business.address}
-              onChange={handleBusinessChange}
-              autoComplete="street-address"
-              required
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-              placeholder={t('address')}
-              rows={3}
-            />
-          </div>
-          <div>
-            <label htmlFor="business-phone" className="block text-sm font-medium text-gray-700">{t('phone')} <span className="text-gray-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
-            <input
-              id="business-phone"
-              type="tel"
-              inputMode="tel"
-              name="phone"
-              value={formData.business.phone || ''}
-              onChange={handleBusinessChange}
-              autoComplete="tel"
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-              placeholder="+62 812 3456 7890"
-            />
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <div className="flex items-start gap-3">
+              {formData.business.logo && (
+                <img src={formData.business.logo} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain bg-white border border-gray-100" />
+              )}
+              <div className="min-w-0 text-sm text-gray-600 leading-relaxed">
+                <p className="font-semibold text-gray-900 truncate">{formData.business.name || '—'}</p>
+                {formData.business.email && <p className="truncate">{formData.business.email}</p>}
+                {formData.business.phone && <p>{formData.business.phone}</p>}
+                {formData.business.address && <p className="whitespace-pre-line">{formData.business.address}</p>}
+              </div>
+            </div>
+            <div className="mt-3 pt-3 border-t border-gray-200 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <Link to="/settings" className="inline-flex items-center gap-1.5 font-medium text-blue-600 hover:text-blue-800">
+                <SettingsIcon size={14} aria-hidden /> {language === 'id' ? 'Ubah di Pengaturan' : 'Edit in Settings'}
+              </Link>
+              {initialData?.business && businessOutdated && (
+                <button type="button" onClick={refreshBusiness} className="inline-flex items-center gap-1.5 font-medium text-gray-700 hover:text-gray-900">
+                  <RefreshCw size={14} aria-hidden /> {language === 'id' ? 'Pakai profil bisnis terbaru' : 'Use latest business profile'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
