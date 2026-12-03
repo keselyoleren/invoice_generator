@@ -1,5 +1,6 @@
 import type { Business, Invoice } from '../types/invoice';
 import type { BankAccount, Organization, OrganizationProfile } from '../types/organization';
+import { DEFAULT_NUMBERING, normalizeNumbering, validateNumbering } from './invoiceNumber';
 
 export const DEFAULT_DUE_DAYS = 30;
 export const MAX_BANK_ACCOUNTS = 5;
@@ -14,6 +15,7 @@ export const emptyProfile = (): OrganizationProfile => ({
   logo: '',
   bankAccounts: [],
   defaults: { currency: 'idr', language: 'id', notes: '', terms: '', dueDays: DEFAULT_DUE_DAYS },
+  numbering: { ...DEFAULT_NUMBERING },
 });
 
 /** Editable copy of a workspace's profile, with missing fields filled in. */
@@ -28,6 +30,7 @@ export const profileFromOrganization = (org: Partial<Organization> | null | unde
     logo: org.logo ?? '',
     bankAccounts: (org.bankAccounts ?? []).map(a => ({ ...a })),
     defaults: { ...base.defaults, ...(org.defaults ?? {}) },
+    numbering: normalizeNumbering(org.numbering),
   };
 };
 
@@ -49,9 +52,10 @@ export const normalizeProfile = (p: OrganizationProfile): OrganizationProfile =>
     terms: p.defaults.terms.trim(),
     dueDays: Math.round(p.defaults.dueDays),
   },
+  numbering: normalizeNumbering(p.numbering),
 });
 
-export type ProfileErrors = Partial<Record<'name' | 'email' | 'dueDays' | `bank.${number}`, string>>;
+export type ProfileErrors = Partial<Record<'name' | 'email' | 'dueDays' | 'numbering' | `bank.${number}`, string>>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -61,6 +65,8 @@ export const validateProfile = (p: OrganizationProfile): ProfileErrors => {
   if (p.email.trim() && !EMAIL_RE.test(p.email.trim())) errors.email = 'Format email tidak valid.';
   const due = p.defaults.dueDays;
   if (!Number.isFinite(due) || due < 0 || due > 365) errors.dueDays = 'Isi antara 0 dan 365 hari.';
+  const numberingError = validateNumbering(p.numbering);
+  if (numberingError) errors.numbering = numberingError;
   p.bankAccounts.forEach((a, i) => {
     if (isBlankAccount(a)) return;
     if (!a.bank.trim() || !a.accountNumber.trim() || !a.accountName.trim()) {

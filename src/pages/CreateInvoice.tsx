@@ -10,6 +10,7 @@ import { Download, ArrowLeft, FileText, CheckCircle2, Pencil, Eye } from 'lucide
 import { downloadInvoicePdf } from '../utils/pdf';
 import { InvoiceTemplate } from '../components/TemplateSelector';
 import { formatCurrency } from '../utils/format';
+import { InvoiceNumberTakenError } from '../services/invoiceNumber';
 
 type MobileTab = 'form' | 'preview';
 
@@ -84,7 +85,10 @@ const CreateInvoice: React.FC = () => {
       showToast('Invoice berhasil disimpan!', 'success');
     } catch (error) {
       console.error("Failed to create invoice", error);
-      showToast("Gagal membuat invoice. Silakan coba lagi.", 'error');
+      const message = error instanceof InvoiceNumberTakenError
+        ? `${error.message} Ganti nomornya atau kosongkan untuk nomor otomatis.`
+        : "Gagal membuat invoice. Silakan coba lagi.";
+      showToast(message, 'error');
     } finally {
       setIsSaving(false);
     }

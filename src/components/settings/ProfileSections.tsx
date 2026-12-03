@@ -2,7 +2,8 @@ import React, { useId } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import LogoUpload from '../LogoUpload';
 import { emptyBankAccount, MAX_BANK_ACCOUNTS, ProfileErrors } from '../../utils/organization';
-import type { BankAccount, OrganizationProfile } from '../../types/organization';
+import type { BankAccount, InvoiceNumbering, OrganizationProfile } from '../../types/organization';
+import { formatInvoiceNumber, validateNumbering } from '../../utils/invoiceNumber';
 import { useImageSrc } from '../../hooks/useImageSrc';
 
 export interface SectionProps {
@@ -192,6 +193,69 @@ export const InvoiceDefaultsSection: React.FC<SectionProps> = ({ profile, onChan
       <Field label="Syarat & ketentuan default" optional>
         {p => <textarea {...p} rows={3} value={d.terms} onChange={e => setDefaults({ terms: e.target.value })} disabled={readOnly} className={inputClass} />}
       </Field>
+    </div>
+  );
+};
+
+const RESET_OPTIONS: { value: InvoiceNumbering['reset']; label: string }[] = [
+  { value: 'monthly', label: 'Setiap bulan' },
+  { value: 'yearly', label: 'Setiap tahun' },
+  { value: 'never', label: 'Tidak pernah' },
+];
+
+const FORMAT_PRESETS: InvoiceNumbering[] = [
+  { format: 'INV/{YYYY}/{MM}/{SEQ:4}', reset: 'monthly' },
+  { format: 'INV-{YYYY}-{SEQ:4}', reset: 'yearly' },
+  { format: 'INV-{SEQ:5}', reset: 'never' },
+];
+
+export const InvoiceNumberingSection: React.FC<SectionProps> = ({ profile, onChange, errors = {}, readOnly }) => {
+  const n = profile.numbering;
+  const set = (patch: Partial<InvoiceNumbering>) => onChange({ ...profile, numbering: { ...n, ...patch } });
+  const today = new Date().toISOString().split('T')[0];
+  // Checked while typing: a bad format would only surface when numbers start to clash.
+  const error = readOnly ? undefined : errors.numbering ?? validateNumbering(n) ?? undefined;
+  const example = error ? '' : [1, 2].map(seq => formatInvoiceNumber(n.format.trim(), today, seq)).join(', ');
+
+  return (
+    <div className="space-y-4">
+      <Field
+        label="Format nomor"
+        error={error}
+        hint="Token: {YYYY} tahun, {YY} tahun 2 digit, {MM} bulan, {DD} tanggal, {SEQ:4} nomor urut 4 digit."
+      >
+        {p => (
+          <input {...p} value={n.format} onChange={e => set({ format: e.target.value })} disabled={readOnly} spellCheck={false} className={`${inputClass} font-mono`} />
+        )}
+      </Field>
+      {!readOnly && (
+        <div className="flex flex-wrap gap-2" aria-label="Contoh format">
+          {FORMAT_PRESETS.map(preset => (
+            <button
+              key={preset.format}
+              type="button"
+              onClick={() => set(preset)}
+              className={`px-2.5 py-1 rounded-lg border text-xs font-mono transition ${n.format === preset.format ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+            >
+              {preset.format}
+            </button>
+          ))}
+        </div>
+      )}
+      <Field label="Nomor urut mulai dari 1 lagi">
+        {p => (
+          <select {...p} value={n.reset} onChange={e => set({ reset: e.target.value as InvoiceNumbering['reset'] })} disabled={readOnly} className={`${inputClass} max-w-[14rem]`}>
+            {RESET_OPTIONS.map(o => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {example && (
+        <p className="text-sm text-gray-600" data-testid="numbering-example">
+          Contoh: <span className="font-mono font-semibold text-gray-900">{example}</span>
+        </p>
+      )}
     </div>
   );
 };

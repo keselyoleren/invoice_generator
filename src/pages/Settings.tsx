@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Building2, Landmark, FileText, Lock } from 'lucide-react';
+import { ArrowLeft, Building2, Landmark, FileText, Lock, Hash } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { saveOrganizationProfile } from '../services/organization';
 import { normalizeProfile, profileFromOrganization, ProfileErrors, validateProfile } from '../utils/organization';
-import { BankAccountsSection, BusinessProfileSection, InvoiceDefaultsSection } from '../components/settings/ProfileSections';
+import { BankAccountsSection, BusinessProfileSection, InvoiceDefaultsSection, InvoiceNumberingSection } from '../components/settings/ProfileSections';
 import type { OrganizationProfile } from '../types/organization';
 
 const Card: React.FC<{ icon: React.ReactNode; title: string; description: string; children: React.ReactNode }> = ({
@@ -105,6 +105,9 @@ const Settings: React.FC = () => {
           </Card>
           <Card icon={<FileText size={20} aria-hidden />} title="Default invoice" description="Nilai awal saat membuat invoice baru.">
             <InvoiceDefaultsSection {...sectionProps} />
+          </Card>
+          <Card icon={<Hash size={20} aria-hidden />} title="Penomoran invoice" description="Nomor otomatis yang berurutan untuk invoice baru.">
+            <InvoiceNumberingSection {...sectionProps} />
           </Card>
         </div>
       </div>

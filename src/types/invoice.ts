@@ -28,6 +28,8 @@ export type DownPaymentMode = 'percentage' | 'amount';
 export interface Invoice {
   id: string;
   invoiceNumber: string;
+  /** Lower-cased number used to keep numbers unique within a workspace. */
+  invoiceNumberKey?: string;
   date: string;
   dueDate: string;
   customer: Customer;

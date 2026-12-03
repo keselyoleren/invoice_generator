@@ -9,6 +9,7 @@ import { Invoice, InvoiceFormData } from '../types/invoice';
 import { Download, ArrowLeft, Pencil, Eye } from 'lucide-react';
 import { downloadInvoicePdf } from '../utils/pdf';
 import { InvoiceTemplate } from '../components/TemplateSelector';
+import { InvoiceNumberTakenError } from '../services/invoiceNumber';
 
 type MobileTab = 'form' | 'preview';
 
@@ -65,7 +66,10 @@ const EditInvoice: React.FC = () => {
         showToast('Invoice berhasil diperbarui!', 'success');
       } catch (error) {
         console.error("Failed to update invoice", error);
-        showToast("Gagal memperbarui invoice. Silakan coba lagi.", 'error');
+        const message = error instanceof InvoiceNumberTakenError
+          ? `${error.message} Ganti nomornya atau kosongkan untuk nomor otomatis.`
+          : "Gagal memperbarui invoice. Silakan coba lagi.";
+        showToast(message, 'error');
       } finally {
         setIsSaving(false);
       }
