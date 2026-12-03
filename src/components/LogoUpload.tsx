@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { X, Image } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { resizeImageToDataUrl } from '../utils/image';
 
 interface LogoUploadProps {
   currentLogo?: string;
@@ -47,19 +48,19 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) { // 5MB limit
-      showToast('Ukuran logo maksimal 5MB.', 'error');
+    if (file.size > 10 * 1024 * 1024) { // 10MB; resized before saving
+      showToast('Ukuran file logo maksimal 10MB.', 'error');
       return;
     }
 
     setUploading(true);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      onLogoChange(result);
-      setUploading(false);
-    };
-    reader.readAsDataURL(file);
+    resizeImageToDataUrl(file)
+      .then(onLogoChange)
+      .catch((err: Error) => showToast(err.message || 'Logo gagal diproses.', 'error'))
+      .finally(() => {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      });
   };
 
   const onButtonClick = () => {
@@ -125,22 +126,22 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           {uploading ? (
             <div className="flex flex-col items-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <p className="mt-2 text-sm text-gray-600">Uploading...</p>
+              <p className="mt-2 text-sm text-gray-600">Memproses logo…</p>
             </div>
           ) : (
             <div className="flex flex-col items-center">
               <Image className="h-12 w-12 text-gray-400 mb-2" />
               <p className="text-sm text-gray-600">
-                <span className="font-medium text-blue-600">Click to upload</span> or drag and drop
+                <span className="font-medium text-blue-600">Klik untuk unggah</span> atau seret ke sini
               </p>
-              <p id="logo-upload-hint" className="text-xs text-gray-500 mt-1">PNG, JPG, GIF up to 5MB</p>
+              <p id="logo-upload-hint" className="text-xs text-gray-500 mt-1">PNG, JPG, SVG hingga 10MB</p>
             </div>
           )}
         </div>
       )}
       
       <div className="text-xs text-gray-500">
-        Logo akan otomatis disesuaikan ukurannya untuk tampilan yang optimal
+        Logo otomatis dikecilkan (maks. 512px) agar invoice tetap ringan.
       </div>
     </div>
   );

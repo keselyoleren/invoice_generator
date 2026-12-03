@@ -7,7 +7,7 @@ import type { Member, MemberRole, Organization } from '../types/organization';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
-interface OrgContextType {
+export interface OrgContextType {
   status: Status;
   orgId: string | null;
   organization: Organization | null;
@@ -16,7 +16,7 @@ interface OrgContextType {
   retry: () => void;
 }
 
-const OrgContext = createContext<OrgContextType | undefined>(undefined);
+export const OrgContext = createContext<OrgContextType | undefined>(undefined);
 
 export const useOrg = () => {
   const context = useContext(OrgContext);

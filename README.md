@@ -24,6 +24,8 @@ npm run dev:emulator   # terminal 2: aplikasi memakai .env.emulator (project dem
 
 Data emulator disimpan di `.emulator-data/` saat emulator dihentikan, dan dimuat lagi saat dijalankan.
 
+Di mode emulator, halaman login menampilkan tombol **Emulator: masuk sebagai akun demo** (akun lokal dari `.env.emulator`), jadi tidak perlu login Google.
+
 ## Skrip
 
 | Skrip | Fungsi |
