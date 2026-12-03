@@ -72,7 +72,19 @@ export interface GeneratePdfOptions {
  * elements marked with `data-pdf-block` and repeating the table header on
  * continuation pages.
  */
+/** Waits until every image inside `root` has loaded (or failed), so the logo is in the capture. */
+const imagesReady = (root: HTMLElement, timeoutMs = 5000) =>
+  Promise.race([
+    Promise.all(
+      Array.from(root.querySelectorAll('img')).map(img =>
+        img.complete ? Promise.resolve() : img.decode().catch(() => undefined)
+      )
+    ),
+    new Promise(resolve => setTimeout(resolve, timeoutMs)),
+  ]);
+
 export const buildInvoicePdf = async (root: HTMLElement, scale = 2): Promise<jsPDF> => {
+  await imagesReady(root);
   const rootRect = root.getBoundingClientRect();
   const widthPx = rootRect.width;
   const pxPerMm = widthPx / A4_WIDTH_MM;

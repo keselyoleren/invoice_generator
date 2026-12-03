@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { X, Image } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { resizeImageToDataUrl } from '../utils/image';
+import { useImageSrc } from '../hooks/useImageSrc';
 
 interface LogoUploadProps {
   currentLogo?: string;
@@ -14,6 +15,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
+  const logoSrc = useImageSrc(currentLogo);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -74,7 +76,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
       {currentLogo ? (
         <div className="relative inline-block">
           <img 
-            src={currentLogo} 
+            src={logoSrc || undefined}
             alt="Business Logo" 
             className="h-20 w-auto max-w-xs object-contain border border-gray-300 rounded-lg"
             onError={(e) => {

@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import LogoUpload from '../LogoUpload';
 import { emptyBankAccount, MAX_BANK_ACCOUNTS, ProfileErrors } from '../../utils/organization';
 import type { BankAccount, OrganizationProfile } from '../../types/organization';
+import { useImageSrc } from '../../hooks/useImageSrc';
 
 export interface SectionProps {
   profile: OrganizationProfile;
@@ -44,11 +45,12 @@ export const BusinessProfileSection: React.FC<SectionProps> = ({ profile, onChan
   const set = (field: 'name' | 'email' | 'phone' | 'address') => (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => onChange({ ...profile, [field]: e.target.value });
+  const readOnlyLogo = useImageSrc(readOnly ? profile.logo : '');
 
   return (
     <div className="space-y-4">
       {readOnly ? (
-        profile.logo && <img src={profile.logo} alt="Logo bisnis" className="h-16 w-auto object-contain" />
+        readOnlyLogo && <img src={readOnlyLogo} alt="Logo bisnis" className="h-16 w-auto object-contain" />
       ) : (
         <LogoUpload
           currentLogo={profile.logo}

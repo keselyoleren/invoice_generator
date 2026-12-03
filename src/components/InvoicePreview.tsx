@@ -2,6 +2,7 @@ import { forwardRef, ForwardedRef } from 'react';
 import { Invoice } from '../types/invoice';
 import { formatCurrency, formatDate } from '../utils/format';
 import { InvoiceTemplate } from './TemplateSelector';
+import { useImageSrc } from '../hooks/useImageSrc';
 
 interface InvoicePreviewProps {
   invoice: Invoice;
@@ -92,6 +93,7 @@ const InvoicePreview = forwardRef(
     };
 
     const styles = getTemplateStyles();
+    const logoSrc = useImageSrc(invoice.business.logo);
 
     const labels = {
       en: {
@@ -165,9 +167,9 @@ const InvoicePreview = forwardRef(
         <div className={styles.header} style={{ breakInside: 'avoid' }} data-pdf-block>
           <div className={styles.headerContent}>
             <div>
-              {invoice.business.logo && (
+              {logoSrc && (
                 <img
-                  src={invoice.business.logo}
+                  src={logoSrc}
                   alt="Business Logo"
                   className={`h-12 w-auto max-w-[180px] object-contain mb-3 ${
                     (template === 'modern' || template === 'professional')

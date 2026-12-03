@@ -1,8 +1,10 @@
-import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from './AuthContext';
 import { bootstrapWorkspace, paths } from '../services/workspace';
+import { migrateLogos } from '../services/logoMigration';
+import { imageSrcToDataUrl } from '../utils/image';
 import type { Member, MemberRole, Organization } from '../types/organization';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -100,6 +102,20 @@ export const OrgProvider = ({ children }: { children: ReactNode }) => {
       unsubMember();
     };
   }, [user, orgId]);
+
+  // One-time background move of inline/legacy logos into assets (owners and admins only).
+  const logoMigrationStarted = useRef<string | null>(null);
+  useEffect(() => {
+    if (status !== 'ready' || !user || !orgId || !organization || organization.logoMigratedAt) return;
+    if (role !== 'owner' && role !== 'admin') return;
+    if (logoMigrationStarted.current === orgId) return;
+    logoMigrationStarted.current = orgId;
+    migrateLogos(db, orgId, user.uid, imageSrcToDataUrl)
+      .then(r => {
+        if (!r.skipped) console.info(`Logo migration: ${r.assets} asset(s), ${r.invoices} invoice(s), ${r.failed} failed`);
+      })
+      .catch(err => console.error('Logo migration failed', err));
+  }, [status, user, orgId, organization, role]);
 
   return (
     <OrgContext.Provider value={{ status, orgId, organization, role, error, retry }}>{children}</OrgContext.Provider>

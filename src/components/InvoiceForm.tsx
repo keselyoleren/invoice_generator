@@ -8,6 +8,7 @@ import { businessFromOrganization, newInvoiceDefaults } from '../utils/organizat
 import { calculateTotals } from '../utils/totals';
 import TemplateSelector, { InvoiceTemplate } from './TemplateSelector';
 import { formatCurrency } from '../utils/format';
+import { useImageSrc } from '../hooks/useImageSrc';
 
 interface InvoiceFormProps {
   initialData?: Partial<InvoiceFormData>;
@@ -306,6 +307,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     setFormData({ ...formData, business: businessFromOrganization(organization) });
   };
 
+  const businessLogoSrc = useImageSrc(formData.business.logo);
+
   const businessOutdated = (() => {
     if (!organization) return false;
     const latest = businessFromOrganization(organization);
@@ -386,8 +389,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           <h3 className="text-lg font-medium text-gray-700">{t('businessInfo')}</h3>
           <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
             <div className="flex items-start gap-3">
-              {formData.business.logo && (
-                <img src={formData.business.logo} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain bg-white border border-gray-100" />
+              {businessLogoSrc && (
+                <img src={businessLogoSrc} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain bg-white border border-gray-100" />
               )}
               <div className="min-w-0 text-sm text-gray-600 leading-relaxed">
                 <p className="font-semibold text-gray-900 truncate">{formData.business.name || '—'}</p>

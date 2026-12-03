@@ -135,6 +135,39 @@ describe('workspace invoices', () => {
   });
 });
 
+describe('assets', () => {
+  const logo = (createdBy: string, extra: object = {}) => ({
+    kind: 'logo',
+    dataUrl: 'data:image/png;base64,AAAA',
+    contentType: 'image/png',
+    createdAt: 't',
+    createdBy,
+    ...extra,
+  });
+
+  it('can be created by owner and admin as themselves', async () => {
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/a1`).set(logo('owner')));
+    await assertSucceeds(db('admin').doc(`organizations/${ORG}/assets/a2`).set(logo('admin')));
+    await assertFails(db('staff').doc(`organizations/${ORG}/assets/a3`).set(logo('staff')));
+    await assertFails(db('stranger').doc(`organizations/${ORG}/assets/a4`).set(logo('stranger')));
+    await assertFails(db('owner').doc(`organizations/${ORG}/assets/a5`).set(logo('admin')));
+  });
+
+  it('rejects other kinds, content types and oversized images', async () => {
+    await assertFails(db('owner').doc(`organizations/${ORG}/assets/b1`).set(logo('owner', { kind: 'proof' })));
+    await assertFails(db('owner').doc(`organizations/${ORG}/assets/b2`).set(logo('owner', { contentType: 'text/html' })));
+    await assertFails(db('owner').doc(`organizations/${ORG}/assets/b3`).set(logo('owner', { dataUrl: 'x'.repeat(450_001) })));
+  });
+
+  it('are readable by members and never change', async () => {
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/c1`).set(logo('owner')));
+    await assertSucceeds(db('viewer').doc(`organizations/${ORG}/assets/c1`).get());
+    await assertFails(db('stranger').doc(`organizations/${ORG}/assets/c1`).get());
+    await assertFails(db('owner').doc(`organizations/${ORG}/assets/c1`).update({ dataUrl: 'data:image/png;base64,BB' }));
+    await assertFails(db('owner').doc(`organizations/${ORG}/assets/c1`).delete());
+  });
+});
+
 describe('legacy invoices (transition)', () => {
   it('keep the old per-user rules so older app versions still work', async () => {
     await assertSucceeds(db('owner').doc('invoices/legacy1').get());
