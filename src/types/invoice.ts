@@ -49,6 +49,12 @@ export interface Invoice {
   currency: 'idr' | 'usd';
   language: 'id' | 'en';
   createdAt: string;
+  updatedAt?: string;
+  /** uid of the member who created the invoice. */
+  createdBy?: string;
 }
 
-export type InvoiceFormData = Omit<Invoice, 'id' | 'subtotal' | 'taxTotal' | 'total' | 'balanceDue' | 'createdAt'>;
+export type InvoiceFormData = Omit<
+  Invoice,
+  'id' | 'subtotal' | 'taxTotal' | 'total' | 'balanceDue' | 'createdAt' | 'updatedAt' | 'createdBy'
+>;

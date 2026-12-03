@@ -1,0 +1,53 @@
+import type { Invoice } from './invoice';
+
+export type MemberRole = 'owner' | 'admin' | 'staff' | 'viewer';
+export type Plan = 'free' | 'pro' | 'business';
+
+export interface BankAccount {
+  bank: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export interface OrganizationDefaults {
+  currency: Invoice['currency'];
+  language: Invoice['language'];
+  notes: string;
+  terms: string;
+  /** Days between invoice date and due date. */
+  dueDays: number;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  logo: string;
+  bankAccounts: BankAccount[];
+  defaults: OrganizationDefaults;
+  plan: Plan;
+  ownerId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Member {
+  role: MemberRole;
+  email: string;
+  displayName: string;
+  joinedAt: string;
+}
+
+export interface UserProfile {
+  activeOrgId: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+  /** Set once the user's invoices in the legacy top-level `invoices` collection were copied into the workspace. */
+  legacyMigratedAt?: string;
+}
+
+export const ROLES_THAT_CAN_EDIT: MemberRole[] = ['owner', 'admin', 'staff'];
+export const ROLES_THAT_CAN_DELETE: MemberRole[] = ['owner', 'admin'];
