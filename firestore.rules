@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Mirrors the current single-user data model: each invoice belongs to the
+// user whose uid is stored in `userId`. Multi-tenant (workspace) rules come
+// with F2-02 / F2-06.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsExisting() {
+      return signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /invoices/{invoiceId} {
+      allow read, delete: if ownsExisting();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      // Owner may update, but may not hand the invoice to someone else.
+      allow update: if ownsExisting() && request.resource.data.userId == resource.data.userId;
+    }
+
+    // Everything else is closed by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

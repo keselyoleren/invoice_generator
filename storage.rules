@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Storage is not used yet. Logo uploads arrive with F2-04; until then
+// everything is closed.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
