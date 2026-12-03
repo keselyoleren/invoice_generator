@@ -1,26 +1,98 @@
 rules_version = '2';
 
-// Mirrors the current single-user data model: each invoice belongs to the
-// user whose uid is stored in `userId`. Multi-tenant (workspace) rules come
-// with F2-02 / F2-06.
+// Data model (F2-02):
+//   users/{uid}                              profile + active workspace
+//   organizations/{orgId}                    business profile (workspace)
+//   organizations/{orgId}/members/{uid}      membership + role
+//   organizations/{orgId}/invoices/{id}      invoices of the workspace
+//   invoices/{id}                            legacy per-user invoices (transition, see below)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
       return request.auth != null;
     }
 
-    function ownsExisting() {
-      return signedIn() && resource.data.userId == request.auth.uid;
+    function me() {
+      return request.auth.uid;
     }
 
+    function orgPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId);
+    }
+
+    function memberPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId)/members/$(me());
+    }
+
+    function isMember(orgId) {
+      return signedIn() && exists(memberPath(orgId));
+    }
+
+    function hasRole(orgId, roles) {
+      return isMember(orgId) && get(memberPath(orgId)).data.role in roles;
+    }
+
+    function unchanged(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null);
+    }
+
+    match /users/{userId} {
+      allow read, create, update: if signedIn() && me() == userId;
+      allow delete: if false;
+    }
+
+    match /organizations/{orgId} {
+      allow read: if isMember(orgId);
+
+      // A workspace is created together with its owner's membership (same batch/transaction).
+      allow create: if signedIn()
+        && request.resource.data.ownerId == me()
+        && request.resource.data.plan == 'free'
+        && getAfter(memberPath(orgId)).data.role == 'owner';
+
+      // Plan and ownership change only on the server (billing, F6).
+      allow update: if hasRole(orgId, ['owner', 'admin'])
+        && unchanged('ownerId')
+        && unchanged('plan');
+
+      allow delete: if false;
+
+      match /members/{memberId} {
+        // Members see each other; anyone may check their own (possibly missing) membership.
+        allow read: if isMember(orgId) || (signedIn() && memberId == me());
+
+        // Only the founding owner, written in the same batch that creates the workspace.
+        allow create: if signedIn()
+          && memberId == me()
+          && request.resource.data.role == 'owner'
+          && !exists(orgPath(orgId))
+          && getAfter(orgPath(orgId)).data.ownerId == me();
+
+        // Inviting and managing members comes with F7-04.
+        allow update, delete: if false;
+      }
+
+      match /invoices/{invoiceId} {
+        allow read: if isMember(orgId);
+        allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && request.resource.data.createdBy == me();
+        allow update: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && unchanged('createdBy');
+        allow delete: if hasRole(orgId, ['owner', 'admin']);
+      }
+    }
+
+    // Legacy collection. During the transition it keeps the old per-user rules so
+    // these rules can be deployed before the new app version is live (older app
+    // versions still read and write here). Once every user runs the workspace
+    // version, make it read-only: `allow create, update, delete: if false;`.
     match /invoices/{invoiceId} {
-      allow read, delete: if ownsExisting();
-      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
-      // Owner may update, but may not hand the invoice to someone else.
-      allow update: if ownsExisting() && request.resource.data.userId == resource.data.userId;
+      allow read, delete: if signedIn() && resource.data.userId == me();
+      allow create: if signedIn() && request.resource.data.userId == me();
+      allow update: if signedIn() && resource.data.userId == me()
+        && request.resource.data.userId == resource.data.userId;
     }
 
-    // Everything else is closed by default.
     match /{document=**} {
       allow read, write: if false;
     }

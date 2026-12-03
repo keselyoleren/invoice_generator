@@ -6,12 +6,13 @@ import {
   deleteDoc,
   doc,
   query,
-  where,
   onSnapshot,
   orderBy
 } from 'firebase/firestore';
-import { db, auth } from '../config/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { db } from '../config/firebase';
+import { useAuth } from './AuthContext';
+import { useOrg } from './OrgContext';
+import { paths } from '../services/workspace';
 import { Invoice, InvoiceFormData } from '../types/invoice';
 import { calculateTotals } from '../utils/totals';
 
@@ -44,35 +45,25 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [currentInvoice, setCurrentInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(true);
-  const [userId, setUserId] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { orgId } = useOrg();
+  const userId = user?.uid ?? null;
 
-  // Monitor auth state
+  // Subscribe to the active workspace's invoices
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUserId(user ? user.uid : null);
-      if (!user) {
-        setInvoices([]);
-        setLoading(false);
-      }
-    });
-    return () => unsubscribe();
-  }, []);
-
-  // Subscribe to invoices
-  useEffect(() => {
-    if (!userId) return;
+    if (!orgId) {
+      setInvoices([]);
+      setLoading(!!userId);
+      return;
+    }
 
     setLoading(true);
-    const q = query(
-      collection(db, 'invoices'),
-      where('userId', '==', userId),
-      orderBy('createdAt', 'desc')
-    );
+    const q = query(collection(db, paths.invoices(orgId)), orderBy('createdAt', 'desc'));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedInvoices = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
+      const fetchedInvoices = snapshot.docs.map(d => ({
+        id: d.id,
+        ...d.data()
       })) as Invoice[];
 
       setInvoices(fetchedInvoices);
@@ -83,27 +74,29 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     });
 
     return () => unsubscribe();
-  }, [userId]);
+  }, [orgId, userId]);
 
   const createInvoice = async (data: InvoiceFormData) => {
-    if (!userId) throw new Error("User must be logged in to create an invoice");
+    if (!userId || !orgId) throw new Error("User must be logged in to create an invoice");
 
     const { subtotal, taxTotal, total, downPaymentPercentage, downPaymentAmount, balanceDue } = calculateTotals(data);
 
+    const now = new Date().toISOString();
     const newInvoiceData = {
       ...data,
-      userId,
+      createdBy: userId,
       subtotal,
       taxTotal,
       total,
       downPaymentPercentage,
       downPaymentAmount,
       balanceDue,
-      createdAt: new Date().toISOString()
+      createdAt: now,
+      updatedAt: now
     };
 
     try {
-      const docRef = await addDoc(collection(db, 'invoices'), newInvoiceData);
+      const docRef = await addDoc(collection(db, paths.invoices(orgId)), newInvoiceData);
       return { id: docRef.id, ...newInvoiceData } as Invoice;
     } catch (error) {
       console.error("Error creating invoice:", error);
@@ -112,7 +105,7 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
   };
 
   const updateInvoice = async (id: string, data: InvoiceFormData) => {
-    if (!userId) throw new Error("User must be logged in to update an invoice");
+    if (!userId || !orgId) throw new Error("User must be logged in to update an invoice");
 
     const { subtotal, taxTotal, total, downPaymentPercentage, downPaymentAmount, balanceDue } = calculateTotals(data);
 
@@ -123,13 +116,14 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
       total,
       downPaymentPercentage,
       downPaymentAmount,
-      balanceDue
+      balanceDue,
+      updatedAt: new Date().toISOString()
     };
 
     try {
-      const invoiceRef = doc(db, 'invoices', id);
+      const invoiceRef = doc(db, paths.invoice(orgId, id));
       await updateDoc(invoiceRef, updatedData);
-      return { id, ...updatedData, userId, createdAt: invoices.find(inv => inv.id === id)?.createdAt || new Date().toISOString() } as Invoice;
+      return { id, ...updatedData, createdAt: invoices.find(inv => inv.id === id)?.createdAt || new Date().toISOString() } as Invoice;
     } catch (error) {
       console.error("Error updating invoice:", error);
       throw error;
@@ -137,10 +131,10 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
   };
 
   const deleteInvoice = async (id: string) => {
-    if (!userId) throw new Error("User must be logged in to delete an invoice");
+    if (!userId || !orgId) throw new Error("User must be logged in to delete an invoice");
 
     try {
-      await deleteDoc(doc(db, 'invoices', id));
+      await deleteDoc(doc(db, paths.invoice(orgId, id)));
       if (currentInvoice?.id === id) {
         setCurrentInvoice(null);
       }

@@ -36,14 +36,27 @@ Data emulator disimpan di `.emulator-data/` saat emulator dihentikan, dan dimuat
 | `npm test` | Unit test (Vitest) |
 | `npm run test:watch` | Vitest mode watch |
 | `npm run test:coverage` | Unit test + laporan coverage |
+| `npm run test:emulator` | Tes rules Firestore & migrasi workspace di Firebase Emulator (butuh Java) |
 | `npm run build` | Build produksi |
 
-CI (`.github/workflows/ci.yml`) menjalankan lint, typecheck, test, dan build di setiap PR ke `dev`/`main`.
+CI (`.github/workflows/ci.yml`) menjalankan lint, typecheck, test, build, dan tes emulator di setiap PR ke `dev`/`main`.
+
+## Model data
+
+```
+users/{uid}                            profil user + workspace aktif (activeOrgId)
+organizations/{orgId}                  profil bisnis (workspace)
+organizations/{orgId}/members/{uid}    keanggotaan + role (owner/admin/staff/viewer)
+organizations/{orgId}/invoices/{id}    invoice milik workspace
+invoices/{id}                          data lama per-user (cadangan; dikunci setelah transisi)
+```
+
+Saat login, `bootstrapWorkspace` (`src/services/workspace.ts`) membuat workspace bila user belum punya, lalu menyalin invoice lama dari `invoices` ke workspace sekali saja (ID sama, aman diulang).
 
 ## Firebase
 
-- `firestore.rules`: setiap invoice hanya bisa dibaca dan diubah oleh pemiliknya (`userId`). Koleksi lain tertutup.
-- `firestore.indexes.json`: index `userId` + `createdAt desc` untuk daftar invoice.
+- `firestore.rules`: akses berdasarkan keanggotaan workspace dan role; koleksi `invoices` lama masih memakai aturan per-user selama masa transisi (dikunci read-only setelah semua user termigrasi); koleksi lain tertutup. Diuji di `tests/emulator/firestore.rules.test.ts`.
+- `firestore.indexes.json`: index `userId` + `createdAt desc` (data lama).
 - `storage.rules`: semua ditutup, karena Storage belum dipakai.
 
 Deploy rules dan index ke project sungguhan:

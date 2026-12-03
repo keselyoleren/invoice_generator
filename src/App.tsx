@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { InvoiceProvider } from './context/InvoiceContext';
 import { AuthProvider } from './context/AuthContext';
+import { OrgProvider } from './context/OrgContext';
 import { ToastProvider } from './context/ToastContext';
 import InvoiceList from './pages/InvoiceList';
 import CreateInvoice from './pages/CreateInvoice';
@@ -13,37 +14,39 @@ function App() {
     <Router>
       <AuthProvider>
         <ToastProvider>
-          <InvoiceProvider>
-            <div className="min-h-screen bg-slate-50">
-              <Routes>
-                <Route path="/login" element={<Login />} />
-                <Route
-                  path="/"
-                  element={
-                    <ProtectedRoute>
-                      <InvoiceList />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/create"
-                  element={
-                    <ProtectedRoute>
-                      <CreateInvoice />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/edit/:id"
-                  element={
-                    <ProtectedRoute>
-                      <EditInvoice />
-                    </ProtectedRoute>
-                  }
-                />
-              </Routes>
-            </div>
-          </InvoiceProvider>
+          <OrgProvider>
+            <InvoiceProvider>
+              <div className="min-h-screen bg-slate-50">
+                <Routes>
+                  <Route path="/login" element={<Login />} />
+                  <Route
+                    path="/"
+                    element={
+                      <ProtectedRoute>
+                        <InvoiceList />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/create"
+                    element={
+                      <ProtectedRoute>
+                        <CreateInvoice />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/edit/:id"
+                    element={
+                      <ProtectedRoute>
+                        <EditInvoice />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Routes>
+              </div>
+            </InvoiceProvider>
+          </OrgProvider>
         </ToastProvider>
       </AuthProvider>
     </Router>
