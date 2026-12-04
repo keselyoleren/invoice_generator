@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { X, Image } from 'lucide-react';
+import { labelClasses, Spinner } from './ui';
 import { useToast } from '../context/ToastContext';
 import { resizeImageToDataUrl } from '../utils/image';
 import { useImageSrc } from '../hooks/useImageSrc';
@@ -71,7 +72,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
 
   return (
     <div className="space-y-4">
-      <p id="logo-upload-label" className="block text-sm font-medium text-neutral-700">Logo Bisnis</p>
+      <p id="logo-upload-label" className={labelClasses}>Logo Bisnis</p>
       
       {currentLogo ? (
         <div className="relative inline-block">
@@ -127,7 +128,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           
           {uploading ? (
             <div className="flex flex-col items-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-700"></div>
+              <Spinner className="h-8 w-8 text-primary-700" />
               <p className="mt-2 text-sm text-neutral-600">Memproses logo…</p>
             </div>
           ) : (

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import { Button, Card } from '../components/ui';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
@@ -90,7 +91,7 @@ const Onboarding: React.FC = () => {
           ))}
         </ol>
 
-        <div className="mt-6 bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 sm:p-7">
+        <Card className="mt-6 sm:p-7">
           <p className="text-xs font-semibold text-primary-700 uppercase tracking-wider">Langkah {step + 1} dari {STEPS.length}</p>
           <h1 ref={headingRef} tabIndex={-1} className="mt-1 text-xl sm:text-2xl font-bold text-neutral-900 outline-none">
             {STEPS[step].title}
@@ -109,21 +110,21 @@ const Onboarding: React.FC = () => {
           </div>
 
           <div className="mt-8 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-            <button type="button" onClick={skip} disabled={busy} className="text-sm font-medium text-neutral-500 hover:text-neutral-800 disabled:opacity-50">
+            <Button variant="ghost" onClick={skip} disabled={busy}>
               Lewati, atur nanti
-            </button>
+            </Button>
             <div className="flex gap-2">
               {step > 0 && (
-                <button type="button" onClick={() => { setErrors({}); setStep(s => s - 1); }} disabled={busy} className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition">
+                <Button variant="secondary" onClick={() => { setErrors({}); setStep(s => s - 1); }} disabled={busy} className="flex-1 sm:flex-none">
                   Kembali
-                </button>
+                </Button>
               )}
-              <button type="button" onClick={next} disabled={busy} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-60 transition">
-                {last ? (<><Check size={16} aria-hidden /> {busy ? 'Menyimpan…' : 'Selesai'}</>) : 'Lanjut'}
-              </button>
+              <Button onClick={next} loading={busy} icon={last ? <Check size={16} /> : undefined} className="flex-1 sm:flex-none">
+                {last ? (busy ? 'Menyimpan…' : 'Selesai') : 'Lanjut'}
+              </Button>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

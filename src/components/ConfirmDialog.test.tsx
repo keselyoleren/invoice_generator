@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ConfirmDialog from './ConfirmDialog';
 
@@ -18,12 +18,13 @@ describe('ConfirmDialog', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('is an accessible modal that focuses Cancel first', () => {
+  it('is an accessible modal that focuses Cancel first', async () => {
     setup();
     const dialog = screen.getByRole('alertdialog', { name: 'Hapus invoice?' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAccessibleDescription('Tidak bisa dikembalikan.');
-    expect(screen.getByRole('button', { name: 'Batal' })).toHaveFocus();
+    // Headless UI moves focus on the next frame.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Batal' })).toHaveFocus());
   });
 
   it('confirms and cancels', async () => {
@@ -42,6 +43,7 @@ describe('ConfirmDialog', () => {
 
   it('keeps focus inside the dialog', async () => {
     const { user } = setup();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Batal' })).toHaveFocus());
     await user.tab();
     expect(screen.getByRole('button', { name: 'Hapus' })).toHaveFocus();
     await user.tab();

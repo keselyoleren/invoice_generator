@@ -64,3 +64,22 @@ Setiap token punya skala 50–950. Aturan pemakaian:
 
 - **Radius:** `rounded-xl` untuk tombol dan input, `rounded-2xl` untuk kartu dan panel, `rounded-full` untuk badge.
 - **Bayangan:** `shadow-sm` untuk kartu, `shadow-md` untuk tombol utama. Hindari bayangan berwarna.
+
+## Komponen UI
+
+Komponen dasar ada di `src/components/ui` dan diimpor dari satu tempat: `import { Button, Field, Input } from '../components/ui'`. Halaman tidak menulis ulang kelas tombol, input, atau kartu; kalau butuh variasi, tambahkan prop di komponennya.
+
+| Komponen | Pakai untuk |
+|---|---|
+| `Button`, `ButtonLink` | Aksi dan link berbentuk tombol. Varian `primary`, `secondary`, `ghost`, `danger`, `success`; ukuran `sm`, `md`, `lg`, `icon`; prop `loading` dan `icon` |
+| `Field` | Label, hint, dan pesan error untuk satu kontrol. Menghubungkan `id`, `aria-describedby`, dan `aria-invalid` otomatis |
+| `Input`, `Textarea`, `Select` | Kontrol teks. `Input` punya `leading`/`trailing` untuk ikon atau tombol di dalam field |
+| `CurrencyInput` | Nominal IDR/USD dengan pemisah ribuan |
+| `Combobox`, `Dropdown`, `Modal` | Berbasis Headless UI: keyboard dan fokus sudah ditangani |
+| `Card`, `CardHeader` | Panel putih berbingkai |
+| `Badge`, `StatusBadge` | Label kecil; `StatusBadge` untuk status invoice |
+| `Alert` | Pesan error, berhasil, atau catatan |
+| `EmptyState`, `Skeleton`, `Spinner`, `PageSpinner` | Keadaan kosong dan memuat |
+| `SegmentedControl`, `Divider`, `Table` | Pilihan sebaris, pemisah berlabel, tabel data |
+
+Kelas yang dipakai bersama (`buttonClasses`, `controlClasses`, `labelClasses`) ada di `src/components/ui/styles.ts`, untuk elemen yang harus tampil sama tetapi bukan komponen di atas. `InvoicePreview` tidak memakai komponen ini karena ia dokumen, bukan UI aplikasi.

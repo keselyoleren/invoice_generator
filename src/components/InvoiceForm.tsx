@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { InvoiceFormData, InvoiceItem } from '../types/invoice';
 import { Plus, Trash2, Save, Tag, Hash, Percent, Wallet, Info, Settings as SettingsIcon, RefreshCw } from 'lucide-react';
+import { Button, buttonClasses, controlClasses, labelClasses } from './ui';
 import { useOrg } from '../context/OrgContext';
 import { businessFromOrganization, newInvoiceDefaults } from '../utils/organization';
 import { calculateTotals } from '../../shared/invoiceTotals';
@@ -423,7 +424,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <div className="space-y-4">
           <h3 className="text-lg font-medium text-neutral-700">{t('customerInfo')}</h3>
           <div>
-            <label htmlFor="customer-name" className="block text-sm font-medium text-neutral-700">{t('customerName')}</label>
+            <label htmlFor="customer-name" className={labelClasses}>{t('customerName')}</label>
             <input
               id="customer-name"
               type="text"
@@ -432,12 +433,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               onChange={handleCustomerChange}
               autoComplete="off"
               required
-              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+              className={controlClasses(false, 'mt-1')}
               placeholder={t('customerName')}
             />
           </div>
           <div>
-            <label htmlFor="customer-email" className="block text-sm font-medium text-neutral-700">{t('email')}</label>
+            <label htmlFor="customer-email" className={labelClasses}>{t('email')}</label>
             <input
               id="customer-email"
               type="email"
@@ -446,12 +447,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               onChange={handleCustomerChange}
               autoComplete="off"
               required
-              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+              className={controlClasses(false, 'mt-1')}
               placeholder="customer@example.com"
             />
           </div>
           <div>
-            <label htmlFor="customer-address" className="block text-sm font-medium text-neutral-700">{t('address')}</label>
+            <label htmlFor="customer-address" className={labelClasses}>{t('address')}</label>
             <textarea
               id="customer-address"
               name="address"
@@ -459,13 +460,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               onChange={handleCustomerChange}
               autoComplete="off"
               required
-              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+              className={controlClasses(false, 'mt-1')}
               placeholder={t('address')}
               rows={3}
             />
           </div>
           <div>
-            <label htmlFor="customer-phone" className="block text-sm font-medium text-neutral-700">{t('phone')} <span className="text-neutral-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
+            <label htmlFor="customer-phone" className={labelClasses}>{t('phone')} <span className="text-neutral-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
             <input
               id="customer-phone"
               type="tel"
@@ -474,7 +475,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               value={formData.customer.phone || ''}
               onChange={handleCustomerChange}
               autoComplete="off"
-              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+              className={controlClasses(false, 'mt-1')}
               placeholder="+62 812 3456 7890"
             />
           </div>
@@ -483,7 +484,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label htmlFor="invoice-number" className="block text-sm font-medium text-neutral-700">{t('invoiceNumber')}</label>
+          <label htmlFor="invoice-number" className={labelClasses}>{t('invoiceNumber')}</label>
           <input
             id="invoice-number"
             maxLength={60}
@@ -493,7 +494,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             onChange={handleChange}
             placeholder="Otomatis"
             aria-describedby="invoice-number-hint"
-            className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition placeholder:text-neutral-400"
+            className={controlClasses(false, 'mt-1')}
           />
           <p id="invoice-number-hint" className="mt-1 text-xs text-neutral-500">
             {numberIsAuto ? (
@@ -508,7 +509,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           </p>
         </div>
         <div>
-          <label htmlFor="invoice-date" className="block text-sm font-medium text-neutral-700">{t('date')}</label>
+          <label htmlFor="invoice-date" className={labelClasses}>{t('date')}</label>
           <input
             id="invoice-date"
             type="date"
@@ -516,11 +517,11 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             value={formData.date}
             onChange={handleChange}
             required
-            className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+            className={controlClasses(false, 'mt-1')}
           />
         </div>
         <div>
-          <label htmlFor="invoice-due-date" className="block text-sm font-medium text-neutral-700">{t('dueDate')}</label>
+          <label htmlFor="invoice-due-date" className={labelClasses}>{t('dueDate')}</label>
           <input
             id="invoice-due-date"
             type="date"
@@ -528,7 +529,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             value={formData.dueDate}
             onChange={handleChange}
             required
-            className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+            className={controlClasses(false, 'mt-1')}
           />
         </div>
       </div>
@@ -548,7 +549,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       )}
 
       <div>
-        <p id="invoice-status-label" className="block text-sm font-medium text-neutral-700 mb-2">{t('status')}</p>
+        <p id="invoice-status-label" className={`${labelClasses} mb-2`}>{t('status')}</p>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2" role="group" aria-labelledby="invoice-status-label">
           {INVOICE_STATUSES.map(value => {
             const active = formData.status === value;
@@ -849,60 +850,44 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <button
           type="button"
           onClick={addItem}
-          className="mt-4 w-full md:w-auto inline-flex items-center justify-center px-6 py-3 border border-dashed border-neutral-300 rounded-xl shadow-sm text-sm font-medium text-neutral-600 bg-white hover:bg-neutral-50 hover:border-primary-500 hover:text-primary-700 transition-all duration-200"
+          className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-4 w-full md:w-auto border-dashed hover:border-primary-500 hover:text-primary-700' })}
         >
           <Plus size={18} className="mr-2" /> {t('addItem')}
         </button>
       </div>
 
       <div>
-        <label htmlFor="invoice-notes" className="block text-sm font-medium text-neutral-700">{t('bankTransfer')}</label>
+        <label htmlFor="invoice-notes" className={labelClasses}>{t('bankTransfer')}</label>
         <textarea
           id="invoice-notes"
             maxLength={5000}
           name="notes"
           value={formData.notes}
           onChange={handleChange}
-          className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+          className={controlClasses(false, 'mt-1')}
           rows={3}
           placeholder={t('additionalNotes')}
         />
       </div>
 
       <div>
-        <label htmlFor="invoice-terms" className="block text-sm font-medium text-neutral-700">{t('termsConditions')}</label>
+        <label htmlFor="invoice-terms" className={labelClasses}>{t('termsConditions')}</label>
         <textarea
           id="invoice-terms"
             maxLength={5000}
           name="terms"
           value={formData.terms}
           onChange={handleChange}
-          className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
+          className={controlClasses(false, 'mt-1')}
           rows={3}
           placeholder={t('paymentTerms')}
         />
       </div>
 
       <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={isLoading}
-          className={`w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-xl shadow-md text-sm font-semibold text-white transition active:scale-[0.98] ${isLoading ? 'bg-primary-500 cursor-not-allowed' : 'bg-primary-700 hover:bg-primary-800'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-600`}
-        >
-          {isLoading ? (
-            <>
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Saving...
-            </>
-          ) : (
-            <>
-              <Save size={16} className="mr-2" /> {t('saveInvoice')}
-            </>
-          )}
-        </button>
+        <Button type="submit" size="lg" loading={isLoading} icon={<Save size={16} />} className="w-full sm:w-auto">
+          {isLoading ? 'Saving...' : t('saveInvoice')}
+        </Button>
       </div>
     </form>
   );

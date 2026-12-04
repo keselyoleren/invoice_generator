@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useInvoices } from '../context/InvoiceContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -7,6 +7,7 @@ import { useOrg } from '../context/OrgContext';
 import { formatCurrency, formatDate } from '../utils/format';
 import { outstandingByCurrency } from '../utils/outstanding';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { Badge, Button, ButtonLink, Card, EmptyState, Input, PageSpinner, StatusBadge } from '../components/ui';
 import BrandLogo from '../components/BrandLogo';
 import {
   Plus,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 import { DisplayStatus, Invoice } from '../types/invoice';
 import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
-import { statusLabel, statusStyle } from '../utils/invoiceStatus';
+import { statusLabel } from '../utils/invoiceStatus';
 
 type StatusFilter = 'all' | DisplayStatus;
 const FILTERS: StatusFilter[] = ['all', 'overdue', 'sent', 'partially_paid', 'paid', 'draft', 'void'];
@@ -105,8 +106,8 @@ const InvoiceList: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-700"></div>
+      <div className="min-h-screen bg-neutral-50">
+        <PageSpinner />
       </div>
     );
   }
@@ -126,29 +127,15 @@ const InvoiceList: React.FC = () => {
             </p>
           </div>
           <div className="flex gap-2">
-            <Link
-              to="/settings"
-              aria-label="Pengaturan"
-              title="Pengaturan"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center px-3 sm:px-4 py-2 border border-neutral-200 rounded-xl shadow-sm text-sm font-medium text-neutral-700 bg-white hover:bg-neutral-50 transition"
-            >
-              <SettingsIcon size={16} className="sm:mr-2" aria-hidden />
+            <ButtonLink to="/settings" variant="secondary" aria-label="Pengaturan" title="Pengaturan" icon={<SettingsIcon size={16} />} className="flex-1 sm:flex-none">
               <span className="hidden sm:inline">Pengaturan</span>
-            </Link>
-            <button
-              onClick={handleLogout}
-              aria-label="Logout"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center px-3 sm:px-4 py-2 border border-neutral-200 rounded-xl shadow-sm text-sm font-medium text-neutral-700 bg-white hover:bg-neutral-50 transition"
-            >
-              <LogOut size={16} className="sm:mr-2" />
+            </ButtonLink>
+            <Button variant="secondary" onClick={handleLogout} aria-label="Logout" icon={<LogOut size={16} />} className="flex-1 sm:flex-none">
               <span className="hidden sm:inline">Logout</span>
-            </button>
-            <Link
-              to="/create"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 rounded-xl shadow-md text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 transition active:scale-95"
-            >
-              <Plus size={16} className="mr-2" /> Invoice Baru
-            </Link>
+            </Button>
+            <ButtonLink to="/create" icon={<Plus size={16} />} className="flex-1 sm:flex-none">
+              Invoice Baru
+            </ButtonLink>
           </div>
         </div>
 
@@ -195,16 +182,15 @@ const InvoiceList: React.FC = () => {
 
         {/* Filters */}
         {invoices.length > 0 && (
-          <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="text"
+          <Card padding="sm" className="mb-4 sm:mb-6 flex flex-col sm:flex-row gap-3">
+            <div className="flex-1">
+              <Input
+                type="search"
+                leading={<Search size={16} />}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Cari invoice atau pelanggan..."
                 aria-label="Cari invoice atau pelanggan"
-                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-neutral-200 focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none"
               />
             </div>
             <div className="flex gap-1.5 sm:gap-2 overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0 custom-scrollbar">
@@ -218,35 +204,24 @@ const InvoiceList: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </Card>
         )}
 
         {invoices.length === 0 ? (
-          <div className="text-center py-12 sm:py-16 bg-white rounded-2xl border border-dashed border-neutral-200">
-            <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary-50 text-primary-700 mb-4">
-              <FileText size={26} />
-            </div>
-            <h3 className="text-base font-semibold text-neutral-900">Belum ada invoice</h3>
-            <p className="mt-1 text-sm text-neutral-500 px-4">Mulai dengan membuat invoice pertama Anda.</p>
-            <div className="mt-6">
-              <Link
-                to="/create"
-                className="inline-flex items-center px-5 py-2.5 shadow-sm text-sm font-semibold rounded-xl text-white bg-primary-700 hover:bg-primary-800 active:scale-95 transition"
-              >
-                <Plus size={16} className="mr-2" /> Buat Invoice Baru
-              </Link>
-            </div>
-          </div>
+          <EmptyState
+            dashed
+            icon={<FileText size={26} />}
+            title="Belum ada invoice"
+            description="Mulai dengan membuat invoice pertama Anda."
+            action={<ButtonLink to="/create" icon={<Plus size={16} />}>Buat Invoice Baru</ButtonLink>}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-3">
             {filteredInvoices.length === 0 ? (
-              <div className="bg-white text-center py-10 rounded-2xl border border-neutral-100 text-sm text-neutral-500">
-                Tidak ada invoice yang cocok dengan filter.
-              </div>
+              <EmptyState title="Tidak ada invoice yang cocok" description="Ubah kata kunci atau filter status." />
             ) : (
               filteredInvoices.map((invoice) => {
                 const shown = shownStatus(invoice);
-                const style = statusStyle(shown);
                 const isDp = normalizeStatus(invoice.status) === 'partially_paid';
                 const isPelunasan = invoice.invoiceType === 'pelunasan';
                 const settled = isDp && hasSettlement(invoice);
@@ -264,20 +239,9 @@ const InvoiceList: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <p className="text-sm font-bold text-neutral-900 truncate">{invoice.invoiceNumber}</p>
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border ${style.badge}`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`}></span>
-                              {statusLabel(shown)}
-                            </span>
-                            {isPelunasan && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-success-50 text-success-700 border border-success-200">
-                                Pelunasan
-                              </span>
-                            )}
-                            {settled && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-neutral-100 text-neutral-600 border border-neutral-200">
-                                Dilunasi
-                              </span>
-                            )}
+                            <StatusBadge status={shown} />
+                            {isPelunasan && <Badge tone="success">Pelunasan</Badge>}
+                            {settled && <Badge>Dilunasi</Badge>}
                           </div>
                           <div className="mt-1 sm:mt-1.5 text-xs text-neutral-500 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="font-medium text-neutral-700 truncate max-w-[60vw] sm:max-w-none">{invoice.customer.name}</span>
@@ -317,36 +281,37 @@ const InvoiceList: React.FC = () => {
                         </p>
                         <div className="flex items-center gap-1.5">
                           {isDp && !settled && (
-                            <button
+                            <Button
+                              variant="success"
+                              size="sm"
                               onClick={() => goToPelunasan(invoice)}
                               title="Buat invoice pelunasan"
                               aria-label={`Buat invoice pelunasan untuk ${invoice.invoiceNumber}`}
-                              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-success-600 hover:bg-success-700 shadow-sm active:scale-95 transition"
+                              icon={<CheckCircle2 size={14} />}
                             >
-                              <CheckCircle2 size={14} /> <span className="hidden xs:inline">Pelunasan</span><span className="xs:hidden">Lunasi</span>
-                            </button>
+                              <span className="hidden xs:inline">Pelunasan</span><span className="xs:hidden">Lunasi</span>
+                            </Button>
                           )}
-                          <Link
+                          <ButtonLink
                             to={`/edit/${invoice.id}`}
+                            variant="secondary"
+                            size="icon"
                             title="Edit invoice"
                             aria-label={`Edit invoice ${invoice.invoiceNumber}`}
-                            className="p-2 border border-neutral-200 rounded-lg text-neutral-600 hover:bg-neutral-50 active:scale-95 transition"
                           >
-                            <Edit size={14} />
-                          </Link>
-                          <button
+                            <Edit size={14} aria-hidden />
+                          </ButtonLink>
+                          <Button
+                            variant="secondary"
+                            size="icon"
                             onClick={() => setPendingDelete(invoice)}
-                            disabled={deletingId === invoice.id}
+                            loading={deletingId === invoice.id}
                             title="Hapus invoice"
                             aria-label={`Hapus invoice ${invoice.invoiceNumber}`}
-                            className="p-2 border border-danger-200 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-50 active:scale-95 transition"
+                            className="border-danger-200 text-danger-600 hover:bg-danger-50"
                           >
-                            {deletingId === invoice.id ? (
-                              <div className="animate-spin h-3.5 w-3.5 border-b-2 border-danger-600 rounded-full"></div>
-                            ) : (
-                              <Trash2 size={14} />
-                            )}
-                          </button>
+                            {deletingId !== invoice.id && <Trash2 size={14} aria-hidden />}
+                          </Button>
                         </div>
                       </div>
                     </div>

@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Button, Card, Spinner } from './ui';
 import { useOrg } from '../context/OrgContext';
 
 interface ProtectedRouteProps {
@@ -20,7 +21,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     if (loading) {
         return (
             <FullScreen>
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-700" role="status" aria-label="Memuat"></div>
+                <Spinner className="h-10 w-10 text-primary-700" label="Memuat" />
             </FullScreen>
         );
     }
@@ -32,7 +33,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     if (status === 'error') {
         return (
             <FullScreen>
-                <div className="max-w-sm w-full bg-white rounded-2xl border border-neutral-100 shadow-sm p-6 text-center" role="alert">
+                <Card className="max-w-sm w-full text-center" role="alert">
                     <div className="mx-auto w-12 h-12 rounded-full bg-danger-50 text-danger-600 flex items-center justify-center">
                         <AlertTriangle size={22} aria-hidden />
                     </div>
@@ -46,22 +47,10 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
                         <p className="mt-2 text-xs font-mono text-neutral-400">Kode: {errorCode}</p>
                     )}
                     <div className="mt-5 flex flex-col gap-2">
-                        <button
-                            type="button"
-                            onClick={retry}
-                            className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 transition"
-                        >
-                            Coba lagi
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => logout()}
-                            className="w-full px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-700 border border-neutral-200 hover:bg-neutral-50 transition"
-                        >
-                            Keluar
-                        </button>
+                        <Button fullWidth onClick={retry}>Coba lagi</Button>
+                        <Button fullWidth variant="secondary" onClick={() => logout()}>Keluar</Button>
                     </div>
-                </div>
+                </Card>
             </FullScreen>
         );
     }
@@ -70,7 +59,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         return (
             <FullScreen>
                 <div className="flex flex-col items-center gap-3" role="status">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-700" aria-hidden></div>
+                    <Spinner className="h-10 w-10 text-primary-700" />
                     <p className="text-sm text-neutral-600">Menyiapkan workspace…</p>
                 </div>
             </FullScreen>

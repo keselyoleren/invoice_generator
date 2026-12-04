@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Alert, Button, Field, Input } from './ui';
 import { useAuth } from '../context/AuthContext';
 import { authErrorMessage } from '../utils/authErrors';
 
@@ -18,9 +19,6 @@ const SUBMIT: Record<EmailAuthMode, { idle: string; busy: string }> = {
   signup: { idle: 'Daftar', busy: 'Mendaftar…' },
   reset: { idle: 'Kirim link reset', busy: 'Mengirim…' },
 };
-
-const inputClass =
-  'mt-1 block w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-base shadow-sm outline-none transition focus:border-primary-600 focus:ring-2 focus:ring-primary-600 disabled:bg-neutral-50';
 
 interface EmailAuthFormProps {
   /** Disables the form while another sign-in (Google) is running. */
@@ -99,24 +97,13 @@ const EmailAuthForm = ({ disabled = false, onBusyChange }: EmailAuthFormProps) =
       )}
 
       {mode === 'signup' && (
-        <div>
-          <label htmlFor="auth-name" className="block text-sm font-medium text-neutral-700">Nama</label>
-          <input
-            id="auth-name"
-            type="text"
-            autoComplete="name"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            disabled={locked}
-            maxLength={200}
-            className={inputClass}
-          />
-        </div>
+        <Field label="Nama">
+          <Input id="auth-name" type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} disabled={locked} maxLength={200} />
+        </Field>
       )}
 
-      <div>
-        <label htmlFor="auth-email" className="block text-sm font-medium text-neutral-700">Email</label>
-        <input
+      <Field label="Email">
+        <Input
           id="auth-email"
           type="email"
           autoComplete="email"
@@ -125,62 +112,49 @@ const EmailAuthForm = ({ disabled = false, onBusyChange }: EmailAuthFormProps) =
           onChange={e => setEmail(e.target.value)}
           disabled={locked}
           maxLength={320}
-          className={inputClass}
         />
-      </div>
+      </Field>
 
       {mode !== 'reset' && (
-        <div>
-          <div className="flex items-center justify-between">
-            <label htmlFor="auth-password" className="block text-sm font-medium text-neutral-700">Password</label>
-            {mode === 'signin' && (
+        <Field
+          label="Password"
+          hint={mode === 'signup' ? `Minimal ${MIN_PASSWORD} karakter.` : undefined}
+          labelAside={
+            mode === 'signin' && (
               <button type="button" onClick={() => switchMode('reset')} className="text-xs font-medium text-primary-700 hover:underline">
                 Lupa password?
               </button>
-            )}
-          </div>
-          <div className="relative">
-            <input
-              id="auth-password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              disabled={locked}
-              aria-describedby={mode === 'signup' ? 'auth-password-hint' : undefined}
-              className={`${inputClass} pr-11`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(s => !s)}
-              aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-              aria-pressed={showPassword}
-              className="absolute inset-y-0 right-0 mt-1 flex items-center px-3 text-neutral-500 hover:text-neutral-700"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-          {mode === 'signup' && (
-            <p id="auth-password-hint" className="mt-1 text-xs text-neutral-500">Minimal {MIN_PASSWORD} karakter.</p>
-          )}
-        </div>
+            )
+          }
+        >
+          <Input
+            id="auth-password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            disabled={locked}
+            trailing={
+              <button
+                type="button"
+                onClick={() => setShowPassword(s => !s)}
+                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                aria-pressed={showPassword}
+                className="flex h-full items-center px-3 text-neutral-500 hover:text-neutral-700"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            }
+          />
+        </Field>
       )}
 
-      {error && (
-        <p role="alert" className="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">{error}</p>
-      )}
-      {notice && (
-        <p role="status" className="rounded-lg border border-success-200 bg-success-50 px-3 py-2 text-sm text-success-800">{notice}</p>
-      )}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      <button
-        type="submit"
-        disabled={locked}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-60"
-      >
-        {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+      <Button type="submit" size="lg" fullWidth loading={busy} disabled={disabled}>
         {busy ? SUBMIT[mode].busy : SUBMIT[mode].idle}
-      </button>
+      </Button>
 
       <p className="text-center text-xs text-neutral-600">
         {mode === 'signin' && (

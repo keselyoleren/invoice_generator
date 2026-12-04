@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Button, ButtonLink, Card, CardHeader } from '../components/ui';
 import { ArrowLeft, Building2, Landmark, FileText, Lock, Hash } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
@@ -10,23 +10,20 @@ import { normalizeProfile, profileFromOrganization, ProfileErrors, validateProfi
 import { BankAccountsSection, BusinessProfileSection, InvoiceDefaultsSection, InvoiceNumberingSection } from '../components/settings/ProfileSections';
 import type { OrganizationProfile } from '../types/organization';
 
-const Card: React.FC<{ icon: React.ReactNode; title: string; description: string; children: React.ReactNode }> = ({
+const Section: React.FC<{ icon: React.ReactNode; title: string; description: string; children: React.ReactNode }> = ({
   icon,
   title,
   description,
   children,
-}) => (
-  <section className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-4 sm:p-6" aria-labelledby={`${title}-h`}>
-    <div className="flex items-start gap-3 mb-5">
-      <div className="shrink-0 w-10 h-10 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center">{icon}</div>
-      <div>
-        <h2 id={`${title}-h`} className="text-base font-semibold text-neutral-900">{title}</h2>
-        <p className="text-sm text-neutral-500">{description}</p>
-      </div>
-    </div>
-    {children}
-  </section>
-);
+}) => {
+  const titleId = useId();
+  return (
+    <Card role="region" aria-labelledby={titleId}>
+      <CardHeader icon={icon} title={title} titleId={titleId} description={description} className="mb-5" />
+      {children}
+    </Card>
+  );
+};
 
 const Settings: React.FC = () => {
   const { orgId, organization, role } = useOrg();
@@ -84,9 +81,9 @@ const Settings: React.FC = () => {
   return (
     <div className="min-h-screen bg-neutral-50 pb-28">
       <div className="container mx-auto px-3 sm:px-4 py-5 sm:py-8 max-w-3xl">
-        <Link to="/" className="inline-flex items-center px-3 py-2 -ml-3 text-sm font-medium text-neutral-700 hover:text-primary-700 rounded-lg hover:bg-white transition">
-          <ArrowLeft size={16} className="mr-1.5" aria-hidden /> Kembali ke daftar invoice
-        </Link>
+        <ButtonLink to="/" variant="ghost" className="-ml-3" icon={<ArrowLeft size={16} />}>
+          Kembali ke daftar invoice
+        </ButtonLink>
         <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-neutral-900">Pengaturan</h1>
         <p className="mt-1 text-sm text-neutral-500">Profil bisnis dan nilai default untuk invoice baru. Invoice yang sudah dibuat tidak berubah.</p>
 
@@ -97,18 +94,18 @@ const Settings: React.FC = () => {
         )}
 
         <div className="mt-6 space-y-4 sm:space-y-6">
-          <Card icon={<Building2 size={20} aria-hidden />} title="Profil bisnis" description="Tampil di bagian atas setiap invoice.">
+          <Section icon={<Building2 size={20} aria-hidden />} title="Profil bisnis" description="Tampil di bagian atas setiap invoice.">
             <BusinessProfileSection {...sectionProps} />
-          </Card>
-          <Card icon={<Landmark size={20} aria-hidden />} title="Rekening pembayaran" description="Dicantumkan otomatis di catatan pembayaran invoice baru.">
+          </Section>
+          <Section icon={<Landmark size={20} aria-hidden />} title="Rekening pembayaran" description="Dicantumkan otomatis di catatan pembayaran invoice baru.">
             <BankAccountsSection {...sectionProps} />
-          </Card>
-          <Card icon={<FileText size={20} aria-hidden />} title="Default invoice" description="Nilai awal saat membuat invoice baru.">
+          </Section>
+          <Section icon={<FileText size={20} aria-hidden />} title="Default invoice" description="Nilai awal saat membuat invoice baru.">
             <InvoiceDefaultsSection {...sectionProps} />
-          </Card>
-          <Card icon={<Hash size={20} aria-hidden />} title="Penomoran invoice" description="Nomor otomatis yang berurutan untuk invoice baru.">
+          </Section>
+          <Section icon={<Hash size={20} aria-hidden />} title="Penomoran invoice" description="Nomor otomatis yang berurutan untuk invoice baru.">
             <InvoiceNumberingSection {...sectionProps} />
-          </Card>
+          </Section>
         </div>
       </div>
 
@@ -118,13 +115,13 @@ const Settings: React.FC = () => {
             <p className="text-sm text-neutral-500" aria-live="polite">{dirty ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.'}</p>
             <div className="flex gap-2">
               {dirty && (
-                <button type="button" onClick={() => { setDraft(saved); setErrors({}); }} disabled={saving} className="px-4 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition">
+                <Button variant="secondary" onClick={() => { setDraft(saved); setErrors({}); }} disabled={saving}>
                   Batalkan
-                </button>
+                </Button>
               )}
-              <button type="button" onClick={save} disabled={!dirty || saving} className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              <Button onClick={save} disabled={!dirty} loading={saving}>
                 {saving ? 'Menyimpan…' : 'Simpan'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
