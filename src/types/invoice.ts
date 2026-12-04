@@ -12,12 +12,23 @@ export interface Customer {
   taxId?: string;
 }
 
+/** A bank account for payment (also the shape of the workspace's accounts in Settings). */
+export interface BankAccount {
+  bank: string;
+  accountNumber: string;
+  accountName: string;
+}
+
 export interface Business {
   name: string;
   email: string;
   address: string;
   phone?: string;
   logo?: string;
+  /** Where to pay (F4-02): snapshot of the workspace's accounts. Missing on older invoices. */
+  bankAccounts?: BankAccount[];
+  /** QRIS image, as an asset ref (data URL in the public copy). */
+  qris?: string;
 }
 
 export interface InvoiceItem {

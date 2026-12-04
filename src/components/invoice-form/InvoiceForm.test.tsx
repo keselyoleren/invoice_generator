@@ -84,7 +84,8 @@ describe('InvoiceForm with a workspace', () => {
     expect(screen.queryByLabelText(/Nama Bisnis/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText('Tanggal')).toHaveValue('2026-12-03');
     expect(screen.getByLabelText('Jatuh Tempo')).toHaveValue('2026-12-17');
-    expect((document.getElementById('invoice-notes') as HTMLTextAreaElement).value).toBe('Transfer bank:\nBCA 123456 a.n. Sinar');
+    // Bank accounts are printed from the business snapshot, not copied into the notes.
+    expect((document.getElementById('invoice-notes') as HTMLTextAreaElement).value).toBe('');
     expect((document.getElementById('invoice-terms') as HTMLTextAreaElement).value).toBe('Bayar 14 hari');
   });
 
@@ -130,8 +131,17 @@ describe('InvoiceForm with a workspace', () => {
   });
 
   it('does not offer a refresh when the snapshot is current', () => {
-    renderForm({ initialData: { business: { name: 'Toko Sinar', email: 'halo@sinar.test', address: 'Jl. Melati 1', phone: '0811', logo: '' } } });
+    const business = {
+      name: 'Toko Sinar', email: 'halo@sinar.test', address: 'Jl. Melati 1', phone: '0811', logo: '',
+      bankAccounts: [{ bank: 'BCA', accountNumber: '123456', accountName: 'Sinar' }], qris: '',
+    };
+    renderForm({ initialData: { business } });
     expect(screen.queryByRole('button', { name: /Pakai profil bisnis terbaru/ })).not.toBeInTheDocument();
+  });
+
+  it('offers the payment details to an invoice made before they were part of the business', () => {
+    renderForm({ initialData: { business: { name: 'Toko Sinar', email: 'halo@sinar.test', address: 'Jl. Melati 1', phone: '0811', logo: '' } } });
+    expect(screen.getByRole('button', { name: /Pakai profil bisnis terbaru/ })).toBeInTheDocument();
   });
 
   it('keeps empty notes on an existing invoice instead of refilling them', () => {

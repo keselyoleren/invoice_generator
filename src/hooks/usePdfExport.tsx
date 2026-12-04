@@ -14,8 +14,11 @@ export const usePdfExport = (invoice: Invoice | null, template: InvoiceTemplate,
 
   const build = async () => {
     if (!invoice) throw new Error('Invoice not ready');
-    const logo = await resolveImageSrc(db, invoice.business?.logo);
-    return renderInvoicePdf(invoice, template, logo);
+    const [logo, qris] = await Promise.all([
+      resolveImageSrc(db, invoice.business?.logo),
+      resolveImageSrc(db, invoice.business?.qris),
+    ]);
+    return renderInvoicePdf(invoice, template, { logo, qris });
   };
 
   const exportPdf = async () => {

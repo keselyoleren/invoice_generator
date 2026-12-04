@@ -317,8 +317,9 @@ describe('isolation between workspaces', () => {
     }
   });
 
-  it('a workspace cannot point its logo at another workspace', async () => {
+  it('a workspace cannot point its logo or QRIS at another workspace', async () => {
     await assertFails(db('owner').doc(`organizations/${ORG}`).update({ logo: 'asset:orgB/logoB' }));
+    await assertFails(db('owner').doc(`organizations/${ORG}`).update({ qris: 'asset:orgB/logoB' }));
   });
 
   it('signed-out visitors see nothing', async () => {
@@ -415,6 +416,8 @@ describe('workspace schema', () => {
       logo: 'asset:org1/abc123', updatedAt: 'u', onboardingCompletedAt: 'u',
     }));
     await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u', statusMigratedAt: 'u' }));
+    await assertSucceeds(ref().update({ qris: 'asset:org1/qris1' }));
+    await assertSucceeds(ref().update({ qris: '' }));
   });
 
   it('rejects unknown fields and invalid values', async () => {
@@ -431,6 +434,9 @@ describe('workspace schema', () => {
       { numbering: { format: 'INV-{SEQ}', reset: 'weekly' } },
       { logo: 'data:image/png;base64,AAAA' },
       { logo: 'https://example.com/logo.png' },
+      { qris: 'data:image/png;base64,AAAA' },
+      { qris: 'https://example.com/qris.png' },
+      { qris: 5 },
       { createdAt: 'lain' },
     ];
     for (const patch of bad) {
@@ -502,6 +508,11 @@ describe('assets', () => {
     await assertFails(db('staff').doc(`organizations/${ORG}/assets/a3`).set(logo('staff')));
     await assertFails(db('stranger').doc(`organizations/${ORG}/assets/a4`).set(logo('stranger')));
     await assertFails(db('owner').doc(`organizations/${ORG}/assets/a5`).set(logo('admin')));
+  });
+
+  it('can be a QRIS code', async () => {
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/q1`).set(logo('owner', { kind: 'qris' })));
+    await assertFails(db('staff').doc(`organizations/${ORG}/assets/q2`).set(logo('staff', { kind: 'qris' })));
   });
 
   it('rejects other kinds, content types and oversized images', async () => {

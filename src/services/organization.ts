@@ -1,13 +1,13 @@
 import { doc, Firestore, updateDoc, writeBatch } from 'firebase/firestore';
 import { paths } from './workspace';
-import { isAssetRef, isDataUrl, prepareLogoAsset } from './assets';
+import { AssetKind, isAssetRef, isDataUrl, prepareImageAsset } from './assets';
 import { normalizeProfile } from '../utils/organization';
 import type { OrganizationProfile } from '../types/organization';
 
 /**
  * Saves the editable workspace profile (owner/admin only, enforced by rules).
- * A newly uploaded logo (data URL) is stored as an asset in the same batch and
- * the profile keeps only its reference.
+ * A newly uploaded logo or QRIS image (data URL) is stored as an asset in the
+ * same batch and the profile keeps only its reference.
  */
 export const saveOrganizationProfile = async (
   db: Firestore,
@@ -20,17 +20,21 @@ export const saveOrganizationProfile = async (
   const batch = writeBatch(db);
   const normalized = normalizeProfile(profile);
 
-  const { logo, ...rest } = normalized;
+  const { logo, qris, ...rest } = normalized;
   const update: Partial<OrganizationProfile> = rest;
-  if (isDataUrl(logo)) {
-    const asset = prepareLogoAsset(db, orgId, logo, uid);
-    batch.set(asset.docRef, asset.data);
-    update.logo = asset.ref;
-  } else if (logo === '' || isAssetRef(logo)) {
-    update.logo = logo;
-  }
-  // Any other value is a logo from an older version (path or inline image) that the
-  // background migration may be replacing right now: leave the stored one alone.
+  const image = (kind: AssetKind, value: string) => {
+    if (isDataUrl(value)) {
+      const asset = prepareImageAsset(db, orgId, value, uid, kind);
+      batch.set(asset.docRef, asset.data);
+      update[kind] = asset.ref;
+    } else if (value === '' || isAssetRef(value)) {
+      update[kind] = value;
+    }
+    // Any other value is a logo from an older version (path or inline image) that the
+    // background migration may be replacing right now: leave the stored one alone.
+  };
+  image('logo', logo);
+  image('qris', qris);
 
   batch.update(doc(db, paths.organization(orgId)), {
     ...update,

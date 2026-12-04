@@ -1,13 +1,9 @@
-import type { Invoice } from './invoice';
+import type { BankAccount, Invoice } from './invoice';
+
+export type { BankAccount } from './invoice';
 
 export type MemberRole = 'owner' | 'admin' | 'staff' | 'viewer';
 export type Plan = 'free' | 'pro' | 'business';
-
-export interface BankAccount {
-  bank: string;
-  accountNumber: string;
-  accountName: string;
-}
 
 export interface OrganizationDefaults {
   currency: Invoice['currency'];
@@ -40,6 +36,8 @@ export interface Organization {
   address: string;
   logo: string;
   bankAccounts: BankAccount[];
+  /** QRIS payment image as an asset ref (F4-02); empty or missing for none. */
+  qris?: string;
   defaults: OrganizationDefaults;
   /** Missing on workspaces created before numbering existed: DEFAULT_NUMBERING applies. */
   numbering?: InvoiceNumbering;
@@ -60,7 +58,7 @@ export interface Organization {
 export type OrganizationProfile = Pick<
   Organization,
   'name' | 'email' | 'phone' | 'address' | 'logo' | 'bankAccounts' | 'defaults'
-> & { numbering: InvoiceNumbering; messages: MessageTemplates };
+> & { qris: string; numbering: InvoiceNumbering; messages: MessageTemplates };
 
 export interface Member {
   role: MemberRole;

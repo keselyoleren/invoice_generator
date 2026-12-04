@@ -98,7 +98,7 @@ const Settings: React.FC = () => {
           <Section icon={<Building2 size={20} aria-hidden />} title="Profil bisnis" description="Tampil di bagian atas setiap invoice.">
             <BusinessProfileSection {...sectionProps} />
           </Section>
-          <Section icon={<Landmark size={20} aria-hidden />} title="Rekening pembayaran" description="Dicantumkan otomatis di catatan pembayaran invoice baru.">
+          <Section icon={<Landmark size={20} aria-hidden />} title="Pembayaran" description="Rekening dan QRIS ini tercantum di bagian Pembayaran pada invoice baru.">
             <BankAccountsSection {...sectionProps} />
           </Section>
           <Section icon={<FileText size={20} aria-hidden />} title="Default invoice" description="Nilai awal saat membuat invoice baru.">

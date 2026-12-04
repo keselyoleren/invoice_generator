@@ -40,11 +40,20 @@ export const PUBLIC_INVOICE_FIELDS = [
   'invoiceType', 'parentInvoiceNumber', 'currency', 'language', 'template', 'updatedAt',
 ] as const;
 
-/** The public copy of an invoice: only the listed fields, with the logo given as `logo`. */
-export const publicInvoiceData = (invoice: Record<string, unknown>, logo: string): Record<string, unknown> => {
+/** Images of the business as a visitor can load them (data URLs or https URLs, '' for none). */
+export interface PublicImages {
+  logo: string;
+  qris?: string;
+}
+
+/**
+ * The public copy of an invoice: only the listed fields, with the business's
+ * images (logo, QRIS) replaced by the given ones.
+ */
+export const publicInvoiceData = (invoice: Record<string, unknown>, images: PublicImages): Record<string, unknown> => {
   const out: Record<string, unknown> = {};
   for (const key of PUBLIC_INVOICE_FIELDS) if (invoice[key] !== undefined) out[key] = invoice[key];
   const business = (invoice.business ?? {}) as Record<string, unknown>;
-  out.business = { ...business, logo };
+  out.business = { ...business, logo: images.logo, ...('qris' in business ? { qris: images.qris ?? '' } : {}) };
   return out;
 };

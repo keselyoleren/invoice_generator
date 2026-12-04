@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useOrg } from '../../context/OrgContext';
 import { useImageSrc } from '../../hooks/useImageSrc';
-import { businessFromOrganization } from '../../utils/organization';
+import { businessFromOrganization, sameBusiness } from '../../utils/organization';
 import { ROUTES } from '../../config/navigation';
 import type { InvoiceFormValues } from './schema';
 import type { FormLanguage } from './translations';
@@ -21,8 +21,7 @@ const BusinessCard = ({ language, existing }: { language: FormLanguage; existing
   const id = language === 'id';
 
   const latest = organization ? businessFromOrganization(organization) : null;
-  const outdated =
-    !!latest && (['name', 'email', 'phone', 'address', 'logo'] as const).some(k => (business[k] ?? '') !== (latest[k] ?? ''));
+  const outdated = !!latest && !sameBusiness(business, latest);
   const contact = [business.email, business.phone].filter(Boolean).join(' · ');
 
   return (

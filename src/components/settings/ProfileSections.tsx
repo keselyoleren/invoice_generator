@@ -49,8 +49,15 @@ export const BusinessProfileSection: React.FC<SectionProps> = ({ profile, onChan
   );
 };
 
+const QRIS_TEXTS = {
+  label: 'QRIS (opsional)',
+  noun: 'QRIS',
+  note: 'Unggah gambar kode QRIS dari bank atau e-wallet Anda. Kode ini tercetak di invoice agar pelanggan bisa scan untuk membayar.',
+};
+
 export const BankAccountsSection: React.FC<SectionProps> = ({ profile, onChange, errors = {}, readOnly }) => {
   const accounts = profile.bankAccounts;
+  const readOnlyQris = useImageSrc(readOnly ? profile.qris : '');
   const update = (i: number, field: keyof BankAccount, value: string) =>
     onChange({ ...profile, bankAccounts: accounts.map((a, j) => (j === i ? { ...a, [field]: value } : a)) });
   const remove = (i: number) => onChange({ ...profile, bankAccounts: accounts.filter((_, j) => j !== i) });
@@ -60,7 +67,7 @@ export const BankAccountsSection: React.FC<SectionProps> = ({ profile, onChange,
     <div className="space-y-3">
       {accounts.length === 0 && (
         <p className="text-sm text-neutral-500 bg-neutral-50 border border-dashed border-neutral-200 rounded-xl p-4 text-center">
-          Belum ada rekening. Rekening akan otomatis tercantum di catatan pembayaran invoice.
+          Belum ada rekening. Rekening akan tercantum di bagian Pembayaran pada invoice.
         </p>
       )}
       {accounts.map((account, i) => (
@@ -97,6 +104,18 @@ export const BankAccountsSection: React.FC<SectionProps> = ({ profile, onChange,
           Tambah rekening
         </Button>
       )}
+      <div className="border-t border-neutral-100 pt-4">
+        {readOnly ? (
+          readOnlyQris && <img src={readOnlyQris} alt="QRIS" className="h-32 w-32 object-contain" />
+        ) : (
+          <LogoUpload
+            currentLogo={profile.qris}
+            onLogoChange={qris => onChange({ ...profile, qris })}
+            onLogoRemove={() => onChange({ ...profile, qris: '' })}
+            texts={QRIS_TEXTS}
+          />
+        )}
+      </div>
     </div>
   );
 };
