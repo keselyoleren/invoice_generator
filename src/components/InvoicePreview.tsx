@@ -5,6 +5,7 @@ import { InvoiceTemplate } from './TemplateSelector';
 import { useImageSrc } from '../hooks/useImageSrc';
 import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
 import { statusLabel, statusStyle } from '../utils/invoiceStatus';
+import { invoiceLabels } from '../utils/invoiceLabels';
 
 interface InvoicePreviewProps {
   invoice: Invoice;
@@ -88,58 +89,7 @@ const InvoicePreview = forwardRef(
     const styles = getTemplateStyles();
     const logoSrc = useImageSrc(invoice.business.logo);
 
-    const labels = {
-      en: {
-        invoice: 'INVOICE',
-        settlementInvoice: 'SETTLEMENT INVOICE',
-        from: 'From',
-        billTo: 'Bill To',
-        dates: 'Dates',
-        invoiceDate: 'Invoice Date',
-        dueDate: 'Due Date',
-        description: 'Description',
-        qty: 'Qty',
-        price: 'Price',
-        tax: 'Tax',
-        amount: 'Amount',
-        paymentInfo: 'Payment Info / Notes',
-        terms: 'Terms & Conditions',
-        subtotal: 'Subtotal',
-        taxTotal: 'Tax Total',
-        total: 'Total',
-        downPayment: 'Down Payment',
-        balanceDue: 'Balance Due',
-        settlementFor: 'Settlement for',
-        paid: 'Paid',
-        thankYou: 'Thank you for your business!'
-      },
-      id: {
-        invoice: 'INVOICE',
-        settlementInvoice: 'INVOICE PELUNASAN',
-        from: 'Dari',
-        billTo: 'Tagihan Kepada',
-        dates: 'Tanggal',
-        invoiceDate: 'Tanggal Invoice',
-        dueDate: 'Jatuh Tempo',
-        description: 'Deskripsi',
-        qty: 'Jml',
-        price: 'Harga',
-        tax: 'Pajak',
-        amount: 'Jumlah',
-        paymentInfo: 'Info Pembayaran / Catatan',
-        terms: 'Syarat & Ketentuan',
-        subtotal: 'Subtotal',
-        taxTotal: 'Total Pajak',
-        total: 'Total',
-        downPayment: 'Uang Muka',
-        balanceDue: 'Sisa Tagihan',
-        settlementFor: 'Pelunasan untuk',
-        paid: 'Telah Dibayar',
-        thankYou: 'Terima kasih atas kepercayaan Anda!'
-      }
-    };
-
-    const t = labels[invoice.language || 'id'];
+    const t = invoiceLabels(invoice.language);
     const currency = invoice.currency || 'idr';
 
     return (
@@ -157,7 +107,7 @@ const InvoicePreview = forwardRef(
         }}
       >
         {/* Header Section */}
-        <div className={styles.header} style={{ breakInside: 'avoid' }} data-pdf-block>
+        <div className={styles.header} style={{ breakInside: 'avoid' }}>
           <div className={styles.headerContent}>
             <div>
               {logoSrc && (
@@ -197,7 +147,7 @@ const InvoicePreview = forwardRef(
         </div>
 
         {/* Info Grid */}
-        <div className={styles.subHeader} style={{ breakInside: 'avoid' }} data-pdf-block>
+        <div className={styles.subHeader} style={{ breakInside: 'avoid' }}>
           <div className="grid grid-cols-3 gap-6">
             {/* From */}
             <div>
@@ -244,7 +194,7 @@ const InvoicePreview = forwardRef(
           <div className="mb-6">
             <table className="w-full border-collapse">
               <thead>
-                <tr className={styles.tableHeader} data-pdf-block data-pdf-repeat-header>
+                <tr className={styles.tableHeader}>
                   <th className="py-2.5 px-4 text-left text-[10px] font-bold uppercase tracking-wider w-1/2 rounded-tl-lg rounded-bl-lg">{t.description}</th>
                   <th className="py-2.5 px-4 text-right text-[10px] font-bold uppercase tracking-wider w-20">{t.qty}</th>
                   <th className="py-2.5 px-4 text-right text-[10px] font-bold uppercase tracking-wider w-28">{t.price}</th>
@@ -252,9 +202,9 @@ const InvoicePreview = forwardRef(
                   <th className="py-2.5 px-4 text-right text-[10px] font-bold uppercase tracking-wider w-28 rounded-tr-lg rounded-br-lg">{t.amount}</th>
                 </tr>
               </thead>
-              <tbody className="bg-white" data-pdf-repeat-region>
+              <tbody className="bg-white">
                 {invoice.items.map((item) => (
-                  <tr key={item.id} className={styles.tableRow} style={{ breakInside: 'avoid' }} data-pdf-block>
+                  <tr key={item.id} className={styles.tableRow} style={{ breakInside: 'avoid' }}>
                     <td className="py-2.5 px-4 text-sm text-gray-900 font-medium">{item.description}</td>
                     <td className="py-2.5 px-4 text-right text-sm text-gray-600 font-medium">{item.quantity}</td>
                     <td className="py-2.5 px-4 text-right text-sm text-gray-600 font-medium">{formatCurrency(item.price, currency)}</td>
@@ -271,7 +221,7 @@ const InvoicePreview = forwardRef(
           </div>
 
           {/* Totals & Notes */}
-          <div className="grid grid-cols-12 gap-6" style={{ breakInside: 'avoid' }} data-pdf-block>
+          <div className="grid grid-cols-12 gap-6" style={{ breakInside: 'avoid' }}>
             <div className="col-span-7">
               {(invoice.notes || invoice.terms) && (
                 <div className="space-y-4">
@@ -343,7 +293,7 @@ const InvoicePreview = forwardRef(
         </div>
 
         {/* Footer */}
-        <div className={styles.footer} style={{ breakInside: 'avoid' }} data-pdf-block>
+        <div className={styles.footer} style={{ breakInside: 'avoid' }}>
           <p className="font-bold text-sm">{invoice.business.name}</p>
           <p className="mt-0.5 opacity-75 font-medium text-xs">{t.thankYou}</p>
         </div>

@@ -86,7 +86,7 @@ const InvoicePage = ({ invoice }: { invoice: Invoice }) => {
   const [today] = useState(() => todayIn());
   const t = TEXT[invoice.language === 'en' ? 'en' : 'id'];
   const template = invoice.template ?? 'modern';
-  const { exportPdf, isExporting, captureArea } = usePdfExport(invoice, template);
+  const { exportPdf, isExporting } = usePdfExport(invoice, template);
   const logo = useImageSrc(invoice.business?.logo);
   const status = displayStatus(invoice, today);
   const businessName = invoice.business?.name || '';
@@ -181,7 +181,6 @@ const InvoicePage = ({ invoice }: { invoice: Invoice }) => {
           </PreviewScaler>
         </div>
       </div>
-      {captureArea}
     </Shell>
   );
 };
