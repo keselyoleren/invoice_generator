@@ -19,7 +19,7 @@ const invoice = (extra: Record<string, unknown> = {}) => ({
     { id: 'a', description: 'Desain', quantity: 2, price: 500_000, tax: 11 },
     { id: 'b', description: 'Cetak', quantity: 1, price: 250_000 },
   ],
-  status: 'Belum Terbayar',
+  status: 'sent',
   currency: 'idr',
   language: 'id',
   createdAt: 't',
@@ -71,7 +71,7 @@ describe('recomputeInvoiceTotals', () => {
   });
 
   it('clamps a down payment the app sent', async () => {
-    await staff().doc(path('n3')).set(invoice({ status: 'Dp', downPaymentMode: 'amount', downPaymentAmount: 99_999_999, downPaymentPercentage: 5 }));
+    await staff().doc(path('n3')).set(invoice({ status: 'partially_paid', downPaymentMode: 'amount', downPaymentAmount: 99_999_999, downPaymentPercentage: 5 }));
     // The trigger writes all computed fields in one update.
     expect(await storedWithTotal('n3', 1_360_000)).toMatchObject({ downPaymentAmount: 1_360_000, downPaymentPercentage: 100, balanceDue: 0 });
   });
@@ -84,5 +84,12 @@ describe('recomputeInvoiceTotals', () => {
       await ctx.firestore().doc(path('n4')).set(invoice({ subtotal: 1, taxTotal: 0, total: 1, balanceDue: 0 }));
     });
     expect(await storedWithTotal('n4', 1_360_000)).toMatchObject({ subtotal: 1_250_000, balanceDue: 1_360_000 });
+  });
+
+  it('rewrites a status name of an earlier version to its code (F2-08)', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await ctx.firestore().doc(path('n5')).set(invoice({ status: 'Dp', downPaymentMode: 'percentage', downPaymentPercentage: 25 }));
+    });
+    expect(await storedWithTotal('n5', 1_360_000)).toMatchObject({ status: 'partially_paid', downPaymentAmount: 340_000, balanceDue: 1_020_000 });
   });
 });

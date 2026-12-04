@@ -33,7 +33,7 @@ const invoice = (createdBy: string, extra: Record<string, unknown> = {}) => ({
   items: [{ id: 'a', description: 'Mug', quantity: 1, price: 100 }],
   notes: '',
   terms: '',
-  status: 'Belum Terbayar',
+  status: 'sent',
   currency: 'idr',
   language: 'id',
   createdAt: 't',
@@ -225,7 +225,7 @@ describe('invoice schema', () => {
   it('accepts a complete invoice and the optional fields the app writes', async () => {
     await assertSucceeds(col().add(invoice('staff')));
     await assertSucceeds(col().add(invoice('staff', {
-      status: 'Dp', downPaymentMode: 'amount', downPaymentAmount: 50, downPaymentPercentage: 50,
+      status: 'partially_paid', downPaymentMode: 'amount', downPaymentAmount: 50, downPaymentPercentage: 50,
       invoiceType: 'pelunasan', parentInvoiceId: 'inv1', parentInvoiceNumber: 'INV/2026/12/0001', currency: 'usd', language: 'en',
     })));
   });
@@ -234,7 +234,8 @@ describe('invoice schema', () => {
     const bad: Record<string, unknown>[] = [
       { hacked: true },
       { status: 'Dibayar' },
-      { status: 'paid' },
+      { status: 'Lunas' },
+      { status: 'overdue' },
       { currency: 'IDR' },
       { currency: 'eur' },
       { language: 'fr' },
@@ -260,9 +261,10 @@ describe('invoice schema', () => {
 
   it('keeps updates within the schema; createdAt is fixed', async () => {
     const ref = db('staff').doc(`organizations/${ORG}/invoices/inv1`);
-    await assertSucceeds(ref.update({ status: 'Lunas', notes: 'ok', updatedAt: 'u' }));
+    await assertSucceeds(ref.update({ status: 'paid', notes: 'ok', updatedAt: 'u' }));
     await assertFails(ref.update({ hacked: true }));
-    await assertFails(ref.update({ status: 'paid' }));
+    await assertFails(ref.update({ status: 'Lunas' }));
+    await assertFails(ref.update({ status: 'overdue' }));
     await assertFails(ref.update({ downPaymentAmount: 'banyak' }));
     await assertFails(ref.update({ createdAt: 'lain' }));
   });
@@ -278,17 +280,17 @@ describe('invoice schema', () => {
     await assertFails(ref.set({ ...invoice('staff', serverTotals), total: 1_000_000 }));
   });
 
-  it('lets invoices from the first app version be edited without forcing new values', async () => {
+  it('lets invoices from earlier app versions be edited without forcing new values', async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await ctx.firestore().doc(`organizations/${ORG}/invoices/old`).set(
-        invoice('staff', { status: 'paid', currency: 'IDR', template: 'modern' })
+        invoice('staff', { status: 'Dp', currency: 'IDR', template: 'modern' })
       );
     });
     const ref = db('staff').doc(`organizations/${ORG}/invoices/old`);
     await assertSucceeds(ref.update({ notes: 'diedit' }));
     await assertSucceeds(ref.update({ 'business.logo': 'asset:org1/abc' }));
-    await assertFails(ref.update({ status: 'sent' }));
-    await assertSucceeds(ref.update({ status: 'Lunas', currency: 'idr' }));
+    await assertFails(ref.update({ status: 'Lunas' }));
+    await assertSucceeds(ref.update({ status: 'partially_paid', currency: 'idr' }));
   });
 });
 
@@ -303,7 +305,7 @@ describe('workspace schema', () => {
       numbering: { format: 'INV/{YYYY}/{MM}/{SEQ:4}', reset: 'monthly' },
       logo: 'asset:org1/abc123', updatedAt: 'u', onboardingCompletedAt: 'u',
     }));
-    await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u' }));
+    await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u', statusMigratedAt: 'u' }));
   });
 
   it('rejects unknown fields and invalid values', async () => {

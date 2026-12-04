@@ -188,7 +188,7 @@ describe('bootstrapWorkspace', () => {
     const { orgId, migrated } = await bootstrapWorkspace(db, user);
     expect(migrated).toBe(1);
     const inv = (await getDoc(doc(db, `organizations/${orgId}/invoices/old-${user.uid}`))).data();
-    expect(inv).toMatchObject({ status: 'Lunas', currency: 'idr', invoiceNumber: 'INV-001', createdBy: user.uid });
+    expect(inv).toMatchObject({ status: 'paid', currency: 'idr', invoiceNumber: 'INV-001', createdBy: user.uid });
     expect(inv).not.toHaveProperty('template');
     expect(inv).not.toHaveProperty('userId');
     const org = (await getDoc(doc(db, `organizations/${orgId}`))).data();

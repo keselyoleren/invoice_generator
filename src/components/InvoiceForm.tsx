@@ -6,6 +6,8 @@ import { Plus, Trash2, Save, Tag, Hash, Percent, Wallet, Info, Settings as Setti
 import { useOrg } from '../context/OrgContext';
 import { businessFromOrganization, newInvoiceDefaults } from '../utils/organization';
 import { calculateTotals } from '../../shared/invoiceTotals';
+import { INVOICE_STATUSES, normalizeStatus } from '../../shared/invoiceStatus';
+import { statusLabel, statusStyle } from '../utils/invoiceStatus';
 import TemplateSelector, { InvoiceTemplate } from './TemplateSelector';
 import { formatCurrency } from '../utils/format';
 import { useImageSrc } from '../hooks/useImageSrc';
@@ -120,18 +122,6 @@ const translations: Translations = {
     en: 'Save Invoice',
     id: 'Simpan Invoice'
   },
-  Dp: {
-    en: 'Dp',
-    id: 'Dp'
-  },
-  BelumTerbayar: {
-    en: 'Belum Terbayar',
-    id: 'Belum Terbayar'
-  },
-  Lunas: {
-    en: 'Lunas',
-    id: 'Lunas'
-  },
   additionalNotes: {
     en: 'Additional notes...',
     id: 'Catatan tambahan...'
@@ -219,7 +209,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     ],
     notes: initialData?.notes ?? defaults.notes,
     terms: initialData?.terms ?? defaults.terms,
-    status: initialData?.status || 'Dp',
+    // New invoices start as sent (billed, awaiting payment); a draft is chosen explicitly.
+    status: initialData?.status ? normalizeStatus(initialData.status) : 'sent',
     downPaymentMode: initialData?.downPaymentMode || 'percentage',
     downPaymentPercentage: initialData?.downPaymentPercentage ?? 0,
     downPaymentAmount: initialData?.downPaymentAmount ?? 0,
@@ -272,8 +263,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     setFormData({
       ...formData,
       status: nextStatus,
-      downPaymentPercentage: nextStatus === 'Dp' ? (formData.downPaymentPercentage || 0) : 0,
-      downPaymentAmount: nextStatus === 'Dp' ? (formData.downPaymentAmount || 0) : 0
+      downPaymentPercentage: nextStatus === 'partially_paid' ? (formData.downPaymentPercentage || 0) : 0,
+      downPaymentAmount: nextStatus === 'partially_paid' ? (formData.downPaymentAmount || 0) : 0
     });
   };
 
@@ -558,29 +549,25 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
       <div>
         <p id="invoice-status-label" className="block text-sm font-medium text-gray-700 mb-2">{t('status')}</p>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="invoice-status-label">
-          {([
-            { value: 'Dp', label: t('Dp'), ring: 'ring-blue-500', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-500' },
-            { value: 'Belum Terbayar', label: t('BelumTerbayar'), ring: 'ring-amber-500', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-500' },
-            { value: 'Lunas', label: t('Lunas'), ring: 'ring-emerald-500', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-500' }
-          ] as const).map(opt => {
-            const active = formData.status === opt.value;
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2" role="group" aria-labelledby="invoice-status-label">
+          {INVOICE_STATUSES.map(value => {
+            const active = formData.status === value;
             return (
               <button
                 type="button"
-                key={opt.value}
-                onClick={() => handleStatusChange(opt.value)}
+                key={value}
+                onClick={() => handleStatusChange(value)}
                 aria-pressed={active}
-                className={`px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${active ? `${opt.bg} ${opt.text} ${opt.border} shadow-sm` : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
+                className={`px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${active ? `${statusStyle(value).badge} shadow-sm` : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
               >
-                {opt.label}
+                {statusLabel(value, language)}
               </button>
             );
           })}
         </div>
       </div>
 
-      {formData.status === 'Dp' && (
+      {formData.status === 'partially_paid' && (
         <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50 p-5 space-y-4">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center">

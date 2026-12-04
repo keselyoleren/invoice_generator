@@ -57,6 +57,21 @@ invoices/{id}                          data lama per-user (cadangan; dikunci set
 
 Saat login, `bootstrapWorkspace` (`src/services/workspace.ts`) membuat workspace bila user belum punya, lalu menyalin invoice lama dari `invoices` ke workspace sekali saja (ID sama, aman diulang).
 
+## Status invoice
+
+Disimpan sebagai kode (`shared/invoiceStatus.ts`), label diterjemahkan di UI (`src/utils/invoiceStatus.ts`):
+
+| Kode | Label | Arti |
+|---|---|---|
+| `draft` | Draf | Belum ditagihkan; tidak masuk Outstanding |
+| `sent` | Terkirim | Sudah ditagihkan, belum dibayar (default invoice baru) |
+| `partially_paid` | DP / Sebagian | DP sudah dibayar; sisa tagihan = total − DP |
+| `paid` | Lunas | |
+| `void` | Dibatalkan | Tidak masuk Outstanding |
+| `overdue` | Jatuh Tempo | **Tidak disimpan**: `sent`/`partially_paid` yang `dueDate`-nya sudah lewat (hari H belum) |
+
+Status versi lama (`Dp`, `Belum Terbayar`, `Lunas`) dibaca sebagai kode barunya, diubah oleh Cloud Function saat invoice disimpan, dan oleh migrasi sekali jalan per workspace (`src/services/statusMigration.ts`, dijalankan owner/admin, menandai `statusMigratedAt`).
+
 ## Firebase
 
 - `firestore.rules`: akses berdasarkan keanggotaan workspace dan role; koleksi `invoices` lama masih memakai aturan per-user selama masa transisi (dikunci read-only setelah semua user termigrasi); koleksi lain tertutup. Diuji di `tests/emulator/firestore.rules.test.ts`.

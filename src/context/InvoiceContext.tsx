@@ -17,6 +17,7 @@ import { allocateInvoiceNumber, InvoiceNumberTakenError, isInvoiceNumberTaken } 
 import { invoiceNumberKey } from '../utils/invoiceNumber';
 import { Invoice, InvoiceFormData } from '../types/invoice';
 import { calculateTotals, SERVER_TOTAL_FIELDS, totalsPatch } from '../../shared/invoiceTotals';
+import { normalizeStatus } from '../../shared/invoiceStatus';
 
 /**
  * What the app writes: the form with its down payment clamped. Totals are left
@@ -34,11 +35,12 @@ const toWrite = (data: InvoiceFormData) => {
  * An invoice as read. For a moment after a save the stored totals are missing
  * (new invoice) or stale (edited items) until the Cloud Function has written
  * them; meanwhile they are computed here with the same code, so the list and
- * previews never show blanks or old amounts.
+ * previews never show blanks or old amounts. Status names of earlier versions
+ * read as their current code (the function and the migration rewrite them).
  */
 const withTotals = (id: string, data: Record<string, unknown>): Invoice => {
   const patch = totalsPatch(data);
-  return { id, ...data, ...patch } as Invoice;
+  return { id, ...data, ...patch, status: normalizeStatus(data.status) } as Invoice;
 };
 
 interface InvoiceContextType {

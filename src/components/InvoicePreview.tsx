@@ -3,6 +3,8 @@ import { Invoice } from '../types/invoice';
 import { formatCurrency, formatDate } from '../utils/format';
 import { InvoiceTemplate } from './TemplateSelector';
 import { useImageSrc } from '../hooks/useImageSrc';
+import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
+import { statusLabel, statusStyle } from '../utils/invoiceStatus';
 
 interface InvoicePreviewProps {
   invoice: Invoice;
@@ -11,16 +13,7 @@ interface InvoicePreviewProps {
 
 const InvoicePreview = forwardRef(
   ({ invoice, template = 'modern' }: InvoicePreviewProps, ref: ForwardedRef<HTMLDivElement>) => {
-    const getStatusColor = () => {
-      switch (invoice.status) {
-        case 'Lunas':
-          return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-        case 'Dp':
-          return 'bg-blue-100 text-blue-800 border border-blue-200';
-        default:
-          return 'bg-amber-100 text-amber-800 border border-amber-200';
-      }
-    };
+    const status = displayStatus(invoice, todayIn());
 
     const getTemplateStyles = () => {
       switch (template) {
@@ -195,8 +188,8 @@ const InvoicePreview = forwardRef(
                 </p>
               )}
               <div className="mt-3 flex justify-end gap-2">
-                <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase shadow-sm ${getStatusColor()}`}>
-                  {invoice.status}
+                <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase shadow-sm border ${statusStyle(status).badge}`}>
+                  {statusLabel(status, invoice.language)}
                 </span>
               </div>
             </div>
@@ -319,7 +312,7 @@ const InvoicePreview = forwardRef(
                       {formatCurrency(invoice.total, currency)}
                     </span>
                   </div>
-                  {invoice.status === 'Dp' && invoice.downPaymentAmount !== undefined && invoice.downPaymentAmount > 0 && (
+                  {normalizeStatus(invoice.status) === 'partially_paid' && invoice.downPaymentAmount !== undefined && invoice.downPaymentAmount > 0 && (
                     <div className="mt-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5 space-y-1.5" style={{ breakInside: 'avoid' }}>
                       <div className="flex justify-between text-xs">
                         <span className="font-semibold text-blue-800 uppercase tracking-wider">

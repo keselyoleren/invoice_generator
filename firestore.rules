@@ -70,7 +70,7 @@ service cloud.firestore {
     // ---- Workspaces --------------------------------------------------------------
     function orgProfileKeys() {
       return ['name', 'email', 'phone', 'address', 'logo', 'bankAccounts', 'defaults', 'numbering',
-        'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt'];
+        'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt', 'statusMigratedAt'];
     }
     function validDefaults(v) {
       return v is map
@@ -92,7 +92,8 @@ service cloud.firestore {
         && ('bankAccounts' in d && d.bankAccounts is list && d.bankAccounts.size() <= 5)
         && ('defaults' in d && validDefaults(d.defaults))
         && (!('numbering' in d) || validNumbering(d.numbering))
-        && optStr(d, 'updatedAt', 40) && optStr(d, 'onboardingCompletedAt', 40) && optStr(d, 'logoMigratedAt', 40);
+        && optStr(d, 'updatedAt', 40) && optStr(d, 'onboardingCompletedAt', 40) && optStr(d, 'logoMigratedAt', 40)
+        && optStr(d, 'statusMigratedAt', 40);
     }
     // A logo is set to an asset of this workspace (or removed); inline images and
     // paths from older versions may stay but cannot be written anew.
@@ -114,8 +115,10 @@ service cloud.firestore {
     function invoiceServerKeys() {
       return ['subtotal', 'taxTotal', 'total', 'balanceDue'];
     }
+    // Status codes (F2-08); overdue is derived from dueDate, never stored.
+    // Keep in sync with INVOICE_STATUSES in shared/invoiceStatus.ts.
     function invoiceStatuses() {
-      return ['Dp', 'Belum Terbayar', 'Lunas'];
+      return ['draft', 'sent', 'partially_paid', 'paid', 'void'];
     }
     function validInvoice(d) {
       return reqStr(d, 'invoiceNumber', 1, 60) && optStr(d, 'invoiceNumberKey', 60)
@@ -130,8 +133,9 @@ service cloud.firestore {
         && optStr(d, 'parentInvoiceId', 128) && optStr(d, 'parentInvoiceNumber', 64)
         && reqStr(d, 'createdAt', 1, 40) && optStr(d, 'updatedAt', 40) && optStr(d, 'migratedFromLegacyAt', 40);
     }
-    // Enumerations are strict for new invoices. Invoices from the first app version
-    // (status draft/sent/paid, currency IDR/USD) keep those values until changed.
+    // Enumerations are strict for new invoices. Older invoices (status Dp/Belum
+    // Terbayar/Lunas, currency IDR/USD) keep those values until changed; the Cloud
+    // Function and the status migration rewrite the status.
     function validInvoiceEnums(d, isNew) {
       return (d.status in invoiceStatuses() || (!isNew && !changed('status')))
         && (d.currency in ['idr', 'usd'] || (!isNew && !changed('currency')))

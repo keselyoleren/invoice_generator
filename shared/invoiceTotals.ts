@@ -1,8 +1,10 @@
+import { normalizeStatus } from './invoiceStatus';
+
 /**
  * Invoice totals. Shared by the app (live preview) and Cloud Functions (the
  * stored values), so both compute exactly the same numbers.
  *
- * Self-contained on purpose: functions/ compiles this file on its own, so it
+ * Self-contained on purpose: functions/ compiles shared/ on its own, so it
  * must not import anything from src/.
  */
 
@@ -53,7 +55,8 @@ const lineItems = (items: unknown): { quantity: number; price: number; tax: numb
 
 /**
  * Subtotal, tax and total from the line items, plus the down payment and the
- * balance still due. A down payment only applies when the status is `Dp`;
+ * balance still due. A down payment (the part already paid) only applies to a
+ * partially paid invoice (`Dp` in earlier versions);
  * it is clamped to 0–100% of the total. Values that are not numbers count as 0.
  */
 export const calculateTotals = (data: TotalsInput): InvoiceTotals => {
@@ -65,7 +68,7 @@ export const calculateTotals = (data: TotalsInput): InvoiceTotals => {
   let downPaymentPercentage = num(data.downPaymentPercentage);
   let downPaymentAmount = num(data.downPaymentAmount);
 
-  if (data.status === 'Dp') {
+  if (normalizeStatus(data.status) === 'partially_paid') {
     if (data.downPaymentMode === 'amount') {
       downPaymentAmount = Math.min(Math.max(downPaymentAmount, 0), total);
       downPaymentPercentage = total > 0 ? (downPaymentAmount / total) * 100 : 0;

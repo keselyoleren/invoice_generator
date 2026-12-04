@@ -46,7 +46,7 @@ const CreateInvoice: React.FC = () => {
       items: parentInvoice.items.map(it => ({ ...it })),
       notes: `${settlementNote}\n\n${parentInvoice.notes || ''}`.trim(),
       terms: parentInvoice.terms || '',
-      status: 'Lunas',
+      status: 'paid',
       currency: parentInvoice.currency,
       language: parentInvoice.language,
       invoiceType: 'pelunasan',

@@ -15,16 +15,19 @@ import {
   LogOut,
   Search,
   CheckCircle2,
-  Clock,
+  AlertCircle,
   Wallet,
   ArrowRight,
   Receipt,
   TrendingUp,
   Settings as SettingsIcon
 } from 'lucide-react';
-import { Invoice } from '../types/invoice';
+import { DisplayStatus, Invoice } from '../types/invoice';
+import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
+import { statusLabel, statusStyle } from '../utils/invoiceStatus';
 
-type StatusFilter = 'all' | 'Dp' | 'Belum Terbayar' | 'Lunas';
+type StatusFilter = 'all' | DisplayStatus;
+const FILTERS: StatusFilter[] = ['all', 'overdue', 'sent', 'partially_paid', 'paid', 'draft', 'void'];
 
 const InvoiceList: React.FC = () => {
   const navigate = useNavigate();
@@ -46,28 +49,9 @@ const InvoiceList: React.FC = () => {
     }
   };
 
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case 'Lunas':
-        return {
-          badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-          dot: 'bg-emerald-500',
-          icon: <CheckCircle2 size={14} className="text-emerald-600" />
-        };
-      case 'Dp':
-        return {
-          badge: 'bg-blue-100 text-blue-700 border-blue-200',
-          dot: 'bg-blue-500',
-          icon: <Wallet size={14} className="text-blue-600" />
-        };
-      default:
-        return {
-          badge: 'bg-amber-100 text-amber-700 border-amber-200',
-          dot: 'bg-amber-500',
-          icon: <Clock size={14} className="text-amber-600" />
-        };
-    }
-  };
+  // Overdue is derived from the due date; computed once per visit of the page.
+  const [today] = useState(() => todayIn());
+  const shownStatus = useCallback((inv: Invoice) => displayStatus(inv, today), [today]);
 
   const closeDeleteDialog = useCallback(() => setPendingDelete(null), []);
 
@@ -89,12 +73,11 @@ const InvoiceList: React.FC = () => {
 
   const stats = useMemo(() => {
     const totalInvoices = invoices.length;
-    const lunas = invoices.filter(i => i.status === 'Lunas').length;
-    const dp = invoices.filter(i => i.status === 'Dp').length;
-    const unpaid = invoices.filter(i => i.status === 'Belum Terbayar').length;
+    const overdue = invoices.filter(i => shownStatus(i) === 'overdue').length;
+    const dp = invoices.filter(i => normalizeStatus(i.status) === 'partially_paid').length;
     const outstanding = outstandingByCurrency(invoices);
-    return { totalInvoices, lunas, dp, unpaid, outstanding };
-  }, [invoices]);
+    return { totalInvoices, overdue, dp, outstanding };
+  }, [invoices, shownStatus]);
 
   const outstandingEntries = (['idr', 'usd'] as const)
     .filter(c => stats.outstanding[c])
@@ -103,14 +86,14 @@ const InvoiceList: React.FC = () => {
   const filteredInvoices = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return invoices.filter(inv => {
-      if (filter !== 'all' && inv.status !== filter) return false;
+      if (filter !== 'all' && shownStatus(inv) !== filter) return false;
       if (!keyword) return true;
       return (
         inv.invoiceNumber.toLowerCase().includes(keyword) ||
         inv.customer.name.toLowerCase().includes(keyword)
       );
     });
-  }, [invoices, filter, search]);
+  }, [invoices, filter, search, shownStatus]);
 
   const hasSettlement = (dpInvoice: Invoice) =>
     invoices.some(i => i.parentInvoiceId === dpInvoice.id && i.invoiceType === 'pelunasan');
@@ -177,10 +160,10 @@ const InvoiceList: React.FC = () => {
             <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2">{stats.totalInvoices}</p>
           </div>
           <div className="bg-white rounded-2xl p-3 sm:p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-emerald-600 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <CheckCircle2 size={12} /> Lunas
+            <div className="flex items-center gap-1.5 sm:gap-2 text-red-600 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
+              <AlertCircle size={12} /> Jatuh Tempo
             </div>
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2">{stats.lunas}</p>
+            <p className={`text-xl sm:text-2xl font-bold mt-1.5 sm:mt-2 ${stats.overdue ? 'text-red-700' : 'text-gray-900'}`}>{stats.overdue}</p>
           </div>
           <div className="bg-white rounded-2xl p-3 sm:p-5 border border-gray-100 shadow-sm">
             <div className="flex items-center gap-1.5 sm:gap-2 text-blue-600 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
@@ -224,13 +207,13 @@ const InvoiceList: React.FC = () => {
               />
             </div>
             <div className="flex gap-1.5 sm:gap-2 overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0 custom-scrollbar">
-              {(['all', 'Dp', 'Belum Terbayar', 'Lunas'] as StatusFilter[]).map(f => (
+              {FILTERS.map(f => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
                   className={`shrink-0 px-3 py-2 text-xs font-semibold rounded-xl transition border ${filter === f ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                 >
-                  {f === 'all' ? 'Semua' : f}
+                  {f === 'all' ? 'Semua' : statusLabel(f)}
                 </button>
               ))}
             </div>
@@ -261,8 +244,9 @@ const InvoiceList: React.FC = () => {
               </div>
             ) : (
               filteredInvoices.map((invoice) => {
-                const statusStyle = getStatusStyle(invoice.status);
-                const isDp = invoice.status === 'Dp';
+                const shown = shownStatus(invoice);
+                const style = statusStyle(shown);
+                const isDp = normalizeStatus(invoice.status) === 'partially_paid';
                 const isPelunasan = invoice.invoiceType === 'pelunasan';
                 const settled = isDp && hasSettlement(invoice);
                 return (
@@ -279,9 +263,9 @@ const InvoiceList: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <p className="text-sm font-bold text-gray-900 truncate">{invoice.invoiceNumber}</p>
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border ${statusStyle.badge}`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`}></span>
-                              {invoice.status}
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border ${style.badge}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`}></span>
+                              {statusLabel(shown)}
                             </span>
                             {isPelunasan && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">

@@ -1,3 +1,5 @@
+import type { InvoiceStatus } from '../../shared/invoiceStatus';
+
 export interface Customer {
   name: string;
   email: string;
@@ -21,7 +23,7 @@ export interface InvoiceItem {
   tax?: number;
 }
 
-export type InvoiceStatus = 'Dp' | 'Belum Terbayar' | 'Lunas';
+export type { DisplayStatus, InvoiceStatus } from '../../shared/invoiceStatus';
 export type InvoiceType = 'full' | 'dp' | 'pelunasan';
 export type DownPaymentMode = 'percentage' | 'amount';
 
