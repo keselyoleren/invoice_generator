@@ -530,6 +530,67 @@ describe('assets', () => {
   });
 });
 
+describe('payments', () => {
+  const path = (id: string) => `organizations/${ORG}/invoices/inv1/payments/${id}`;
+  const payment = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+    amount: 50,
+    date: '2026-12-04',
+    method: 'transfer',
+    note: 'Cicilan 1',
+    source: 'manual',
+    createdAt: 't',
+    createdBy,
+    ...extra,
+  });
+
+  it('are recorded by members who may edit invoices, as themselves', async () => {
+    await assertSucceeds(db('staff').doc(path('p1')).set(payment('staff')));
+    await assertSucceeds(db('owner').doc(path('p2')).set(payment('owner', { proofPath: `organizations/${ORG}/invoices/inv1/payments/p2/bukti.jpg` })));
+    await assertFails(db('viewer').doc(path('p3')).set(payment('viewer')));
+    await assertFails(db('stranger').doc(path('p4')).set(payment('stranger')));
+    await assertFails(db('staff').doc(path('p5')).set(payment('owner')));
+  });
+
+  it('must be a positive amount with a date, a known method and a proof next to it', async () => {
+    const bad: Record<string, unknown>[] = [
+      { amount: 0 },
+      { amount: -5 },
+      { amount: '50' },
+      { amount: 2e12 },
+      { date: '4 Des' },
+      { method: 'barter' },
+      { source: 'gateway' },
+      { note: 'x'.repeat(501) },
+      { proofPath: 'organizations/orgB/invoices/inv1/payments/p6/x.jpg' },
+      { proofPath: `organizations/${ORG}/invoices/inv1/payments/other/x.jpg` },
+      { extra: true },
+    ];
+    for (const patch of bad) await assertFails(db('owner').doc(path('p6')).set(payment('owner', patch)));
+  });
+
+  it('are read by members only and never changed', async () => {
+    await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc(path('p1')).set(payment('staff')));
+    await assertSucceeds(db('viewer').doc(path('p1')).get());
+    await assertFails(db('stranger').doc(path('p1')).get());
+    await assertFails(db('owner').doc(path('p1')).update({ amount: 60 }));
+  });
+
+  it('are removed by owners and admins, or by staff who recorded them', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      for (const id of ['d1', 'd2', 'd3']) await ctx.firestore().doc(path(id)).set(payment(id === 'd3' ? 'owner' : 'staff'));
+    });
+    await assertSucceeds(db('staff').doc(path('d1')).delete());
+    await assertSucceeds(db('admin').doc(path('d2')).delete());
+    await assertFails(db('staff').doc(path('d3')).delete());
+    await assertFails(db('viewer').doc(path('d3')).delete());
+  });
+
+  it('leave amountPaid to the server', async () => {
+    await assertFails(db('owner').doc(`organizations/${ORG}/invoices/inv1`).update({ amountPaid: 100 }));
+    await assertFails(db('owner').doc(`organizations/${ORG}/invoices/inv2`).set(invoice('owner', { amountPaid: 100 })));
+  });
+});
+
 describe('legacy invoices (read-only)', () => {
   it('can be read by their owner, so the workspace migration can copy them', async () => {
     await assertSucceeds(db('owner').doc('invoices/legacy1').get());

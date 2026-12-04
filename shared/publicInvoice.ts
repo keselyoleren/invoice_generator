@@ -36,7 +36,7 @@ export const INVOICE_TEMPLATES = ['modern', 'professional', 'classic', 'minimal'
 /** Invoice fields shown on the public page. */
 export const PUBLIC_INVOICE_FIELDS = [
   'invoiceNumber', 'date', 'dueDate', 'customer', 'business', 'items', 'notes', 'terms', 'status',
-  'subtotal', 'taxTotal', 'total', 'downPaymentMode', 'downPaymentPercentage', 'downPaymentAmount', 'balanceDue',
+  'subtotal', 'taxTotal', 'total', 'downPaymentMode', 'downPaymentPercentage', 'downPaymentAmount', 'balanceDue', 'amountPaid',
   'invoiceType', 'parentInvoiceNumber', 'currency', 'language', 'template', 'updatedAt',
 ] as const;
 

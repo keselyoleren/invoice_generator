@@ -298,13 +298,13 @@ const InvoicePreview = forwardRef(
                     <>
                       <div className="flex justify-between text-xs text-blue-800">
                         <span>
-                          {t.downPaymentReceived} ({summary.downPayment.percentage.toFixed(1)}%)
+                          {t[summary.downPayment.label]} ({summary.downPayment.percentage.toFixed(1)}%)
                         </span>
                         <span className="font-bold">- {money(summary.downPayment.amount)}</span>
                       </div>
                       <div className="pt-2 border-t border-gray-200 flex justify-between items-center">
                         <span className="text-base font-bold text-orange-700">{t.balanceDue}</span>
-                        <span className="text-lg font-extrabold text-orange-600">{money(invoice.balanceDue)}</span>
+                        <span className="text-lg font-extrabold text-orange-600">{money(summary.amount)}</span>
                       </div>
                     </>
                   )}

@@ -33,6 +33,7 @@ export const INVOICE_LABELS = {
     scanQris: 'Scan QRIS to pay',
     notes: 'Notes',
     downPaymentReceived: 'Down payment received',
+    amountPaid: 'Paid so far',
   },
   id: {
     invoice: 'INVOICE',
@@ -67,6 +68,7 @@ export const INVOICE_LABELS = {
     scanQris: 'Scan QRIS untuk membayar',
     notes: 'Catatan',
     downPaymentReceived: 'Uang muka diterima',
+    amountPaid: 'Sudah dibayar',
   },
 } as const;
 

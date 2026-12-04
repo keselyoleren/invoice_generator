@@ -7,7 +7,8 @@ type Currency = Invoice['currency'];
  * Amount still owed per invoice (only invoices that owe something).
  *
  * - Paid and void invoices owe nothing, and neither do drafts (not billed yet).
- * - A partially paid (DP) invoice owes its balance, unless a settlement invoice exists for it:
+ * - An invoice owes its balance, what its payments left (F5-05). A partially
+ *   paid (DP) invoice owes nothing more when a settlement invoice exists for it:
  *   the settlement invoice then carries the remaining amount.
  * - An unpaid settlement invoice owes its parent's balance (the DP is already
  *   paid), falling back to its own total when the parent is unknown.
@@ -31,7 +32,7 @@ export const owedAmounts = (invoices: Invoice[]): Map<string, number> => {
       const parent = inv.parentInvoiceId ? byId.get(inv.parentInvoiceId) : undefined;
       owed = parent ? parent.balanceDue ?? parent.total : inv.total;
     } else {
-      owed = inv.total;
+      owed = inv.balanceDue ?? inv.total;
     }
     if (owed) result.set(inv.id, owed);
   }

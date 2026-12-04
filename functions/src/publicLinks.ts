@@ -46,7 +46,7 @@ const removePublic = async (token: string, orgId: string, invoiceId: string) => 
  * link (F5-03): written when the link is made and after each change, removed
  * when the link is turned off, replaced or the invoice deleted. Waits while
  * the totals are being corrected, so a visitor never sees unchecked numbers.
- * Deleting an invoice also removes its delivery log.
+ * Deleting an invoice also removes its delivery log and payments.
  */
 export const syncPublicInvoice = onDocumentWritten('organizations/{orgId}/invoices/{invoiceId}', async event => {
   const { orgId, invoiceId } = event.params;
@@ -60,6 +60,8 @@ export const syncPublicInvoice = onDocumentWritten('organizations/{orgId}/invoic
   if (!after) {
     const db = getFirestore();
     await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/deliveries`));
+    // Each removed payment also removes its proof file (onPaymentWritten).
+    await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/payments`));
     return;
   }
   if (!newToken || serverPatch(after)) return;

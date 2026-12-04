@@ -1,6 +1,7 @@
 import type { Invoice } from '../types/invoice';
 import { displayStatus, normalizeStatus } from '../../shared/invoiceStatus';
 import { owedAmounts } from './outstanding';
+import { invoicePaid } from './payments';
 
 export type Currency = Invoice['currency'];
 export type PeriodKey = 'month' | 'quarter' | 'year' | '12m' | 'all';
@@ -69,22 +70,22 @@ const billedAmount = (inv: Invoice, byId: Map<string, Invoice>): number => {
 };
 
 /**
- * What has been received through an invoice, dated by the invoice date. Until
- * payments are recorded on their own (F5-05) this follows the status:
+ * What has been received through an invoice, dated by the invoice date:
  *
  * - a paid invoice: its total;
- * - a DP invoice: the down payment;
+ * - a partially paid invoice: its recorded payments (F5-05), or the down
+ *   payment of an earlier version;
  * - a paid settlement invoice: the balance its DP invoice still had, or
  *   nothing when that DP invoice was itself marked paid (already counted).
  */
 const receivedAmount = (inv: Invoice, byId: Map<string, Invoice>): number => {
   const status = normalizeStatus(inv.status);
-  if (status === 'partially_paid') return inv.downPaymentAmount || 0;
+  if (status === 'partially_paid') return Math.min(invoicePaid(inv), inv.total || 0);
   if (status !== 'paid') return 0;
   const parent = isSettlement(inv) && inv.parentInvoiceId ? byId.get(inv.parentInvoiceId) : undefined;
   if (!parent) return inv.total || 0;
   if (normalizeStatus(parent.status) === 'paid') return 0;
-  return parent.balanceDue ?? Math.max((parent.total || 0) - (parent.downPaymentAmount || 0), 0);
+  return parent.balanceDue ?? Math.max((parent.total || 0) - invoicePaid(parent), 0);
 };
 
 /** Currencies in use, the most used first (IDR wins a tie). */

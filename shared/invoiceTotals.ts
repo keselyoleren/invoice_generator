@@ -27,6 +27,8 @@ export interface TotalsInput {
   downPaymentMode?: unknown;
   downPaymentPercentage?: unknown;
   downPaymentAmount?: unknown;
+  /** Sum of the recorded payments (F5-05), written by the server. */
+  amountPaid?: unknown;
 }
 
 /** Fields only the server writes. Keep in sync with `invoiceServerKeys()` in firestore.rules. */
@@ -55,9 +57,10 @@ const lineItems = (items: unknown): { quantity: number; price: number; tax: numb
 
 /**
  * Subtotal, tax and total from the line items, plus the down payment and the
- * balance still due. A down payment (the part already paid) only applies to a
- * partially paid invoice (`Dp` in earlier versions);
- * it is clamped to 0–100% of the total. Values that are not numbers count as 0.
+ * balance still due: the total less what was paid (recorded payments and a
+ * down payment of an earlier version). A down payment only applies to a
+ * partially paid invoice (`Dp` in earlier versions); it is clamped to 0–100%
+ * of the total. Values that are not numbers count as 0.
  */
 export const calculateTotals = (data: TotalsInput): InvoiceTotals => {
   const items = lineItems(data.items);
@@ -81,7 +84,8 @@ export const calculateTotals = (data: TotalsInput): InvoiceTotals => {
     downPaymentAmount = 0;
   }
 
-  const balanceDue = Math.max(total - downPaymentAmount, 0);
+  const amountPaid = Math.max(num(data.amountPaid), 0);
+  const balanceDue = Math.max(total - downPaymentAmount - amountPaid, 0);
 
   return { subtotal, taxTotal, total, downPaymentPercentage, downPaymentAmount, balanceDue };
 };

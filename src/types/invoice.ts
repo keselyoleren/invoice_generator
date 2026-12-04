@@ -1,5 +1,6 @@
 import type { InvoiceStatus } from '../../shared/invoiceStatus';
 import type { INVOICE_TEMPLATES } from '../../shared/publicInvoice';
+import type { PaymentMethod, PaymentSource } from '../../shared/payments';
 
 export type InvoiceTemplate = (typeof INVOICE_TEMPLATES)[number];
 
@@ -84,12 +85,31 @@ export interface Invoice {
   viewCount?: number;
   /** Emails sent for this invoice (server-written, F5-04). */
   sendCount?: number;
+  /** Sum of the recorded payments (server-written, F5-05). */
+  amountPaid?: number;
+}
+
+export type { PaymentMethod, PaymentSource } from '../../shared/payments';
+
+/** A payment received for an invoice (F5-05). */
+export interface InvoicePayment {
+  id: string;
+  amount: number;
+  /** YYYY-MM-DD */
+  date: string;
+  method: PaymentMethod;
+  note?: string;
+  /** Storage path of the proof of payment. */
+  proofPath?: string;
+  source?: PaymentSource;
+  createdAt: string;
+  createdBy: string;
 }
 
 export type InvoiceFormData = Omit<
   Invoice,
   | 'id' | 'subtotal' | 'taxTotal' | 'total' | 'balanceDue' | 'createdAt' | 'updatedAt' | 'createdBy'
-  | 'publicToken' | 'viewedAt' | 'lastViewedAt' | 'viewCount' | 'sendCount'
+  | 'publicToken' | 'viewedAt' | 'lastViewedAt' | 'viewCount' | 'sendCount' | 'amountPaid'
 >;
 
 /** One entry of an invoice's sending log (F5-04). */

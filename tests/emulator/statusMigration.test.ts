@@ -5,6 +5,7 @@ import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, initializeF
 import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { bootstrapWorkspace } from '../../src/services/workspace';
 import { migrateInvoiceStatuses } from '../../src/services/statusMigration';
+import { migrateDownPayments } from '../../src/services/payments';
 import { createTestEnv, PROJECT_ID } from './setup';
 
 let env: RulesTestEnvironment;
@@ -25,7 +26,7 @@ const signIn = async () => {
   const cred = await createUserWithEmailAndPassword(auth, email, 'test-pass-123');
   const user = { uid: cred.user.uid, email, displayName: 'Rina' };
   const { orgId } = await bootstrapWorkspace(db, user);
-  return { db, orgId };
+  return { db, orgId, uid: user.uid };
 };
 
 /** Invoices as an earlier app version stored them. */
@@ -78,5 +79,36 @@ describe('migrateInvoiceStatuses', () => {
     await seed(orgId, ['Lunas']);
     expect(await migrateInvoiceStatuses(db, orgId)).toBeNull();
     expect(await statuses(db, orgId)).toEqual({ i0: 'Lunas' });
+  });
+});
+
+describe('migrateDownPayments (F5-05)', () => {
+  it('turns down payments stored on invoices into payment records, once', async () => {
+    const { db, orgId, uid } = await signIn();
+    await env.withSecurityRulesDisabled(async ctx => {
+      const base = {
+        invoiceNumber: 'INV-D', date: '2026-02-03', dueDate: '2026-02-17', notes: '', terms: '',
+        customer: { name: 'C', email: '', address: '' }, business: { name: 'B', email: '', address: '' },
+        items: [{ id: 'a', description: 'X', quantity: 1, price: 1000 }], currency: 'idr', language: 'id', createdAt: 't', createdBy: 'x',
+      };
+      const f = ctx.firestore();
+      await f.doc(`organizations/${orgId}/invoices/dp`).set({
+        ...base, status: 'partially_paid', downPaymentMode: 'percentage', downPaymentPercentage: 40, downPaymentAmount: 400,
+      });
+      await f.doc(`organizations/${orgId}/invoices/full`).set({ ...base, status: 'sent' });
+      // A stale DP on an invoice that is no longer partially paid is not a payment.
+      await f.doc(`organizations/${orgId}/invoices/paid`).set({ ...base, status: 'paid', downPaymentAmount: 400 });
+    });
+
+    expect(await migrateDownPayments(db, orgId, uid, '2026-12-04T00:00:00.000Z')).toBe(1);
+    const dp = (await getDoc(doc(db, `organizations/${orgId}/invoices/dp`))).data();
+    expect(dp).toMatchObject({ status: 'partially_paid', downPaymentAmount: 0, downPaymentPercentage: 0 });
+    const payments = (await getDocs(collection(db, `organizations/${orgId}/invoices/dp/payments`))).docs.map(d => d.data());
+    expect(payments).toEqual([
+      { amount: 400, date: '2026-02-03', method: 'other', source: 'down_payment', createdAt: '2026-12-04T00:00:00.000Z', createdBy: uid },
+    ]);
+    expect((await getDocs(collection(db, `organizations/${orgId}/invoices/full/payments`))).size).toBe(0);
+    expect((await getDoc(doc(db, `organizations/${orgId}`))).data()?.paymentsMigratedAt).toBe('2026-12-04T00:00:00.000Z');
+    expect(await migrateDownPayments(db, orgId, uid)).toBeNull();
   });
 });

@@ -12,13 +12,14 @@ initializeApp();
 
 export { syncPublicInvoice, recordInvoiceView } from './publicLinks';
 export { sendInvoiceEmail } from './email';
+export { onPaymentWritten } from './payments';
 
 /**
  * Keeps an invoice's totals true to its items (F2-07) and its status a current
- * code (F2-08). The app never writes subtotal, taxTotal, total or balanceDue
- * (firestore.rules refuse them); after every create or update this computes
- * them, and clamps the down payment, with the same code the app uses for its
- * preview. A status from an earlier app version becomes its current code.
+ * code (F2-08) that matches its payments (F5-05). The app never writes
+ * subtotal, taxTotal, total, balanceDue or amountPaid (firestore.rules refuse
+ * them); after every create or update this computes them, and clamps the down
+ * payment, with the same code the app uses for its preview.
  *
  * Writing the result triggers this function once more; that run finds nothing
  * to change and stops.

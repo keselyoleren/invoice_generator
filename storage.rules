@@ -1,9 +1,34 @@
 rules_version = '2';
 
-// Storage is not used: logos are stored as Firestore assets (F2-04). It opens
-// with payment proofs (F5-05); until then everything is closed.
+// Logos and QRIS images are Firestore assets (F2-04, F4-02). Storage only holds
+// proofs of payment (F5-05), next to the payment they belong to:
+//   organizations/{orgId}/invoices/{invoiceId}/payments/{paymentId}/{file}
+// Workspace membership is read from Firestore.
 service firebase.storage {
   match /b/{bucket}/o {
+    function memberPath(orgId) {
+      return /databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid);
+    }
+
+    function isMember(orgId) {
+      return request.auth != null && firestore.exists(memberPath(orgId));
+    }
+
+    function canEdit(orgId) {
+      return isMember(orgId) && firestore.get(memberPath(orgId)).data.role in ['owner', 'admin', 'staff'];
+    }
+
+    // An image or PDF up to 5 MB (MAX_PROOF_BYTES in shared/payments.ts). Never
+    // replaced; removed by the server together with its payment.
+    match /organizations/{orgId}/invoices/{invoiceId}/payments/{paymentId}/{fileName} {
+      allow read: if isMember(orgId);
+      allow create: if canEdit(orgId)
+        && resource == null
+        && request.resource.size <= 5 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      allow update, delete: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }
