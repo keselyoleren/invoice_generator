@@ -81,5 +81,16 @@ Komponen dasar ada di `src/components/ui` dan diimpor dari satu tempat: `import 
 | `Alert` | Pesan error, berhasil, atau catatan |
 | `EmptyState`, `Skeleton`, `Spinner`, `PageSpinner` | Keadaan kosong dan memuat |
 | `SegmentedControl`, `Divider`, `Table` | Pilihan sebaris, pemisah berlabel, tabel data |
+| `PageHeader` | Judul halaman, deskripsi, dan tombol aksi di kanan |
 
 Kelas yang dipakai bersama (`buttonClasses`, `controlClasses`, `labelClasses`) ada di `src/components/ui/styles.ts`, untuk elemen yang harus tampil sama tetapi bukan komponen di atas. `InvoicePreview` tidak memakai komponen ini karena ia dokumen, bukan UI aplikasi.
+
+## Navigasi (app shell)
+
+Semua halaman setelah login dibungkus `AppLayout` (`src/components/layout`):
+
+- **Desktop (`lg` ke atas):** sidebar kiri berisi logo, tombol "Invoice Baru", menu utama, Pengaturan, dan menu akun.
+- **HP dan tablet:** bar atas (logo + avatar) dan bottom nav dengan tombol "+" di tengah. Bottom nav disembunyikan di editor invoice karena editor punya bar aksi sendiri.
+- **Menu** didefinisikan di `src/config/navigation.ts`. Tambahkan menu di sana hanya jika halamannya sudah ada; jangan tampilkan menu "segera hadir".
+- **Bar yang menempel di bawah halaman** (misalnya tombol Simpan di Pengaturan) memakai `bottom-[var(--app-bottom)]` dan `lg:left-64` agar tidak tertutup bottom nav atau sidebar.
+- **Halaman di dalam shell** cukup memakai `PageHeader` dan pembungkus `mx-auto max-w-* px-3 py-5 sm:px-6 sm:py-8`, tanpa `min-h-screen`.

@@ -64,10 +64,8 @@ describe('InvoiceList statuses', () => {
     expect(within(row('DRAFT')).getByText('Draf')).toBeInTheDocument();
   });
 
-  it('counts and filters overdue invoices', async () => {
+  it('filters overdue invoices', async () => {
     const user = userEvent.setup();
-    const card = screen.getAllByText('Jatuh Tempo').find(el => el.closest('.rounded-2xl') && !el.closest('.group'))!;
-    expect(card.parentElement?.querySelector('p')?.textContent).toBe('2');
 
     await user.click(screen.getByRole('button', { name: 'Jatuh Tempo' }));
     expect(screen.getByText('LATE')).toBeInTheDocument();

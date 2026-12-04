@@ -6,6 +6,7 @@ import PreviewScaler from './PreviewScaler';
 import { InvoiceTemplate } from './TemplateSelector';
 import { Badge, Button, Card, SegmentedControl } from './ui';
 import { useToast } from '../context/ToastContext';
+import { ROUTES } from '../config/navigation';
 import { downloadInvoicePdf } from '../utils/pdf';
 import type { Invoice } from '../types/invoice';
 
@@ -67,10 +68,10 @@ const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, c
   const downloadLabel = isExporting ? 'Membuat PDF…' : 'Download PDF';
 
   return (
-    <div className="min-h-screen bg-neutral-50 pb-24 lg:pb-8">
-      <div className="container mx-auto max-w-7xl px-3 py-4 sm:px-4 sm:py-6">
+    <div className="pb-24 lg:pb-8">
+      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-          <Button variant="ghost" onClick={() => navigate('/')} icon={<ArrowLeft size={16} />} className="-ml-2">
+          <Button variant="ghost" onClick={() => navigate(ROUTES.invoices)} icon={<ArrowLeft size={16} />} className="-ml-2">
             <span className="hidden sm:inline">Kembali ke Daftar Invoice</span>
             <span className="sm:hidden">Kembali</span>
           </Button>
