@@ -25,22 +25,22 @@ const Toast: React.FC<ToastProps> = ({ message, type, isVisible, onClose }) => {
     const getIcon = () => {
         switch (type) {
             case 'success':
-                return <CheckCircle className="w-5 h-5 text-green-500" />;
+                return <CheckCircle className="w-5 h-5 text-success-500" />;
             case 'error':
-                return <XCircle className="w-5 h-5 text-red-500" />;
+                return <XCircle className="w-5 h-5 text-danger-500" />;
             default:
-                return <Info className="w-5 h-5 text-blue-500" />;
+                return <Info className="w-5 h-5 text-primary-600" />;
         }
     };
 
     const getStyles = () => {
         switch (type) {
             case 'success':
-                return 'bg-green-50 border-green-200 text-green-800';
+                return 'bg-success-50 border-success-200 text-success-800';
             case 'error':
-                return 'bg-red-50 border-red-200 text-red-800';
+                return 'bg-danger-50 border-danger-200 text-danger-800';
             default:
-                return 'bg-blue-50 border-blue-200 text-blue-800';
+                return 'bg-primary-50 border-primary-200 text-primary-900';
         }
     };
 

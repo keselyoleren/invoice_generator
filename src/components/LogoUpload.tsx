@@ -1,5 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Upload, X, Image } from 'lucide-react';
+import { X, Image } from 'lucide-react';
+import { labelClasses, Spinner } from './ui';
+import { useToast } from '../context/ToastContext';
+import { resizeImageToDataUrl } from '../utils/image';
+import { useImageSrc } from '../hooks/useImageSrc';
 
 interface LogoUploadProps {
   currentLogo?: string;
@@ -11,6 +15,8 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { showToast } = useToast();
+  const logoSrc = useImageSrc(currentLogo);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -41,23 +47,23 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
 
   const handleFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file');
+      showToast('File harus berupa gambar (PNG, JPG, SVG).', 'error');
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) { // 5MB limit
-      alert('File size must be less than 5MB');
+    if (file.size > 10 * 1024 * 1024) { // 10MB; resized before saving
+      showToast('Ukuran file logo maksimal 10MB.', 'error');
       return;
     }
 
     setUploading(true);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      onLogoChange(result);
-      setUploading(false);
-    };
-    reader.readAsDataURL(file);
+    resizeImageToDataUrl(file)
+      .then(onLogoChange)
+      .catch((err: Error) => showToast(err.message || 'Logo gagal diproses.', 'error'))
+      .finally(() => {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      });
   };
 
   const onButtonClick = () => {
@@ -66,14 +72,14 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
 
   return (
     <div className="space-y-4">
-      <label className="block text-sm font-medium text-gray-700">Logo Bisnis</label>
+      <p id="logo-upload-label" className={labelClasses}>Logo Bisnis</p>
       
       {currentLogo ? (
         <div className="relative inline-block">
           <img 
-            src={currentLogo} 
+            src={logoSrc || undefined}
             alt="Business Logo" 
-            className="h-20 w-auto max-w-xs object-contain border border-gray-300 rounded-lg"
+            className="h-20 w-auto max-w-xs object-contain border border-neutral-300 rounded-lg"
             onError={(e) => {
               const target = e.target as HTMLImageElement;
               target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zNSA2NUw1MCA0NUw2NSA2NUgzNVoiIGZpbGw9IiM5Q0EzQUYiLz4KPGNpcmNsZSBjeD0iNDAiIGN5PSIzNSIgcj0iNSIgZmlsbD0iIzlDQTNBRiIvPgo8L3N2Zz4K';
@@ -82,7 +88,9 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           <button
             type="button"
             onClick={onLogoRemove}
-            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+            aria-label="Hapus logo"
+            title="Hapus logo"
+            className="absolute -top-2 -right-2 bg-danger-500 text-white rounded-full p-1 hover:bg-danger-600"
           >
             <X size={12} />
           </button>
@@ -90,13 +98,23 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
       ) : (
         <div
           className={`relative border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-            dragActive ? 'border-blue-400 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+            dragActive ? 'border-primary-500 bg-primary-50' : 'border-neutral-300 hover:border-neutral-400'
           }`}
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
           onDragOver={handleDrag}
           onDrop={handleDrop}
           onClick={onButtonClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onButtonClick();
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-labelledby="logo-upload-label"
+          aria-describedby="logo-upload-hint"
         >
           <input
             ref={fileInputRef}
@@ -104,27 +122,29 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
             className="hidden"
             accept="image/*"
             onChange={handleChange}
+            tabIndex={-1}
+            aria-hidden
           />
           
           {uploading ? (
             <div className="flex flex-col items-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <p className="mt-2 text-sm text-gray-600">Uploading...</p>
+              <Spinner className="h-8 w-8 text-primary-700" />
+              <p className="mt-2 text-sm text-neutral-600">Memproses logo…</p>
             </div>
           ) : (
             <div className="flex flex-col items-center">
-              <Image className="h-12 w-12 text-gray-400 mb-2" />
-              <p className="text-sm text-gray-600">
-                <span className="font-medium text-blue-600">Click to upload</span> or drag and drop
+              <Image className="h-12 w-12 text-neutral-400 mb-2" />
+              <p className="text-sm text-neutral-600">
+                <span className="font-medium text-primary-700">Klik untuk unggah</span> atau seret ke sini
               </p>
-              <p className="text-xs text-gray-500 mt-1">PNG, JPG, GIF up to 5MB</p>
+              <p id="logo-upload-hint" className="text-xs text-neutral-500 mt-1">PNG, JPG, SVG hingga 10MB</p>
             </div>
           )}
         </div>
       )}
       
-      <div className="text-xs text-gray-500">
-        Logo akan otomatis disesuaikan ukurannya untuk tampilan yang optimal
+      <div className="text-xs text-neutral-500">
+        Logo otomatis dikecilkan (maks. 512px) agar invoice tetap ringan.
       </div>
     </div>
   );

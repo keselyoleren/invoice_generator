@@ -1,0 +1,26 @@
+/** Base UI components (F3-03). Styling lives here; pages compose them. */
+export { cn } from './cn';
+export { Button, ButtonLink } from './Button';
+export { buttonClasses, controlClasses, labelClasses } from './styles';
+export type { ButtonProps } from './Button';
+export type { ButtonVariant, ButtonSize } from './styles';
+export { Field } from './Field';
+export { Input, Textarea, Select } from './Input';
+export { CurrencyInput } from './CurrencyInput';
+export { parseCurrencyText, formatCurrencyValue } from './currency';
+export { Combobox } from './Combobox';
+export type { ComboboxOptionItem } from './Combobox';
+export { Modal } from './Modal';
+export { Dropdown } from './Dropdown';
+export type { DropdownItem } from './Dropdown';
+export { Badge, StatusBadge } from './Badge';
+export { Card, CardHeader } from './Card';
+export { EmptyState } from './EmptyState';
+export { Skeleton } from './Skeleton';
+export { Spinner, PageSpinner } from './Spinner';
+export { Table, THead, TBody, Tr, Th, Td } from './Table';
+export { Alert } from './Alert';
+export { Divider } from './Divider';
+export { SegmentedControl } from './SegmentedControl';
+export type { SegmentOption } from './SegmentedControl';
+export { PageHeader } from './PageHeader';

@@ -1,340 +1,235 @@
-import React, { useMemo, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, FileText, Plus, Search, Trash2, X } from 'lucide-react';
 import { useInvoices } from '../context/InvoiceContext';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
-import { formatCurrency, formatDate } from '../utils/format';
-import {
-  Plus,
-  CreditCard as Edit,
-  Trash2,
-  FileText,
-  LogOut,
-  Search,
-  CheckCircle2,
-  Clock,
-  Wallet,
-  ArrowRight,
-  Receipt,
-  TrendingUp
-} from 'lucide-react';
-import { Invoice } from '../types/invoice';
+import { useInvoiceActions } from '../hooks/useInvoiceActions';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import InvoiceTable from '../components/invoice-list/InvoiceTable';
+import InvoiceCards from '../components/invoice-list/InvoiceCards';
+import { Button, ButtonLink, Card, EmptyState, Input, PageHeader, Select, Skeleton } from '../components/ui';
+import { cn } from '../components/ui/cn';
+import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
+import { statusLabel } from '../utils/invoiceStatus';
+import { PERIODS, type PeriodKey } from '../utils/dashboard';
+import { filterInvoices, nextSort, sortInvoices, type Sort, type StatusFilter } from '../utils/invoiceList';
+import { ROUTES } from '../config/navigation';
+import type { Invoice } from '../types/invoice';
 
-type StatusFilter = 'all' | 'Dp' | 'Belum Terbayar' | 'Lunas';
+const FILTERS: StatusFilter[] = ['all', 'overdue', 'sent', 'partially_paid', 'paid', 'draft', 'void'];
+const PAGE_SIZE = 25;
+const SORT_OPTIONS = [
+  { value: 'date:desc', label: 'Terbaru' },
+  { value: 'date:asc', label: 'Terlama' },
+  { value: 'dueDate:asc', label: 'Jatuh tempo terdekat' },
+  { value: 'amount:desc', label: 'Jumlah terbesar' },
+  { value: 'customer:asc', label: 'Pelanggan A–Z' },
+];
+
+const ListSkeleton = () => (
+  <div className="space-y-2" aria-busy="true" aria-label="Memuat invoice">
+    {Array.from({ length: 6 }, (_, i) => (
+      <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+    ))}
+  </div>
+);
 
 const InvoiceList: React.FC = () => {
-  const navigate = useNavigate();
-  const { invoices, deleteInvoice, loading } = useInvoices();
-  const { logout, user } = useAuth();
-  const { showToast } = useToast();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { invoices, loading } = useInvoices();
+  const actions = useInvoiceActions();
+  const wide = useMediaQuery('(min-width: 768px)');
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [period, setPeriod] = useState<PeriodKey>('all');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort>({ key: 'date', dir: 'desc' });
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [marking, setMarking] = useState(false);
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate('/login');
-    } catch (error) {
-      console.error('Failed to logout', error);
-    }
-  };
+  // Overdue is derived from the due date; computed once per visit of the page.
+  const [today] = useState(() => todayIn());
+  const shownStatus = useCallback((inv: Invoice) => displayStatus(inv, today), [today]);
+  const settledIds = useMemo(
+    () => new Set(invoices.filter(i => i.invoiceType === 'pelunasan' && i.parentInvoiceId).map(i => i.parentInvoiceId as string)),
+    [invoices]
+  );
+  const isSettled = useCallback(
+    (inv: Invoice) => normalizeStatus(inv.status) === 'partially_paid' && settledIds.has(inv.id),
+    [settledIds]
+  );
 
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case 'Lunas':
-        return {
-          badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-          dot: 'bg-emerald-500',
-          icon: <CheckCircle2 size={14} className="text-emerald-600" />
-        };
-      case 'Dp':
-        return {
-          badge: 'bg-blue-100 text-blue-700 border-blue-200',
-          dot: 'bg-blue-500',
-          icon: <Wallet size={14} className="text-blue-600" />
-        };
-      default:
-        return {
-          badge: 'bg-amber-100 text-amber-700 border-amber-200',
-          dot: 'bg-amber-500',
-          icon: <Clock size={14} className="text-amber-600" />
-        };
-    }
-  };
+  const filtered = useMemo(
+    () => sortInvoices(filterInvoices(invoices, { search, status: filter, period }, shownStatus, today), sort),
+    [invoices, search, filter, period, shownStatus, today, sort]
+  );
+  const shown = filtered.slice(0, limit);
 
-  const handleDelete = async (id: string, invoiceNumber: string) => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus invoice ${invoiceNumber}?`)) {
-      setDeletingId(id);
-      try {
-        await deleteInvoice(id);
-        showToast('Invoice berhasil dihapus', 'success');
-      } catch (error) {
-        console.error('Failed to delete invoice', error);
-        showToast('Gagal menghapus invoice', 'error');
-      } finally {
-        setDeletingId(null);
-      }
-    }
-  };
-
-  const stats = useMemo(() => {
-    const totalInvoices = invoices.length;
-    const lunas = invoices.filter(i => i.status === 'Lunas').length;
-    const dp = invoices.filter(i => i.status === 'Dp').length;
-    const unpaid = invoices.filter(i => i.status === 'Belum Terbayar').length;
-    const outstanding = invoices.reduce((sum, inv) => {
-      if (inv.status === 'Lunas') return sum;
-      if (inv.status === 'Dp') return sum + (inv.balanceDue ?? inv.total);
-      return sum + inv.total;
-    }, 0);
-    return { totalInvoices, lunas, dp, unpaid, outstanding };
-  }, [invoices]);
-
-  const filteredInvoices = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
-    return invoices.filter(inv => {
-      if (filter !== 'all' && inv.status !== filter) return false;
-      if (!keyword) return true;
-      return (
-        inv.invoiceNumber.toLowerCase().includes(keyword) ||
-        inv.customer.name.toLowerCase().includes(keyword)
-      );
+  // A new filter starts at the first page; selection keeps only what is still listed.
+  useEffect(() => setLimit(PAGE_SIZE), [search, filter, period]);
+  useEffect(() => {
+    setSelected(prev => {
+      const ids = new Set(filtered.map(i => i.id));
+      const next = new Set([...prev].filter(id => ids.has(id)));
+      return next.size === prev.size ? prev : next;
     });
-  }, [invoices, filter, search]);
+  }, [filtered]);
 
-  const hasSettlement = (dpInvoice: Invoice) =>
-    invoices.some(i => i.parentInvoiceId === dpInvoice.id && i.invoiceType === 'pelunasan');
+  const select = (ids: string[], on: boolean) =>
+    setSelected(prev => {
+      const next = new Set(prev);
+      ids.forEach(id => (on ? next.add(id) : next.delete(id)));
+      return next;
+    });
+  const selectedInvoices = filtered.filter(i => selected.has(i.id));
 
-  const goToPelunasan = (inv: Invoice) => {
-    navigate('/create', { state: { parentInvoice: inv } });
+  const markPaid = async () => {
+    setMarking(true);
+    await actions.markPaid(selectedInvoices);
+    setMarking(false);
+    setSelected(new Set());
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  const menuItems = (inv: Invoice) => actions.menuItems(inv);
+  const filtersActive = !!search.trim() || filter !== 'all' || period !== 'all';
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="container mx-auto px-3 sm:px-4 py-5 sm:py-8 max-w-6xl">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-5 sm:mb-8">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">
-              Invoice Generator
-            </h1>
-            <p className="text-gray-500 mt-1 text-xs sm:text-sm">
-              Hai, <span className="font-medium text-gray-700">{user?.displayName}</span> — kelola semua invoice & pelunasan di satu tempat.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={handleLogout}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center px-3 sm:px-4 py-2 border border-gray-200 rounded-xl shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition"
-            >
-              <LogOut size={16} className="sm:mr-2" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-            <Link
-              to="/create"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition active:scale-95"
-            >
-              <Plus size={16} className="mr-2" /> Invoice Baru
-            </Link>
-          </div>
-        </div>
+    <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
+      <PageHeader
+        title="Invoice"
+        description="Kelola semua invoice, DP, dan pelunasan."
+        actions={
+          <ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />} className="hidden sm:inline-flex">
+            Invoice Baru
+          </ButtonLink>
+        }
+      />
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 mb-5 sm:mb-8">
-          <div className="bg-white rounded-2xl p-3 sm:p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-gray-500 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <Receipt size={12} /> Total
+      {loading ? (
+        <ListSkeleton />
+      ) : invoices.length === 0 ? (
+        <EmptyState
+          dashed
+          icon={<FileText size={26} />}
+          title="Belum ada invoice"
+          description="Mulai dengan membuat invoice pertama Anda."
+          action={<ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />}>Buat Invoice Baru</ButtonLink>}
+        />
+      ) : (
+        <>
+          <Card padding="sm" className="mb-4 space-y-3 sm:mb-6">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex-1">
+                <Input
+                  type="search"
+                  leading={<Search size={16} />}
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Cari nomor invoice atau pelanggan..."
+                  aria-label="Cari invoice atau pelanggan"
+                />
+              </div>
+              <Select aria-label="Periode tanggal invoice" value={period} onChange={e => setPeriod(e.target.value as PeriodKey)} className="sm:w-44">
+                {PERIODS.map(p => (
+                  <option key={p.key} value={p.key}>{p.key === 'all' ? 'Semua tanggal' : p.label}</option>
+                ))}
+              </Select>
+              {!wide && (
+                <Select
+                  aria-label="Urutkan"
+                  value={`${sort.key}:${sort.dir}`}
+                  onChange={e => {
+                    const [key, dir] = e.target.value.split(':') as [Sort['key'], Sort['dir']];
+                    setSort({ key, dir });
+                  }}
+                >
+                  {SORT_OPTIONS.map(o => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
+              )}
             </div>
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2">{stats.totalInvoices}</p>
-          </div>
-          <div className="bg-white rounded-2xl p-3 sm:p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-emerald-600 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <CheckCircle2 size={12} /> Lunas
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2">{stats.lunas}</p>
-          </div>
-          <div className="bg-white rounded-2xl p-3 sm:p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-blue-600 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <Wallet size={12} /> DP Aktif
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2">{stats.dp}</p>
-          </div>
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-3 sm:p-5 border border-amber-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-amber-700 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <TrendingUp size={12} /> Outstanding
-            </div>
-            <p className="text-sm sm:text-xl font-bold text-amber-900 mt-1.5 sm:mt-2 truncate">{formatCurrency(stats.outstanding, 'idr')}</p>
-          </div>
-        </div>
-
-        {/* Filters */}
-        {invoices.length > 0 && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Cari invoice atau pelanggan..."
-                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              />
-            </div>
-            <div className="flex gap-1.5 sm:gap-2 overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0 custom-scrollbar">
-              {(['all', 'Dp', 'Belum Terbayar', 'Lunas'] as StatusFilter[]).map(f => (
+            <div className="custom-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Filter status">
+              {FILTERS.map(f => (
                 <button
                   key={f}
+                  type="button"
                   onClick={() => setFilter(f)}
-                  className={`shrink-0 px-3 py-2 text-xs font-semibold rounded-xl transition border ${filter === f ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                  aria-pressed={filter === f}
+                  className={cn(
+                    'shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600',
+                    filter === f ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
+                  )}
                 >
-                  {f === 'all' ? 'Semua' : f}
+                  {f === 'all' ? 'Semua' : statusLabel(f)}
                 </button>
               ))}
             </div>
-          </div>
-        )}
+          </Card>
 
-        {invoices.length === 0 ? (
-          <div className="text-center py-12 sm:py-16 bg-white rounded-2xl border border-dashed border-gray-200">
-            <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-blue-50 text-blue-600 mb-4">
-              <FileText size={26} />
+          {selected.size > 0 && (
+            <div className="sticky top-14 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary-200 bg-primary-50 px-3 py-2 shadow-sm lg:top-2" role="region" aria-label="Aksi untuk invoice terpilih">
+              <span className="mr-auto text-sm font-medium text-primary-900">{selected.size} dipilih</span>
+              <Button size="sm" variant="secondary" icon={<CheckCircle2 size={14} />} loading={marking} onClick={markPaid}>
+                Tandai lunas
+              </Button>
+              {actions.canDelete && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<Trash2 size={14} />}
+                  className="text-danger-700"
+                  onClick={() => actions.requestDelete(selectedInvoices, () => setSelected(new Set()))}
+                >
+                  Hapus
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" icon={<X size={14} />} onClick={() => setSelected(new Set())}>
+                Batal
+              </Button>
             </div>
-            <h3 className="text-base font-semibold text-gray-900">Belum ada invoice</h3>
-            <p className="mt-1 text-sm text-gray-500 px-4">Mulai dengan membuat invoice pertama Anda.</p>
-            <div className="mt-6">
-              <Link
-                to="/create"
-                className="inline-flex items-center px-5 py-2.5 shadow-sm text-sm font-semibold rounded-xl text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 transition"
-              >
-                <Plus size={16} className="mr-2" /> Buat Invoice Baru
-              </Link>
+          )}
+
+          {filtered.length === 0 ? (
+            <EmptyState
+              title="Tidak ada invoice yang cocok"
+              description="Ubah kata kunci, status, atau periode."
+              action={
+                filtersActive && (
+                  <Button variant="secondary" onClick={() => { setSearch(''); setFilter('all'); setPeriod('all'); }}>
+                    Hapus filter
+                  </Button>
+                )
+              }
+            />
+          ) : wide ? (
+            <InvoiceTable
+              invoices={shown}
+              shownStatus={shownStatus}
+              isSettled={isSettled}
+              menuItems={menuItems}
+              sort={sort}
+              onSort={key => setSort(s => nextSort(s, key))}
+              selected={selected}
+              onSelect={select}
+            />
+          ) : (
+            <InvoiceCards invoices={shown} shownStatus={shownStatus} isSettled={isSettled} menuItems={menuItems} />
+          )}
+
+          {filtered.length > 0 && (
+            <div className="mt-4 flex flex-col items-center gap-2 text-sm text-neutral-500">
+              <p aria-live="polite">
+                Menampilkan {shown.length} dari {filtered.length} invoice
+              </p>
+              {shown.length < filtered.length && (
+                <Button variant="secondary" onClick={() => setLimit(l => l + PAGE_SIZE)}>
+                  Tampilkan {Math.min(PAGE_SIZE, filtered.length - shown.length)} lagi
+                </Button>
+              )}
             </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3">
-            {filteredInvoices.length === 0 ? (
-              <div className="bg-white text-center py-10 rounded-2xl border border-gray-100 text-sm text-gray-500">
-                Tidak ada invoice yang cocok dengan filter.
-              </div>
-            ) : (
-              filteredInvoices.map((invoice) => {
-                const statusStyle = getStatusStyle(invoice.status);
-                const isDp = invoice.status === 'Dp';
-                const isPelunasan = invoice.invoiceType === 'pelunasan';
-                const settled = isDp && hasSettlement(invoice);
-                return (
-                  <div
-                    key={invoice.id}
-                    className="group bg-white rounded-2xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all p-3.5 sm:p-5"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                      <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className={`flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${isPelunasan ? 'bg-emerald-50 text-emerald-600' : isDp ? 'bg-blue-50 text-blue-600' : 'bg-slate-50 text-slate-600'}`}>
-                          {isPelunasan ? <CheckCircle2 size={20} /> : isDp ? <Wallet size={20} /> : <FileText size={20} />}
-                        </div>
+          )}
+        </>
+      )}
 
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                            <p className="text-sm font-bold text-gray-900 truncate">{invoice.invoiceNumber}</p>
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border ${statusStyle.badge}`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`}></span>
-                              {invoice.status}
-                            </span>
-                            {isPelunasan && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                Pelunasan
-                              </span>
-                            )}
-                            {settled && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
-                                Dilunasi
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-1 sm:mt-1.5 text-xs text-gray-500 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-medium text-gray-700 truncate max-w-[60vw] sm:max-w-none">{invoice.customer.name}</span>
-                            <span className="text-gray-300">•</span>
-                            <span>{formatDate(invoice.date, invoice.language)}</span>
-                            {isPelunasan && invoice.parentInvoiceNumber && (
-                              <>
-                                <span className="text-gray-300 hidden sm:inline">•</span>
-                                <span className="inline-flex items-center gap-1 text-emerald-700 basis-full sm:basis-auto">
-                                  <ArrowRight size={12} /> dari #{invoice.parentInvoiceNumber}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          {isDp && (
-                            <div className="mt-2 grid grid-cols-2 gap-2 max-w-md">
-                              <div className="bg-blue-50 rounded-lg px-2.5 sm:px-3 py-1.5">
-                                <p className="text-[9px] sm:text-[10px] font-semibold text-blue-700/70 uppercase tracking-wider">DP Masuk</p>
-                                <p className="text-xs font-bold text-blue-900 truncate">
-                                  {formatCurrency(invoice.downPaymentAmount || 0, invoice.currency)}
-                                </p>
-                              </div>
-                              <div className="bg-orange-50 rounded-lg px-2.5 sm:px-3 py-1.5">
-                                <p className="text-[9px] sm:text-[10px] font-semibold text-orange-700/70 uppercase tracking-wider">Sisa Tagihan</p>
-                                <p className="text-xs font-bold text-orange-900 truncate">
-                                  {formatCurrency(invoice.balanceDue ?? invoice.total, invoice.currency)}
-                                </p>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 sm:gap-1 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 -mx-3.5 sm:mx-0 px-3.5 sm:px-0">
-                        <p className="text-base sm:text-lg font-bold text-gray-900">
-                          {formatCurrency(invoice.total, invoice.currency)}
-                        </p>
-                        <div className="flex items-center gap-1.5">
-                          {isDp && !settled && (
-                            <button
-                              onClick={() => goToPelunasan(invoice)}
-                              title="Buat invoice pelunasan"
-                              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-sm active:scale-95 transition"
-                            >
-                              <CheckCircle2 size={14} /> <span className="hidden xs:inline">Pelunasan</span><span className="xs:hidden">Lunasi</span>
-                            </button>
-                          )}
-                          <Link
-                            to={`/edit/${invoice.id}`}
-                            title="Edit invoice"
-                            className="p-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 active:scale-95 transition"
-                          >
-                            <Edit size={14} />
-                          </Link>
-                          <button
-                            onClick={() => handleDelete(invoice.id, invoice.invoiceNumber)}
-                            disabled={deletingId === invoice.id}
-                            title="Hapus invoice"
-                            className="p-2 border border-red-200 rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 active:scale-95 transition"
-                          >
-                            {deletingId === invoice.id ? (
-                              <div className="animate-spin h-3.5 w-3.5 border-b-2 border-red-600 rounded-full"></div>
-                            ) : (
-                              <Trash2 size={14} />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
-      </div>
+      {actions.dialog}
     </div>
   );
 };

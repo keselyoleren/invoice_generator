@@ -2,6 +2,9 @@ import { forwardRef, ForwardedRef } from 'react';
 import { Invoice } from '../types/invoice';
 import { formatCurrency, formatDate } from '../utils/format';
 import { InvoiceTemplate } from './TemplateSelector';
+import { useImageSrc } from '../hooks/useImageSrc';
+import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
+import { statusLabel, statusStyle } from '../utils/invoiceStatus';
 
 interface InvoicePreviewProps {
   invoice: Invoice;
@@ -10,16 +13,7 @@ interface InvoicePreviewProps {
 
 const InvoicePreview = forwardRef(
   ({ invoice, template = 'modern' }: InvoicePreviewProps, ref: ForwardedRef<HTMLDivElement>) => {
-    const getStatusColor = () => {
-      switch (invoice.status) {
-        case 'Lunas':
-          return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-        case 'Dp':
-          return 'bg-blue-100 text-blue-800 border border-blue-200';
-        default:
-          return 'bg-amber-100 text-amber-800 border border-amber-200';
-      }
-    };
+    const status = displayStatus(invoice, todayIn());
 
     const getTemplateStyles = () => {
       switch (template) {
@@ -92,6 +86,7 @@ const InvoicePreview = forwardRef(
     };
 
     const styles = getTemplateStyles();
+    const logoSrc = useImageSrc(invoice.business.logo);
 
     const labels = {
       en: {
@@ -119,12 +114,12 @@ const InvoicePreview = forwardRef(
         thankYou: 'Thank you for your business!'
       },
       id: {
-        invoice: 'FAKTUR',
-        settlementInvoice: 'FAKTUR PELUNASAN',
+        invoice: 'INVOICE',
+        settlementInvoice: 'INVOICE PELUNASAN',
         from: 'Dari',
         billTo: 'Tagihan Kepada',
         dates: 'Tanggal',
-        invoiceDate: 'Tanggal Faktur',
+        invoiceDate: 'Tanggal Invoice',
         dueDate: 'Jatuh Tempo',
         description: 'Deskripsi',
         qty: 'Jml',
@@ -153,27 +148,27 @@ const InvoicePreview = forwardRef(
         className={`${styles.container} mx-auto`}
         style={{
           width: '210mm',
-          height: '293mm',
+          minHeight: '297mm',
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'hidden',
           WebkitPrintColorAdjust: 'exact',
           printColorAdjust: 'exact'
         }}
       >
         {/* Header Section */}
-        <div className={styles.header} style={{ breakInside: 'avoid' }}>
+        <div className={styles.header} style={{ breakInside: 'avoid' }} data-pdf-block>
           <div className={styles.headerContent}>
             <div>
-              {invoice.business.logo && (
+              {logoSrc && (
                 <img
-                  src={invoice.business.logo}
+                  src={logoSrc}
                   alt="Business Logo"
-                  className="h-12 w-auto object-contain mb-3 rounded-lg bg-white/10 p-1.5"
-                  style={{
-                    filter: (template === 'modern' || template === 'professional') ? 'brightness(0) invert(1)' : 'none'
-                  }}
+                  className={`h-12 w-auto max-w-[180px] object-contain mb-3 ${
+                    (template === 'modern' || template === 'professional')
+                      ? 'rounded-lg bg-white p-1.5 shadow-sm'
+                      : ''
+                  }`}
                 />
               )}
               <h2 className={`text-xl font-bold tracking-tight ${(template === 'modern' || template === 'professional') ? 'text-white' : styles.accent}`}>
@@ -193,8 +188,8 @@ const InvoicePreview = forwardRef(
                 </p>
               )}
               <div className="mt-3 flex justify-end gap-2">
-                <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase shadow-sm ${getStatusColor()}`}>
-                  {invoice.status}
+                <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase shadow-sm border ${statusStyle(status).badge}`}>
+                  {statusLabel(status, invoice.language)}
                 </span>
               </div>
             </div>
@@ -202,7 +197,7 @@ const InvoicePreview = forwardRef(
         </div>
 
         {/* Info Grid */}
-        <div className={styles.subHeader} style={{ breakInside: 'avoid' }}>
+        <div className={styles.subHeader} style={{ breakInside: 'avoid' }} data-pdf-block>
           <div className="grid grid-cols-3 gap-6">
             {/* From */}
             <div>
@@ -249,7 +244,7 @@ const InvoicePreview = forwardRef(
           <div className="mb-6">
             <table className="w-full border-collapse">
               <thead>
-                <tr className={styles.tableHeader}>
+                <tr className={styles.tableHeader} data-pdf-block data-pdf-repeat-header>
                   <th className="py-2.5 px-4 text-left text-[10px] font-bold uppercase tracking-wider w-1/2 rounded-tl-lg rounded-bl-lg">{t.description}</th>
                   <th className="py-2.5 px-4 text-right text-[10px] font-bold uppercase tracking-wider w-20">{t.qty}</th>
                   <th className="py-2.5 px-4 text-right text-[10px] font-bold uppercase tracking-wider w-28">{t.price}</th>
@@ -257,9 +252,9 @@ const InvoicePreview = forwardRef(
                   <th className="py-2.5 px-4 text-right text-[10px] font-bold uppercase tracking-wider w-28 rounded-tr-lg rounded-br-lg">{t.amount}</th>
                 </tr>
               </thead>
-              <tbody className="bg-white">
+              <tbody className="bg-white" data-pdf-repeat-region>
                 {invoice.items.map((item) => (
-                  <tr key={item.id} className={styles.tableRow} style={{ breakInside: 'avoid' }}>
+                  <tr key={item.id} className={styles.tableRow} style={{ breakInside: 'avoid' }} data-pdf-block>
                     <td className="py-2.5 px-4 text-sm text-gray-900 font-medium">{item.description}</td>
                     <td className="py-2.5 px-4 text-right text-sm text-gray-600 font-medium">{item.quantity}</td>
                     <td className="py-2.5 px-4 text-right text-sm text-gray-600 font-medium">{formatCurrency(item.price, currency)}</td>
@@ -276,7 +271,7 @@ const InvoicePreview = forwardRef(
           </div>
 
           {/* Totals & Notes */}
-          <div className="grid grid-cols-12 gap-6" style={{ breakInside: 'avoid' }}>
+          <div className="grid grid-cols-12 gap-6" style={{ breakInside: 'avoid' }} data-pdf-block>
             <div className="col-span-7">
               {(invoice.notes || invoice.terms) && (
                 <div className="space-y-4">
@@ -317,7 +312,7 @@ const InvoicePreview = forwardRef(
                       {formatCurrency(invoice.total, currency)}
                     </span>
                   </div>
-                  {invoice.status === 'Dp' && invoice.downPaymentAmount !== undefined && invoice.downPaymentAmount > 0 && (
+                  {normalizeStatus(invoice.status) === 'partially_paid' && invoice.downPaymentAmount !== undefined && invoice.downPaymentAmount > 0 && (
                     <div className="mt-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5 space-y-1.5" style={{ breakInside: 'avoid' }}>
                       <div className="flex justify-between text-xs">
                         <span className="font-semibold text-blue-800 uppercase tracking-wider">
@@ -348,7 +343,7 @@ const InvoicePreview = forwardRef(
         </div>
 
         {/* Footer */}
-        <div className={styles.footer} style={{ breakInside: 'avoid' }}>
+        <div className={styles.footer} style={{ breakInside: 'avoid' }} data-pdf-block>
           <p className="font-bold text-sm">{invoice.business.name}</p>
           <p className="mt-0.5 opacity-75 font-medium text-xs">{t.thankYou}</p>
         </div>

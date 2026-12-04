@@ -1,0 +1,6 @@
+<!-- Source of public/apple-touch-icon.png (180x180). iOS rounds the corners itself. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#0F766E"/>
+  <path d="M23 16h18a2.6 2.6 0 0 1 2.6 2.6v29.4l-3.9-2.5-3.9 2.5-3.8-2.5-3.9 2.5-3.9-2.5-3.8 2.5V18.6A2.6 2.6 0 0 1 23 16z" fill="#fff"/>
+  <path d="M26 31.5l4.6 4.6 8.4-9.2" fill="none" stroke="#0F766E" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

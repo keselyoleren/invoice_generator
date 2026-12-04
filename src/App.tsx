@@ -1,49 +1,73 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { InvoiceProvider } from './context/InvoiceContext';
 import { AuthProvider } from './context/AuthContext';
+import { OrgProvider } from './context/OrgContext';
 import { ToastProvider } from './context/ToastContext';
+import { CustomerProvider } from './context/CustomerContext';
+import Dashboard from './pages/Dashboard';
 import InvoiceList from './pages/InvoiceList';
 import CreateInvoice from './pages/CreateInvoice';
 import EditInvoice from './pages/EditInvoice';
+import InvoiceView from './pages/InvoiceView';
 import Login from './pages/Login';
+import Settings from './pages/Settings';
+import Onboarding from './pages/Onboarding';
+import Customers from './pages/Customers';
+import CustomerDetail from './pages/CustomerDetail';
+import PublicInvoice from './pages/PublicInvoice';
 import ProtectedRoute from './components/ProtectedRoute';
+import AppLayout from './components/layout/AppLayout';
+import { ROUTES } from './config/navigation';
+
+/** Old /edit/:id links keep working. */
+const LegacyEditRedirect = () => {
+  const { id = '' } = useParams();
+  return <Navigate to={ROUTES.editInvoice(id)} replace />;
+};
 
 function App() {
   return (
     <Router>
       <AuthProvider>
         <ToastProvider>
-          <InvoiceProvider>
-            <div className="min-h-screen bg-slate-50">
+          <OrgProvider>
+            <InvoiceProvider>
+              <CustomerProvider>
               <Routes>
                 <Route path="/login" element={<Login />} />
+                {/* Shared invoice links: open to anyone with the link (F5-03). */}
+                <Route path="/i/:token" element={<PublicInvoice />} />
                 <Route
-                  path="/"
+                  path="/onboarding"
                   element={
                     <ProtectedRoute>
-                      <InvoiceList />
+                      <Onboarding />
                     </ProtectedRoute>
                   }
                 />
                 <Route
-                  path="/create"
                   element={
                     <ProtectedRoute>
-                      <CreateInvoice />
+                      <AppLayout />
                     </ProtectedRoute>
                   }
-                />
-                <Route
-                  path="/edit/:id"
-                  element={
-                    <ProtectedRoute>
-                      <EditInvoice />
-                    </ProtectedRoute>
-                  }
-                />
+                >
+                  <Route index element={<Dashboard />} />
+                  <Route path="invoices" element={<InvoiceList />} />
+                  <Route path="invoices/new" element={<CreateInvoice />} />
+                  <Route path="invoices/:id" element={<InvoiceView />} />
+                  <Route path="invoices/:id/edit" element={<EditInvoice />} />
+                  <Route path="customers" element={<Customers />} />
+                  <Route path="customers/:id" element={<CustomerDetail />} />
+                  <Route path="settings" element={<Settings />} />
+                </Route>
+                <Route path="/create" element={<Navigate to={ROUTES.newInvoice} replace />} />
+                <Route path="/edit/:id" element={<LegacyEditRedirect />} />
+                <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
               </Routes>
-            </div>
-          </InvoiceProvider>
+              </CustomerProvider>
+            </InvoiceProvider>
+          </OrgProvider>
         </ToastProvider>
       </AuthProvider>
     </Router>

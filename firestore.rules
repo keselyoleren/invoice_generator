@@ -1,0 +1,313 @@
+rules_version = '2';
+
+// Data model (F2-02):
+//   users/{uid}                              profile + active workspace
+//   organizations/{orgId}                    business profile (workspace)
+//   organizations/{orgId}/members/{uid}      membership + role
+//   organizations/{orgId}/invoices/{id}      invoices of the workspace
+//   organizations/{orgId}/customers/{id}     customers of the workspace (F5-01)
+//   organizations/{orgId}/invoices/{id}/deliveries/{id}  sending log of an invoice (F5-04)
+//   publicInvoices/{token}                   public copy of a shared invoice (F5-03), server-written
+//   organizations/{orgId}/assets/{id}        images (logos), immutable
+//   organizations/{orgId}/counters/{id}      invoice number sequences
+//   invoices/{id}                            legacy per-user invoices (transition, see below)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function orgPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId);
+    }
+
+    function memberPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId)/members/$(me());
+    }
+
+    function isMember(orgId) {
+      return signedIn() && exists(memberPath(orgId));
+    }
+
+    function hasRole(orgId, roles) {
+      return isMember(orgId) && get(memberPath(orgId)).data.role in roles;
+    }
+
+    function unchanged(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null);
+    }
+
+    // ---- Schema helpers --------------------------------------------------------
+    // Optional fields: absent, or of the right type and size.
+    function optStr(d, k, max) {
+      return !(k in d) || (d[k] is string && d[k].size() <= max);
+    }
+    function optNum(d, k) {
+      return !(k in d) || d[k] is number;
+    }
+    function reqStr(d, k, min, max) {
+      return k in d && d[k] is string && d[k].size() >= min && d[k].size() <= max;
+    }
+    // On update only the fields being changed must be allowed ones, so documents
+    // written by older app versions with extra fields stay editable.
+    function changesOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function changed(k) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([k]);
+    }
+
+    // ---- Users -------------------------------------------------------------------
+    function userKeys() {
+      return ['activeOrgId', 'email', 'displayName', 'createdAt', 'legacyMigratedAt'];
+    }
+    function validUser(d) {
+      return optStr(d, 'activeOrgId', 128) && optStr(d, 'email', 320)
+        && optStr(d, 'displayName', 200) && optStr(d, 'createdAt', 40) && optStr(d, 'legacyMigratedAt', 40);
+    }
+
+    // ---- Workspaces --------------------------------------------------------------
+    function orgProfileKeys() {
+      return ['name', 'email', 'phone', 'address', 'logo', 'bankAccounts', 'defaults', 'numbering', 'messages',
+        'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt', 'statusMigratedAt'];
+    }
+    function validDefaults(v) {
+      return v is map
+        && v.keys().hasOnly(['currency', 'language', 'notes', 'terms', 'dueDays'])
+        && v.currency in ['idr', 'usd'] && v.language in ['id', 'en']
+        && optStr(v, 'notes', 5000) && optStr(v, 'terms', 5000)
+        && v.dueDays is int && v.dueDays >= 0 && v.dueDays <= 365;
+    }
+    function validNumbering(v) {
+      return v is map
+        && v.keys().hasOnly(['format', 'reset'])
+        && v.format is string && v.format.size() >= 1 && v.format.size() <= 40
+        && v.format.matches('.*[{]SEQ(:[1-8])?[}].*')
+        && v.reset in ['yearly', 'monthly', 'never'];
+    }
+    // Message templates for sending invoices (F5-04).
+    function validMessages(v) {
+      return v is map
+        && v.keys().hasOnly(['whatsapp', 'emailSubject', 'emailBody'])
+        && optStr(v, 'whatsapp', 2000) && optStr(v, 'emailSubject', 200) && optStr(v, 'emailBody', 5000);
+    }
+    function validOrg(d, orgId) {
+      return reqStr(d, 'name', 1, 120)
+        && optStr(d, 'email', 320) && optStr(d, 'phone', 60) && optStr(d, 'address', 1000)
+        && ('bankAccounts' in d && d.bankAccounts is list && d.bankAccounts.size() <= 5)
+        && ('defaults' in d && validDefaults(d.defaults))
+        && (!('numbering' in d) || validNumbering(d.numbering))
+        && (!('messages' in d) || validMessages(d.messages))
+        && optStr(d, 'updatedAt', 40) && optStr(d, 'onboardingCompletedAt', 40) && optStr(d, 'logoMigratedAt', 40)
+        && optStr(d, 'statusMigratedAt', 40);
+    }
+    // A logo is set to an asset of this workspace (or removed); inline images and
+    // paths from older versions may stay but cannot be written anew.
+    function validLogoChange(d, orgId) {
+      return !changed('logo') || d.logo == '' || d.logo.matches('asset:' + orgId + '/[A-Za-z0-9]+');
+    }
+
+    // ---- Invoices ----------------------------------------------------------------
+    // Keep in sync with INVOICE_FIELDS in src/services/workspace.ts.
+    function invoiceKeys() {
+      return ['invoiceNumber', 'invoiceNumberKey', 'date', 'dueDate', 'customer', 'customerId', 'business', 'items',
+        'notes', 'terms', 'status', 'subtotal', 'taxTotal', 'total', 'downPaymentMode',
+        'downPaymentPercentage', 'downPaymentAmount', 'balanceDue', 'invoiceType', 'parentInvoiceId',
+        'parentInvoiceNumber', 'currency', 'language', 'createdAt', 'updatedAt', 'createdBy',
+        'migratedFromLegacyAt', 'publicToken', 'template'];
+    }
+    // Totals are computed and written by the Cloud Function recomputeInvoiceTotals
+    // (F2-07), never by the app. Keep in sync with SERVER_TOTAL_FIELDS in shared/invoiceTotals.ts.
+    // Views of the public link (F5-03) and the email count (F5-04) are recorded by
+    // the Cloud Functions too.
+    function invoiceServerKeys() {
+      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount'];
+    }
+    // Status codes (F2-08); overdue is derived from dueDate, never stored.
+    // Keep in sync with INVOICE_STATUSES in shared/invoiceStatus.ts.
+    function invoiceStatuses() {
+      return ['draft', 'sent', 'partially_paid', 'paid', 'void'];
+    }
+    function validInvoice(d) {
+      return reqStr(d, 'invoiceNumber', 1, 60) && optStr(d, 'invoiceNumberKey', 60)
+        && reqStr(d, 'date', 0, 10) && reqStr(d, 'dueDate', 0, 10)
+        && d.customer is map && d.business is map
+        && d.items is list && d.items.size() <= 200
+        && optStr(d, 'notes', 5000) && optStr(d, 'terms', 5000)
+        && optNum(d, 'subtotal') && optNum(d, 'taxTotal') && optNum(d, 'total') && optNum(d, 'balanceDue')
+        && optNum(d, 'downPaymentPercentage') && optNum(d, 'downPaymentAmount')
+        && (!('downPaymentMode' in d) || d.downPaymentMode in ['percentage', 'amount'])
+        && (!('invoiceType' in d) || d.invoiceType in ['full', 'dp', 'pelunasan'])
+        && optStr(d, 'parentInvoiceId', 128) && optStr(d, 'parentInvoiceNumber', 64) && optStr(d, 'customerId', 128)
+        && reqStr(d, 'createdAt', 1, 40) && optStr(d, 'updatedAt', 40) && optStr(d, 'migratedFromLegacyAt', 40)
+        // Public link token: 32 random letters and digits (shared/publicInvoice.ts).
+        && (!('publicToken' in d) || (d.publicToken is string && d.publicToken.matches('[A-Za-z0-9]{32}')))
+        && (!('template' in d) || d.template in ['modern', 'professional', 'classic', 'minimal']);
+    }
+    // Enumerations are strict for new invoices. Older invoices (status Dp/Belum
+    // Terbayar/Lunas, currency IDR/USD) keep those values until changed; the Cloud
+    // Function and the status migration rewrite the status.
+    function validInvoiceEnums(d, isNew) {
+      return (d.status in invoiceStatuses() || (!isNew && !changed('status')))
+        && (d.currency in ['idr', 'usd'] || (!isNew && !changed('currency')))
+        && (d.language in ['id', 'en'] || (!isNew && !changed('language')));
+    }
+
+    // ---- Customers (F5-01) -------------------------------------------------------
+    // Keep in sync with CUSTOMER_FIELDS in src/services/customers.ts.
+    function customerKeys() {
+      return ['name', 'nameKey', 'email', 'phone', 'address', 'taxId', 'notes',
+        'createdAt', 'updatedAt', 'createdBy', 'importedAt'];
+    }
+    function validCustomer(d) {
+      return reqStr(d, 'name', 1, 200) && reqStr(d, 'nameKey', 1, 200)
+        && optStr(d, 'email', 320) && optStr(d, 'phone', 60) && optStr(d, 'address', 1000)
+        && optStr(d, 'taxId', 40) && optStr(d, 'notes', 2000)
+        && reqStr(d, 'createdAt', 1, 40) && optStr(d, 'updatedAt', 40) && optStr(d, 'importedAt', 40);
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && me() == userId;
+      allow create: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(userKeys()) && validUser(request.resource.data);
+      allow update: if signedIn() && me() == userId
+        && changesOnly(userKeys()) && validUser(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /organizations/{orgId} {
+      allow read: if isMember(orgId);
+
+      // A workspace is created together with its owner's membership (same batch/transaction).
+      allow create: if signedIn()
+        && request.resource.data.ownerId == me()
+        && request.resource.data.plan == 'free'
+        && getAfter(memberPath(orgId)).data.role == 'owner'
+        && request.resource.data.keys().hasOnly(orgProfileKeys().concat(['ownerId', 'plan', 'createdAt']))
+        && validOrg(request.resource.data, orgId);
+
+      // Plan and ownership change only on the server (billing, F6).
+      allow update: if hasRole(orgId, ['owner', 'admin'])
+        && changesOnly(orgProfileKeys())
+        && validOrg(request.resource.data, orgId)
+        && validLogoChange(request.resource.data, orgId);
+
+      allow delete: if false;
+
+      match /members/{memberId} {
+        // Members see each other; anyone may check their own (possibly missing) membership.
+        allow read: if isMember(orgId) || (signedIn() && memberId == me());
+
+        // Only the founding owner, written in the same batch that creates the workspace.
+        allow create: if signedIn()
+          && memberId == me()
+          && request.resource.data.role == 'owner'
+          && request.resource.data.keys().hasOnly(['role', 'email', 'displayName', 'joinedAt'])
+          && !exists(orgPath(orgId))
+          && getAfter(orgPath(orgId)).data.ownerId == me();
+
+        // Inviting and managing members comes with F7-04.
+        allow update, delete: if false;
+      }
+
+      // Images such as logos. Immutable: a new logo is a new asset, so old invoices
+      // keep the logo they were made with. Size is capped well below the 1 MiB limit.
+      match /assets/{assetId} {
+        allow read: if isMember(orgId);
+        allow create: if hasRole(orgId, ['owner', 'admin'])
+          && request.resource.data.kind == 'logo'
+          && request.resource.data.createdBy == me()
+          && request.resource.data.dataUrl is string
+          && request.resource.data.dataUrl.size() <= 450000
+          && request.resource.data.contentType in ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/gif'];
+        allow update, delete: if false;
+      }
+
+      // Invoice number sequences, one document per period (invoice-2026-12, invoice-all).
+      // Only ever advanced by exactly one, so a sequence number is never handed out twice.
+      match /counters/{counterId} {
+        allow read: if isMember(orgId);
+        allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && counterId.matches('invoice-.+')
+          && request.resource.data.keys().hasOnly(['seq', 'updatedAt'])
+          && request.resource.data.seq == 1;
+        allow update: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && request.resource.data.keys().hasOnly(['seq', 'updatedAt'])
+          && request.resource.data.seq == resource.data.seq + 1;
+        allow delete: if false;
+      }
+
+      match /invoices/{invoiceId} {
+        allow read: if isMember(orgId);
+        allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && request.resource.data.createdBy == me()
+          && request.resource.data.keys().hasOnly(invoiceKeys())
+          && !request.resource.data.keys().hasAny(invoiceServerKeys())
+          && validInvoice(request.resource.data)
+          && validInvoiceEnums(request.resource.data, true);
+        allow update: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && unchanged('createdBy') && unchanged('createdAt')
+          && changesOnly(invoiceKeys())
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(invoiceServerKeys())
+          && validInvoice(request.resource.data)
+          && validInvoiceEnums(request.resource.data, false);
+        allow delete: if hasRole(orgId, ['owner', 'admin']);
+
+        // Sending log (F5-04). The app records what it hands to WhatsApp or copies;
+        // emails are logged by the Cloud Function that sends them.
+        match /deliveries/{deliveryId} {
+          allow read: if isMember(orgId);
+          allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+            && request.resource.data.keys().hasOnly(['channel', 'to', 'status', 'createdAt', 'createdBy'])
+            && request.resource.data.createdBy == me()
+            && request.resource.data.channel in ['whatsapp', 'link']
+            && request.resource.data.status in ['opened', 'copied']
+            && optStr(request.resource.data, 'to', 320)
+            && reqStr(request.resource.data, 'createdAt', 1, 40);
+          allow update, delete: if false;
+        }
+      }
+
+      // Customers. Invoices keep their own snapshot of the customer, so editing
+      // or deleting one here never changes an invoice already made.
+      match /customers/{customerId} {
+        allow read: if isMember(orgId);
+        allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && request.resource.data.createdBy == me()
+          && request.resource.data.keys().hasOnly(customerKeys())
+          && validCustomer(request.resource.data);
+        allow update: if hasRole(orgId, ['owner', 'admin', 'staff'])
+          && unchanged('createdBy') && unchanged('createdAt')
+          && changesOnly(customerKeys())
+          && validCustomer(request.resource.data);
+        allow delete: if hasRole(orgId, ['owner', 'admin']);
+      }
+    }
+
+    // Legacy collection. During the transition it keeps the old per-user rules so
+    // these rules can be deployed before the new app version is live (older app
+    // versions still read and write here). Once every user runs the workspace
+    // version, make it read-only: `allow create, update, delete: if false;`.
+    match /invoices/{invoiceId} {
+      allow read, delete: if signedIn() && resource.data.userId == me();
+      allow create: if signedIn() && request.resource.data.userId == me();
+      allow update: if signedIn() && resource.data.userId == me()
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    // Public invoice links (F5-03): readable by exact token only, by anyone. Written
+    // by the Cloud Function syncPublicInvoice; listing would reveal every token.
+    match /publicInvoices/{token} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
