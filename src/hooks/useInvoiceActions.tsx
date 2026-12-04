@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Copy, Download, Eye, Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle2, Copy, Download, Eye, Pencil, Send, Trash2 } from 'lucide-react';
 import ConfirmDialog from '../components/ConfirmDialog';
 import type { DropdownItem } from '../components/ui';
 import { useInvoices } from '../context/InvoiceContext';
@@ -25,6 +25,7 @@ export const useInvoiceActions = () => {
   const [busy, setBusy] = useState(false);
   const afterDelete = useRef<((ids: string[]) => void) | undefined>(undefined);
   const canDelete = role === 'owner' || role === 'admin';
+  const canEdit = canDelete || role === 'staff';
 
   const isOpenDp = (inv: Invoice) =>
     normalizeStatus(inv.status) === 'partially_paid' &&
@@ -34,12 +35,15 @@ export const useInvoiceActions = () => {
 
   const menuItems = (
     inv: Invoice,
-    options: { omit?: ('view' | 'edit' | 'download')[]; afterDelete?: (ids: string[]) => void } = {}
+    options: { omit?: ('view' | 'edit' | 'download' | 'send')[]; afterDelete?: (ids: string[]) => void } = {}
   ): DropdownItem[] => {
     const omit = new Set(options.omit);
     const items: DropdownItem[] = [];
     if (!omit.has('view')) items.push({ label: 'Lihat', icon: <Eye size={16} />, onSelect: () => navigate(ROUTES.invoice(inv.id)) });
     if (!omit.has('edit')) items.push({ label: 'Edit', icon: <Pencil size={16} />, onSelect: () => navigate(ROUTES.editInvoice(inv.id)) });
+    if (!omit.has('send') && canEdit && normalizeStatus(inv.status) !== 'void') {
+      items.push({ label: 'Kirim WA / Email', icon: <Send size={16} />, onSelect: () => navigate(ROUTES.invoice(inv.id), { state: { send: 'whatsapp' } }) });
+    }
     items.push({ label: 'Duplikat', icon: <Copy size={16} />, onSelect: () => startNew({ duplicateOf: inv }) });
     if (!omit.has('download')) {
       items.push({ label: 'Download PDF', icon: <Download size={16} />, onSelect: () => navigate(ROUTES.invoice(inv.id), { state: { download: true } }) });

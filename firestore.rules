@@ -6,6 +6,8 @@ rules_version = '2';
 //   organizations/{orgId}/members/{uid}      membership + role
 //   organizations/{orgId}/invoices/{id}      invoices of the workspace
 //   organizations/{orgId}/customers/{id}     customers of the workspace (F5-01)
+//   organizations/{orgId}/invoices/{id}/deliveries/{id}  sending log of an invoice (F5-04)
+//   publicInvoices/{token}                   public copy of a shared invoice (F5-03), server-written
 //   organizations/{orgId}/assets/{id}        images (logos), immutable
 //   organizations/{orgId}/counters/{id}      invoice number sequences
 //   invoices/{id}                            legacy per-user invoices (transition, see below)
@@ -70,7 +72,7 @@ service cloud.firestore {
 
     // ---- Workspaces --------------------------------------------------------------
     function orgProfileKeys() {
-      return ['name', 'email', 'phone', 'address', 'logo', 'bankAccounts', 'defaults', 'numbering',
+      return ['name', 'email', 'phone', 'address', 'logo', 'bankAccounts', 'defaults', 'numbering', 'messages',
         'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt', 'statusMigratedAt'];
     }
     function validDefaults(v) {
@@ -87,12 +89,19 @@ service cloud.firestore {
         && v.format.matches('.*[{]SEQ(:[1-8])?[}].*')
         && v.reset in ['yearly', 'monthly', 'never'];
     }
+    // Message templates for sending invoices (F5-04).
+    function validMessages(v) {
+      return v is map
+        && v.keys().hasOnly(['whatsapp', 'emailSubject', 'emailBody'])
+        && optStr(v, 'whatsapp', 2000) && optStr(v, 'emailSubject', 200) && optStr(v, 'emailBody', 5000);
+    }
     function validOrg(d, orgId) {
       return reqStr(d, 'name', 1, 120)
         && optStr(d, 'email', 320) && optStr(d, 'phone', 60) && optStr(d, 'address', 1000)
         && ('bankAccounts' in d && d.bankAccounts is list && d.bankAccounts.size() <= 5)
         && ('defaults' in d && validDefaults(d.defaults))
         && (!('numbering' in d) || validNumbering(d.numbering))
+        && (!('messages' in d) || validMessages(d.messages))
         && optStr(d, 'updatedAt', 40) && optStr(d, 'onboardingCompletedAt', 40) && optStr(d, 'logoMigratedAt', 40)
         && optStr(d, 'statusMigratedAt', 40);
     }
@@ -109,12 +118,14 @@ service cloud.firestore {
         'notes', 'terms', 'status', 'subtotal', 'taxTotal', 'total', 'downPaymentMode',
         'downPaymentPercentage', 'downPaymentAmount', 'balanceDue', 'invoiceType', 'parentInvoiceId',
         'parentInvoiceNumber', 'currency', 'language', 'createdAt', 'updatedAt', 'createdBy',
-        'migratedFromLegacyAt'];
+        'migratedFromLegacyAt', 'publicToken', 'template'];
     }
     // Totals are computed and written by the Cloud Function recomputeInvoiceTotals
     // (F2-07), never by the app. Keep in sync with SERVER_TOTAL_FIELDS in shared/invoiceTotals.ts.
+    // Views of the public link (F5-03) and the email count (F5-04) are recorded by
+    // the Cloud Functions too.
     function invoiceServerKeys() {
-      return ['subtotal', 'taxTotal', 'total', 'balanceDue'];
+      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount'];
     }
     // Status codes (F2-08); overdue is derived from dueDate, never stored.
     // Keep in sync with INVOICE_STATUSES in shared/invoiceStatus.ts.
@@ -132,7 +143,10 @@ service cloud.firestore {
         && (!('downPaymentMode' in d) || d.downPaymentMode in ['percentage', 'amount'])
         && (!('invoiceType' in d) || d.invoiceType in ['full', 'dp', 'pelunasan'])
         && optStr(d, 'parentInvoiceId', 128) && optStr(d, 'parentInvoiceNumber', 64) && optStr(d, 'customerId', 128)
-        && reqStr(d, 'createdAt', 1, 40) && optStr(d, 'updatedAt', 40) && optStr(d, 'migratedFromLegacyAt', 40);
+        && reqStr(d, 'createdAt', 1, 40) && optStr(d, 'updatedAt', 40) && optStr(d, 'migratedFromLegacyAt', 40)
+        // Public link token: 32 random letters and digits (shared/publicInvoice.ts).
+        && (!('publicToken' in d) || (d.publicToken is string && d.publicToken.matches('[A-Za-z0-9]{32}')))
+        && (!('template' in d) || d.template in ['modern', 'professional', 'classic', 'minimal']);
     }
     // Enumerations are strict for new invoices. Older invoices (status Dp/Belum
     // Terbayar/Lunas, currency IDR/USD) keep those values until changed; the Cloud
@@ -242,6 +256,20 @@ service cloud.firestore {
           && validInvoice(request.resource.data)
           && validInvoiceEnums(request.resource.data, false);
         allow delete: if hasRole(orgId, ['owner', 'admin']);
+
+        // Sending log (F5-04). The app records what it hands to WhatsApp or copies;
+        // emails are logged by the Cloud Function that sends them.
+        match /deliveries/{deliveryId} {
+          allow read: if isMember(orgId);
+          allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+            && request.resource.data.keys().hasOnly(['channel', 'to', 'status', 'createdAt', 'createdBy'])
+            && request.resource.data.createdBy == me()
+            && request.resource.data.channel in ['whatsapp', 'link']
+            && request.resource.data.status in ['opened', 'copied']
+            && optStr(request.resource.data, 'to', 320)
+            && reqStr(request.resource.data, 'createdAt', 1, 40);
+          allow update, delete: if false;
+        }
       }
 
       // Customers. Invoices keep their own snapshot of the customer, so editing
@@ -269,6 +297,13 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.userId == me();
       allow update: if signedIn() && resource.data.userId == me()
         && request.resource.data.userId == resource.data.userId;
+    }
+
+    // Public invoice links (F5-03): readable by exact token only, by anyone. Written
+    // by the Cloud Function syncPublicInvoice; listing would reveal every token.
+    match /publicInvoices/{token} {
+      allow get: if true;
+      allow list, write: if false;
     }
 
     match /{document=**} {

@@ -144,6 +144,8 @@ export const ensureWorkspace = async (
 };
 
 /** Fields a workspace invoice may have. Keep in sync with `invoiceKeys()` in firestore.rules. */
+// publicToken and template are left out on purpose: the first app version stored
+// its own `template` values, and a copied invoice starts without a public link.
 export const INVOICE_FIELDS = [
   'invoiceNumber', 'invoiceNumberKey', 'date', 'dueDate', 'customer', 'customerId', 'business', 'items', 'notes', 'terms',
   'status', 'subtotal', 'taxTotal', 'total', 'downPaymentMode', 'downPaymentPercentage', 'downPaymentAmount',

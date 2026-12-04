@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button, Card, CardHeader, PageHeader } from '../components/ui';
-import { Building2, Landmark, FileText, Lock, Hash } from 'lucide-react';
+import { Building2, Landmark, FileText, Lock, Hash, MessageSquareText } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { saveOrganizationProfile } from '../services/organization';
 import { normalizeProfile, profileFromOrganization, ProfileErrors, validateProfile } from '../utils/organization';
 import { BankAccountsSection, BusinessProfileSection, InvoiceDefaultsSection, InvoiceNumberingSection } from '../components/settings/ProfileSections';
+import { MessagesSection } from '../components/settings/MessagesSection';
 import type { OrganizationProfile } from '../types/organization';
 
 const Section: React.FC<{ icon: React.ReactNode; title: string; description: string; children: React.ReactNode }> = ({
@@ -105,6 +106,9 @@ const Settings: React.FC = () => {
           </Section>
           <Section icon={<Hash size={20} aria-hidden />} title="Penomoran invoice" description="Nomor otomatis yang berurutan untuk invoice baru.">
             <InvoiceNumberingSection {...sectionProps} />
+          </Section>
+          <Section icon={<MessageSquareText size={20} aria-hidden />} title="Pesan pengiriman" description="Teks awal saat mengirim invoice lewat WhatsApp atau email.">
+            <MessagesSection {...sectionProps} />
           </Section>
         </div>
       </div>

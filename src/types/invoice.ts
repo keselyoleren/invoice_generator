@@ -1,4 +1,7 @@
 import type { InvoiceStatus } from '../../shared/invoiceStatus';
+import type { INVOICE_TEMPLATES } from '../../shared/publicInvoice';
+
+export type InvoiceTemplate = (typeof INVOICE_TEMPLATES)[number];
 
 export interface Customer {
   name: string;
@@ -60,9 +63,33 @@ export interface Invoice {
   updatedAt?: string;
   /** uid of the member who created the invoice. */
   createdBy?: string;
+  /** Look of the document (preview, PDF, public page). Missing means modern. */
+  template?: InvoiceTemplate;
+  /** Token of the public link /i/{token} (F5-03); missing when not shared. */
+  publicToken?: string;
+  /** First and latest time the customer opened the public link (server-written). */
+  viewedAt?: string;
+  lastViewedAt?: string;
+  viewCount?: number;
+  /** Emails sent for this invoice (server-written, F5-04). */
+  sendCount?: number;
 }
 
 export type InvoiceFormData = Omit<
   Invoice,
-  'id' | 'subtotal' | 'taxTotal' | 'total' | 'balanceDue' | 'createdAt' | 'updatedAt' | 'createdBy'
+  | 'id' | 'subtotal' | 'taxTotal' | 'total' | 'balanceDue' | 'createdAt' | 'updatedAt' | 'createdBy'
+  | 'publicToken' | 'viewedAt' | 'lastViewedAt' | 'viewCount' | 'sendCount'
 >;
+
+/** One entry of an invoice's sending log (F5-04). */
+export interface InvoiceDelivery {
+  id: string;
+  channel: 'whatsapp' | 'email' | 'link';
+  /** Phone number or email address; empty when the contact was picked in WhatsApp. */
+  to: string;
+  /** opened: handed to WhatsApp; copied: link copied; sent/failed: email. */
+  status: 'opened' | 'copied' | 'sent' | 'failed';
+  createdAt: string;
+  createdBy: string;
+  simulated?: boolean;
+}

@@ -3,25 +3,15 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
-import { totalsPatch } from '../../shared/invoiceTotals';
-import { normalizeStatus } from '../../shared/invoiceStatus';
+import { serverPatch } from './serverPatch';
 
 // Same region as the Firestore database (us-west2): triggers must run where the data lives.
 setGlobalOptions({ region: 'us-west2', maxInstances: 10 });
 
 initializeApp();
 
-/**
- * What the server corrects in a stored invoice, or null when nothing: totals
- * that do not match the items (F2-07) and a status name from an earlier app
- * version (F2-08).
- */
-const serverPatch = (data: Record<string, unknown>): Record<string, unknown> | null => {
-  const patch: Record<string, unknown> = { ...totalsPatch(data) };
-  const status = normalizeStatus(data.status);
-  if (data.status !== status) patch.status = status;
-  return Object.keys(patch).length ? patch : null;
-};
+export { syncPublicInvoice, recordInvoiceView } from './publicLinks';
+export { sendInvoiceEmail } from './email';
 
 /**
  * Keeps an invoice's totals true to its items (F2-07) and its status a current

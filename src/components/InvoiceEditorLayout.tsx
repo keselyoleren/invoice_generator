@@ -6,6 +6,7 @@ import TemplateSelector, { InvoiceTemplate } from './TemplateSelector';
 import { Button, ButtonLink, Card, SegmentedControl } from './ui';
 import { ROUTES } from '../config/navigation';
 import { usePdfExport } from '../hooks/usePdfExport';
+import { useInvoices } from '../context/InvoiceContext';
 import { previewInvoice } from '../utils/invoicePreview';
 import type { Invoice, InvoiceFormData } from '../types/invoice';
 
@@ -21,7 +22,7 @@ interface InvoiceEditorLayoutProps {
   /** Used in the PDF file name when the invoice has no number yet. */
   fallbackName: string;
   /** The form; gets a callback for its values as typed, for the live preview. */
-  children: (onPreviewChange: (data: InvoiceFormData) => void) => ReactNode;
+  children: (onPreviewChange: (data: InvoiceFormData) => void, template: InvoiceTemplate) => ReactNode;
   /** Tab shown first on phones, e.g. the preview right after creating. */
   initialTab?: MobileTab;
 }
@@ -32,7 +33,16 @@ interface InvoiceEditorLayoutProps {
  * smaller ones) with the template picker. PDF download exports the saved invoice.
  */
 const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, children, initialTab = 'form' }: InvoiceEditorLayoutProps) => {
-  const [template, setTemplate] = useState<InvoiceTemplate>('modern');
+  const { setInvoiceFields } = useInvoices();
+  const [template, setTemplateState] = useState<InvoiceTemplate>(invoice?.template ?? 'modern');
+  // A saved invoice keeps its template (the public page and PDFs use it); a new
+  // one gets it when created.
+  const setTemplate = (next: InvoiceTemplate) => {
+    setTemplateState(next);
+    if (invoice?.id && next !== invoice.template) {
+      setInvoiceFields(invoice.id, { template: next }).catch(error => console.error('Failed to save the template', error));
+    }
+  };
   const [mobileTab, setMobileTab] = useState<MobileTab>(initialTab);
   const [draft, setDraft] = useState<InvoiceFormData | null>(null);
   const onPreviewChange = useCallback((data: InvoiceFormData) => setDraft(data), []);
@@ -81,7 +91,7 @@ const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, c
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className={mobileTab === 'form' ? 'min-w-0' : 'hidden xl:block'}>
           <Card padding="none" className="p-4 sm:p-6">
-            {children(onPreviewChange)}
+            {children(onPreviewChange, template)}
           </Card>
         </div>
 

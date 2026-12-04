@@ -7,6 +7,7 @@ import { ROUTES } from '../../config/navigation';
 import type { Sort, SortKey } from '../../utils/invoiceList';
 import type { DisplayStatus, Invoice } from '../../types/invoice';
 import { Amount, RowMenu, TypeBadges } from './InvoiceRowParts';
+import ViewedBadge from '../invoice-share/ViewedBadge';
 
 interface InvoiceTableProps {
   invoices: Invoice[];
@@ -95,7 +96,12 @@ const InvoiceTable = ({ invoices, shownStatus, isSettled, menuItems, sort, onSor
             <Td className="max-w-[14rem] truncate text-neutral-700">{inv.customer?.name}</Td>
             <Td className="whitespace-nowrap text-neutral-600">{formatDate(inv.date, inv.language)}</Td>
             <Td className="whitespace-nowrap text-neutral-600">{formatDate(inv.dueDate, inv.language)}</Td>
-            <Td><StatusBadge status={shownStatus(inv)} /></Td>
+            <Td>
+              <div className="flex flex-wrap items-center gap-1">
+                <StatusBadge status={shownStatus(inv)} />
+                <ViewedBadge invoice={inv} status={shownStatus(inv)} />
+              </div>
+            </Td>
             <Td align="right"><Amount invoice={inv} /></Td>
             <Td onClick={e => e.stopPropagation()}>
               <RowMenu invoice={inv} items={menuItems(inv)} />

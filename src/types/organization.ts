@@ -25,6 +25,13 @@ export interface InvoiceNumbering {
   reset: 'yearly' | 'monthly' | 'never';
 }
 
+/** Texts used when sending invoices (F5-04); empty or missing means the default. */
+export interface MessageTemplates {
+  whatsapp: string;
+  emailSubject: string;
+  emailBody: string;
+}
+
 export interface Organization {
   id: string;
   name: string;
@@ -36,6 +43,7 @@ export interface Organization {
   defaults: OrganizationDefaults;
   /** Missing on workspaces created before numbering existed: DEFAULT_NUMBERING applies. */
   numbering?: InvoiceNumbering;
+  messages?: Partial<MessageTemplates>;
   plan: Plan;
   ownerId: string;
   createdAt: string;
@@ -52,7 +60,7 @@ export interface Organization {
 export type OrganizationProfile = Pick<
   Organization,
   'name' | 'email' | 'phone' | 'address' | 'logo' | 'bankAccounts' | 'defaults'
-> & { numbering: InvoiceNumbering };
+> & { numbering: InvoiceNumbering; messages: MessageTemplates };
 
 export interface Member {
   role: MemberRole;
