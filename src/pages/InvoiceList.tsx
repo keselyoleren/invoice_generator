@@ -1,259 +1,236 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, FileText, Plus, Search, Trash2, X } from 'lucide-react';
 import { useInvoices } from '../context/InvoiceContext';
-import { useToast } from '../context/ToastContext';
-import { formatCurrency, formatDate } from '../utils/format';
-import ConfirmDialog from '../components/ConfirmDialog';
-import { Badge, Button, ButtonLink, Card, EmptyState, Input, PageHeader, PageSpinner, StatusBadge } from '../components/ui';
-import { ROUTES } from '../config/navigation';
-import {
-  Plus,
-  CreditCard as Edit,
-  Trash2,
-  FileText,
-  Search,
-  CheckCircle2,
-  Wallet,
-  ArrowRight
-} from 'lucide-react';
-import { DisplayStatus, Invoice } from '../types/invoice';
+import { useInvoiceActions } from '../hooks/useInvoiceActions';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import InvoiceTable from '../components/invoice-list/InvoiceTable';
+import InvoiceCards from '../components/invoice-list/InvoiceCards';
+import { Button, ButtonLink, Card, EmptyState, Input, PageHeader, Select, Skeleton } from '../components/ui';
+import { cn } from '../components/ui/cn';
 import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
 import { statusLabel } from '../utils/invoiceStatus';
+import { PERIODS, type PeriodKey } from '../utils/dashboard';
+import { filterInvoices, nextSort, sortInvoices, type Sort, type StatusFilter } from '../utils/invoiceList';
+import { ROUTES } from '../config/navigation';
+import type { Invoice } from '../types/invoice';
 
-type StatusFilter = 'all' | DisplayStatus;
 const FILTERS: StatusFilter[] = ['all', 'overdue', 'sent', 'partially_paid', 'paid', 'draft', 'void'];
+const PAGE_SIZE = 25;
+const SORT_OPTIONS = [
+  { value: 'date:desc', label: 'Terbaru' },
+  { value: 'date:asc', label: 'Terlama' },
+  { value: 'dueDate:asc', label: 'Jatuh tempo terdekat' },
+  { value: 'amount:desc', label: 'Jumlah terbesar' },
+  { value: 'customer:asc', label: 'Pelanggan A–Z' },
+];
+
+const ListSkeleton = () => (
+  <div className="space-y-2" aria-busy="true" aria-label="Memuat invoice">
+    {Array.from({ length: 6 }, (_, i) => (
+      <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+    ))}
+  </div>
+);
 
 const InvoiceList: React.FC = () => {
-  const navigate = useNavigate();
-  const { invoices, deleteInvoice, loading } = useInvoices();
-  const { showToast } = useToast();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
+  const { invoices, loading } = useInvoices();
+  const actions = useInvoiceActions();
+  const wide = useMediaQuery('(min-width: 768px)');
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [period, setPeriod] = useState<PeriodKey>('all');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort>({ key: 'date', dir: 'desc' });
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [marking, setMarking] = useState(false);
 
   // Overdue is derived from the due date; computed once per visit of the page.
   const [today] = useState(() => todayIn());
   const shownStatus = useCallback((inv: Invoice) => displayStatus(inv, today), [today]);
+  const settledIds = useMemo(
+    () => new Set(invoices.filter(i => i.invoiceType === 'pelunasan' && i.parentInvoiceId).map(i => i.parentInvoiceId as string)),
+    [invoices]
+  );
+  const isSettled = useCallback(
+    (inv: Invoice) => normalizeStatus(inv.status) === 'partially_paid' && settledIds.has(inv.id),
+    [settledIds]
+  );
 
-  const closeDeleteDialog = useCallback(() => setPendingDelete(null), []);
+  const filtered = useMemo(
+    () => sortInvoices(filterInvoices(invoices, { search, status: filter, period }, shownStatus, today), sort),
+    [invoices, search, filter, period, shownStatus, today, sort]
+  );
+  const shown = filtered.slice(0, limit);
 
-  const confirmDelete = async () => {
-    if (!pendingDelete) return;
-    const { id } = pendingDelete;
-    setDeletingId(id);
-    try {
-      await deleteInvoice(id);
-      showToast('Invoice berhasil dihapus', 'success');
-      setPendingDelete(null);
-    } catch (error) {
-      console.error('Failed to delete invoice', error);
-      showToast('Gagal menghapus invoice', 'error');
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const filteredInvoices = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
-    return invoices.filter(inv => {
-      if (filter !== 'all' && shownStatus(inv) !== filter) return false;
-      if (!keyword) return true;
-      return (
-        inv.invoiceNumber.toLowerCase().includes(keyword) ||
-        inv.customer.name.toLowerCase().includes(keyword)
-      );
+  // A new filter starts at the first page; selection keeps only what is still listed.
+  useEffect(() => setLimit(PAGE_SIZE), [search, filter, period]);
+  useEffect(() => {
+    setSelected(prev => {
+      const ids = new Set(filtered.map(i => i.id));
+      const next = new Set([...prev].filter(id => ids.has(id)));
+      return next.size === prev.size ? prev : next;
     });
-  }, [invoices, filter, search, shownStatus]);
+  }, [filtered]);
 
-  const hasSettlement = (dpInvoice: Invoice) =>
-    invoices.some(i => i.parentInvoiceId === dpInvoice.id && i.invoiceType === 'pelunasan');
+  const select = (ids: string[], on: boolean) =>
+    setSelected(prev => {
+      const next = new Set(prev);
+      ids.forEach(id => (on ? next.add(id) : next.delete(id)));
+      return next;
+    });
+  const selectedInvoices = filtered.filter(i => selected.has(i.id));
 
-  const goToPelunasan = (inv: Invoice) => {
-    navigate(ROUTES.newInvoice, { state: { parentInvoice: inv } });
+  const markPaid = async () => {
+    setMarking(true);
+    await actions.markPaid(selectedInvoices);
+    setMarking(false);
+    setSelected(new Set());
   };
 
-  if (loading) {
-    return (
-      <PageSpinner />
-    );
-  }
+  const menuItems = (inv: Invoice) => actions.menuItems(inv);
+  const filtersActive = !!search.trim() || filter !== 'all' || period !== 'all';
 
   return (
-    <>
-      <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
-        <PageHeader
-          title="Invoice"
-          description="Kelola semua invoice, DP, dan pelunasan."
-          actions={
-            <ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />} className="hidden sm:inline-flex">
-              Invoice Baru
-            </ButtonLink>
-          }
-        />
+    <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
+      <PageHeader
+        title="Invoice"
+        description="Kelola semua invoice, DP, dan pelunasan."
+        actions={
+          <ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />} className="hidden sm:inline-flex">
+            Invoice Baru
+          </ButtonLink>
+        }
+      />
 
-        {/* Filters */}
-        {invoices.length > 0 && (
-          <Card padding="sm" className="mb-4 sm:mb-6 flex flex-col sm:flex-row gap-3">
-            <div className="flex-1">
-              <Input
-                type="search"
-                leading={<Search size={16} />}
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Cari invoice atau pelanggan..."
-                aria-label="Cari invoice atau pelanggan"
-              />
+      {loading ? (
+        <ListSkeleton />
+      ) : invoices.length === 0 ? (
+        <EmptyState
+          dashed
+          icon={<FileText size={26} />}
+          title="Belum ada invoice"
+          description="Mulai dengan membuat invoice pertama Anda."
+          action={<ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />}>Buat Invoice Baru</ButtonLink>}
+        />
+      ) : (
+        <>
+          <Card padding="sm" className="mb-4 space-y-3 sm:mb-6">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex-1">
+                <Input
+                  type="search"
+                  leading={<Search size={16} />}
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Cari nomor invoice atau pelanggan..."
+                  aria-label="Cari invoice atau pelanggan"
+                />
+              </div>
+              <Select aria-label="Periode tanggal invoice" value={period} onChange={e => setPeriod(e.target.value as PeriodKey)} className="sm:w-44">
+                {PERIODS.map(p => (
+                  <option key={p.key} value={p.key}>{p.key === 'all' ? 'Semua tanggal' : p.label}</option>
+                ))}
+              </Select>
+              {!wide && (
+                <Select
+                  aria-label="Urutkan"
+                  value={`${sort.key}:${sort.dir}`}
+                  onChange={e => {
+                    const [key, dir] = e.target.value.split(':') as [Sort['key'], Sort['dir']];
+                    setSort({ key, dir });
+                  }}
+                >
+                  {SORT_OPTIONS.map(o => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
+              )}
             </div>
-            <div className="flex gap-1.5 sm:gap-2 overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0 custom-scrollbar">
+            <div className="custom-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Filter status">
               {FILTERS.map(f => (
                 <button
                   key={f}
+                  type="button"
                   onClick={() => setFilter(f)}
-                  className={`shrink-0 px-3 py-2 text-xs font-semibold rounded-xl transition border ${filter === f ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
+                  aria-pressed={filter === f}
+                  className={cn(
+                    'shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600',
+                    filter === f ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
+                  )}
                 >
                   {f === 'all' ? 'Semua' : statusLabel(f)}
                 </button>
               ))}
             </div>
           </Card>
-        )}
 
-        {invoices.length === 0 ? (
-          <EmptyState
-            dashed
-            icon={<FileText size={26} />}
-            title="Belum ada invoice"
-            description="Mulai dengan membuat invoice pertama Anda."
-            action={<ButtonLink to="/create" icon={<Plus size={16} />}>Buat Invoice Baru</ButtonLink>}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-3">
-            {filteredInvoices.length === 0 ? (
-              <EmptyState title="Tidak ada invoice yang cocok" description="Ubah kata kunci atau filter status." />
-            ) : (
-              filteredInvoices.map((invoice) => {
-                const shown = shownStatus(invoice);
-                const isDp = normalizeStatus(invoice.status) === 'partially_paid';
-                const isPelunasan = invoice.invoiceType === 'pelunasan';
-                const settled = isDp && hasSettlement(invoice);
-                return (
-                  <div
-                    key={invoice.id}
-                    className="group bg-white rounded-2xl border border-neutral-100 hover:border-primary-200 hover:shadow-md transition-all p-3.5 sm:p-5"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                      <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className={`flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${isPelunasan ? 'bg-success-50 text-success-600' : isDp ? 'bg-primary-50 text-primary-700' : 'bg-neutral-50 text-neutral-600'}`}>
-                          {isPelunasan ? <CheckCircle2 size={20} /> : isDp ? <Wallet size={20} /> : <FileText size={20} />}
-                        </div>
+          {selected.size > 0 && (
+            <div className="sticky top-14 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary-200 bg-primary-50 px-3 py-2 shadow-sm lg:top-2" role="region" aria-label="Aksi untuk invoice terpilih">
+              <span className="mr-auto text-sm font-medium text-primary-900">{selected.size} dipilih</span>
+              <Button size="sm" variant="secondary" icon={<CheckCircle2 size={14} />} loading={marking} onClick={markPaid}>
+                Tandai lunas
+              </Button>
+              {actions.canDelete && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<Trash2 size={14} />}
+                  className="text-danger-700"
+                  onClick={() => actions.requestDelete(selectedInvoices, () => setSelected(new Set()))}
+                >
+                  Hapus
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" icon={<X size={14} />} onClick={() => setSelected(new Set())}>
+                Batal
+              </Button>
+            </div>
+          )}
 
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                            <p className="text-sm font-bold text-neutral-900 truncate">{invoice.invoiceNumber}</p>
-                            <StatusBadge status={shown} />
-                            {isPelunasan && <Badge tone="success">Pelunasan</Badge>}
-                            {settled && <Badge>Dilunasi</Badge>}
-                          </div>
-                          <div className="mt-1 sm:mt-1.5 text-xs text-neutral-500 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-medium text-neutral-700 truncate max-w-[60vw] sm:max-w-none">{invoice.customer.name}</span>
-                            <span className="text-neutral-300">•</span>
-                            <span>{formatDate(invoice.date, invoice.language)}</span>
-                            {isPelunasan && invoice.parentInvoiceNumber && (
-                              <>
-                                <span className="text-neutral-300 hidden sm:inline">•</span>
-                                <span className="inline-flex items-center gap-1 text-success-700 basis-full sm:basis-auto">
-                                  <ArrowRight size={12} /> dari #{invoice.parentInvoiceNumber}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          {isDp && (
-                            <div className="mt-2 grid grid-cols-2 gap-2 max-w-md">
-                              <div className="bg-primary-50 rounded-lg px-2.5 sm:px-3 py-1.5">
-                                <p className="text-[9px] sm:text-[10px] font-semibold text-primary-800/70 uppercase tracking-wider">DP Masuk</p>
-                                <p className="text-xs font-bold text-primary-950 truncate">
-                                  {formatCurrency(invoice.downPaymentAmount || 0, invoice.currency)}
-                                </p>
-                              </div>
-                              <div className="bg-warning-50 rounded-lg px-2.5 sm:px-3 py-1.5">
-                                <p className="text-[9px] sm:text-[10px] font-semibold text-warning-700/70 uppercase tracking-wider">Sisa Tagihan</p>
-                                <p className="text-xs font-bold text-warning-900 truncate">
-                                  {formatCurrency(invoice.balanceDue ?? invoice.total, invoice.currency)}
-                                </p>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+          {filtered.length === 0 ? (
+            <EmptyState
+              title="Tidak ada invoice yang cocok"
+              description="Ubah kata kunci, status, atau periode."
+              action={
+                filtersActive && (
+                  <Button variant="secondary" onClick={() => { setSearch(''); setFilter('all'); setPeriod('all'); }}>
+                    Hapus filter
+                  </Button>
+                )
+              }
+            />
+          ) : wide ? (
+            <InvoiceTable
+              invoices={shown}
+              shownStatus={shownStatus}
+              isSettled={isSettled}
+              menuItems={menuItems}
+              sort={sort}
+              onSort={key => setSort(s => nextSort(s, key))}
+              selected={selected}
+              onSelect={select}
+            />
+          ) : (
+            <InvoiceCards invoices={shown} shownStatus={shownStatus} isSettled={isSettled} menuItems={menuItems} />
+          )}
 
-                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 sm:gap-1 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 -mx-3.5 sm:mx-0 px-3.5 sm:px-0">
-                        <p className="text-base sm:text-lg font-bold text-neutral-900">
-                          {formatCurrency(invoice.total, invoice.currency)}
-                        </p>
-                        <div className="flex items-center gap-1.5">
-                          {isDp && !settled && (
-                            <Button
-                              variant="success"
-                              size="sm"
-                              onClick={() => goToPelunasan(invoice)}
-                              title="Buat invoice pelunasan"
-                              aria-label={`Buat invoice pelunasan untuk ${invoice.invoiceNumber}`}
-                              icon={<CheckCircle2 size={14} />}
-                            >
-                              <span className="hidden xs:inline">Pelunasan</span><span className="xs:hidden">Lunasi</span>
-                            </Button>
-                          )}
-                          <ButtonLink
-                            to={ROUTES.editInvoice(invoice.id)}
-                            variant="secondary"
-                            size="icon"
-                            title="Edit invoice"
-                            aria-label={`Edit invoice ${invoice.invoiceNumber}`}
-                          >
-                            <Edit size={14} aria-hidden />
-                          </ButtonLink>
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            onClick={() => setPendingDelete(invoice)}
-                            loading={deletingId === invoice.id}
-                            title="Hapus invoice"
-                            aria-label={`Hapus invoice ${invoice.invoiceNumber}`}
-                            className="border-danger-200 text-danger-600 hover:bg-danger-50"
-                          >
-                            {deletingId !== invoice.id && <Trash2 size={14} aria-hidden />}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
-      </div>
+          {filtered.length > 0 && (
+            <div className="mt-4 flex flex-col items-center gap-2 text-sm text-neutral-500">
+              <p aria-live="polite">
+                Menampilkan {shown.length} dari {filtered.length} invoice
+              </p>
+              {shown.length < filtered.length && (
+                <Button variant="secondary" onClick={() => setLimit(l => l + PAGE_SIZE)}>
+                  Tampilkan {Math.min(PAGE_SIZE, filtered.length - shown.length)} lagi
+                </Button>
+              )}
+            </div>
+          )}
+        </>
+      )}
 
-      <ConfirmDialog
-        open={!!pendingDelete}
-        destructive
-        title="Hapus invoice?"
-        description={
-          pendingDelete && (
-            <>
-              Invoice <span className="font-semibold text-neutral-900">#{pendingDelete.invoiceNumber}</span>
-              {pendingDelete.customer?.name && <> untuk {pendingDelete.customer.name}</>} akan dihapus permanen dan
-              tidak bisa dikembalikan.
-            </>
-          )
-        }
-        confirmLabel="Hapus"
-        loading={!!pendingDelete && deletingId === pendingDelete.id}
-        onConfirm={confirmDelete}
-        onCancel={closeDeleteDialog}
-      />
-    </>
+      {actions.dialog}
+    </div>
   );
 };
 

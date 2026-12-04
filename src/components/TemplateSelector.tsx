@@ -6,6 +6,8 @@ export type InvoiceTemplate = 'modern' | 'classic' | 'minimal' | 'professional';
 interface TemplateSelectorProps {
   selectedTemplate: InvoiceTemplate;
   onTemplateChange: (template: InvoiceTemplate) => void;
+  /** Small swatches in one row, for side panels. */
+  compact?: boolean;
 }
 
 const templates = [
@@ -40,7 +42,34 @@ const templates = [
   }
 ];
 
-const TemplateSelector: React.FC<TemplateSelectorProps> = ({ selectedTemplate, onTemplateChange }) => {
+const TemplateSelector: React.FC<TemplateSelectorProps> = ({ selectedTemplate, onTemplateChange, compact = false }) => {
+  if (compact) {
+    return (
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Template invoice">
+        {templates.map(template => {
+          const active = selectedTemplate === template.id;
+          return (
+            <button
+              type="button"
+              key={template.id}
+              onClick={() => onTemplateChange(template.id)}
+              aria-pressed={active}
+              title={template.description}
+              className={`flex items-center gap-2 rounded-xl border p-1.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
+                active ? 'border-primary-600 bg-primary-50 ring-1 ring-primary-600' : 'border-neutral-200 bg-white hover:border-neutral-300'
+              }`}
+            >
+              <span className={`flex h-7 w-10 shrink-0 items-center justify-center rounded-md ${template.preview}`} aria-hidden>
+                <span className={`h-1 w-6 rounded ${template.accent === template.preview ? 'bg-white/70' : template.accent}`} />
+              </span>
+              <span className={`truncate text-xs font-medium ${active ? 'text-primary-800' : 'text-neutral-600'}`}>{template.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <label className="block text-sm font-medium text-neutral-700">Pilih Template Invoice</label>

@@ -170,6 +170,59 @@ describe('workspace invoices', () => {
   });
 });
 
+describe('customers', () => {
+  const customer = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+    name: 'Toko Sinar',
+    nameKey: 'toko sinar',
+    email: 'halo@sinar.test',
+    phone: '0811',
+    address: 'Jl. Melati 1',
+    createdAt: 't',
+    updatedAt: 't',
+    createdBy,
+    ...extra,
+  });
+  const col = (uid: string) => db(uid).collection(`organizations/${ORG}/customers`);
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc(`organizations/${ORG}/customers/c1`).set(customer('staff')));
+  });
+
+  it('are readable by members only', async () => {
+    await assertSucceeds(col('viewer').get());
+    await assertFails(col('stranger').get());
+  });
+
+  it('can be created by owner, admin and staff as themselves, with a valid shape', async () => {
+    for (const uid of ['owner', 'admin', 'staff']) await assertSucceeds(col(uid).add(customer(uid)));
+    await assertSucceeds(col('staff').add(customer('staff', { taxId: '01.234.567.8-901.000', notes: 'VIP', importedAt: 't' })));
+    await assertFails(col('staff').add(customer('owner')));
+    await assertFails(col('viewer').add(customer('viewer')));
+    await assertFails(col('staff').add(customer('staff', { name: '' })));
+    await assertFails(col('staff').add(customer('staff', { name: 'x'.repeat(201) })));
+    await assertFails(col('staff').add(customer('staff', { balance: 5 })));
+    await assertFails(col('staff').add(customer('staff', { phone: 811 })));
+  });
+
+  it('can be edited by staff, but createdBy and createdAt are fixed', async () => {
+    const ref = (uid: string) => db(uid).doc(`organizations/${ORG}/customers/c1`);
+    await assertSucceeds(ref('staff').update({ phone: '0812', updatedAt: 'u' }));
+    await assertFails(ref('staff').update({ createdBy: 'owner' }));
+    await assertFails(ref('staff').update({ createdAt: 'x' }));
+    await assertFails(ref('viewer').update({ phone: '0813' }));
+  });
+
+  it('can be deleted by owner and admin only', async () => {
+    await assertFails(db('staff').doc(`organizations/${ORG}/customers/c1`).delete());
+    await assertSucceeds(db('admin').doc(`organizations/${ORG}/customers/c1`).delete());
+  });
+
+  it('can be linked from an invoice', async () => {
+    await assertSucceeds(db('staff').collection(`organizations/${ORG}/invoices`).add(invoice('staff', { customerId: 'c1' })));
+    await assertFails(db('staff').collection(`organizations/${ORG}/invoices`).add(invoice('staff', { customerId: 5 })));
+  });
+});
+
 describe('isolation between workspaces', () => {
   // bob owns orgB; the members of ORG have no role there, and bob none in ORG.
   beforeEach(async () => {

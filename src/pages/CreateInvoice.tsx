@@ -1,60 +1,55 @@
 import React, { useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
-import InvoiceForm from '../components/InvoiceForm';
+import InvoiceForm from '../components/invoice-form/InvoiceForm';
 import InvoiceEditorLayout from '../components/InvoiceEditorLayout';
 import { useInvoices } from '../context/InvoiceContext';
 import { useToast } from '../context/ToastContext';
+import { useCustomers } from '../context/customers';
+import { ROUTES } from '../config/navigation';
+import { draftKeyFor, duplicateOf, forCustomer, NewInvoiceState, settlementOf } from '../utils/invoicePrefill';
 import { Invoice, InvoiceFormData } from '../types/invoice';
 import { formatCurrency } from '../utils/format';
 import { InvoiceNumberTakenError } from '../services/invoiceNumber';
 
 const CreateInvoice: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { getCustomer } = useCustomers();
   const { createInvoice } = useInvoices();
   const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
 
-  const parentInvoice: Invoice | undefined = (location.state as { parentInvoice?: Invoice } | null)?.parentInvoice;
+  const state = location.state as NewInvoiceState | null;
+  const parentInvoice = state?.parentInvoice;
+  const customer = state?.customerId ? getCustomer(state.customerId) : undefined;
 
   const initialData: Partial<InvoiceFormData> | undefined = useMemo(() => {
-    if (!parentInvoice) return undefined;
-
-    const settlementNote = parentInvoice.language === 'en'
-      ? `Settlement for invoice #${parentInvoice.invoiceNumber}. DP already paid: ${formatCurrency(parentInvoice.downPaymentAmount || 0, parentInvoice.currency)}.`
-      : `Pelunasan untuk invoice #${parentInvoice.invoiceNumber}. DP yang sudah dibayar: ${formatCurrency(parentInvoice.downPaymentAmount || 0, parentInvoice.currency)}.`;
-
-    return {
-      invoiceNumber: `${parentInvoice.invoiceNumber}-PL`,
-      customer: parentInvoice.customer,
-      business: parentInvoice.business,
-      items: parentInvoice.items.map(it => ({ ...it })),
-      notes: `${settlementNote}\n\n${parentInvoice.notes || ''}`.trim(),
-      terms: parentInvoice.terms || '',
-      status: 'paid',
-      currency: parentInvoice.currency,
-      language: parentInvoice.language,
-      invoiceType: 'pelunasan',
-      parentInvoiceId: parentInvoice.id,
-      parentInvoiceNumber: parentInvoice.invoiceNumber,
-      downPaymentMode: 'percentage',
-      downPaymentPercentage: 0,
-      downPaymentAmount: 0
-    };
-  }, [parentInvoice]);
+    if (state?.parentInvoice) return settlementOf(state.parentInvoice);
+    if (state?.duplicateOf) return duplicateOf(state.duplicateOf);
+    if (customer) return forCustomer(customer);
+    return undefined;
+    // The customer is looked up once; later edits to it don't reset the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, !!customer]);
 
   const handleSubmit = async (data: InvoiceFormData) => {
     setIsSaving(true);
     try {
-      setPreviewInvoice(await createInvoice(data));
+      const created = await createInvoice(data);
+      setPreviewInvoice(created);
       showToast('Invoice berhasil disimpan!', 'success');
+      // Continue on the saved invoice, so saving again updates it instead of adding another.
+      navigate(ROUTES.editInvoice(created.id), { replace: true, state: { created: true } });
+      return true;
     } catch (error) {
       console.error("Failed to create invoice", error);
       const message = error instanceof InvoiceNumberTakenError
         ? `${error.message} Ganti nomornya atau kosongkan untuk nomor otomatis.`
         : "Gagal membuat invoice. Silakan coba lagi.";
       showToast(message, 'error');
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -81,18 +76,19 @@ const CreateInvoice: React.FC = () => {
       title={parentInvoice ? 'Buat Invoice Pelunasan' : 'Buat Invoice Baru'}
       subtitle={parentInvoice
         ? `Pelunasan otomatis terisi dari invoice #${parentInvoice.invoiceNumber}.`
-        : 'Isi detail di bawah untuk menghasilkan invoice Anda.'}
+        : 'Isi data pelanggan dan item; preview ikut berubah sambil Anda mengetik.'}
       banner={banner}
       invoice={previewInvoice}
       fallbackName="new"
     >
-      {(template, setTemplate) => (
+      {onPreviewChange => (
         <InvoiceForm
+          key={initialData ? 'prefilled' : 'blank'}
           initialData={initialData}
           onSubmit={handleSubmit}
-          selectedTemplate={template}
-          onTemplateChange={setTemplate}
+          onPreviewChange={onPreviewChange}
           isLoading={isSaving}
+          draftKey={draftKeyFor(state)}
         />
       )}
     </InvoiceEditorLayout>

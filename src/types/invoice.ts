@@ -5,6 +5,8 @@ export interface Customer {
   email: string;
   address: string;
   phone?: string;
+  /** NPWP, optional. */
+  taxId?: string;
 }
 
 export interface Business {
@@ -35,6 +37,8 @@ export interface Invoice {
   date: string;
   dueDate: string;
   customer: Customer;
+  /** The customer in the workspace's customer list, if picked from it (F5-01). The `customer` snapshot stays as billed. */
+  customerId?: string;
   business: Business;
   items: InvoiceItem[];
   notes?: string;

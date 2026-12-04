@@ -34,13 +34,13 @@ const invoices: Invoice[] = [
 ];
 
 vi.mock('../context/InvoiceContext', () => ({
-  useInvoices: () => ({ invoices, deleteInvoice: vi.fn(), loading: false }),
+  useInvoices: () => ({ invoices, deleteInvoice: vi.fn(), setInvoiceStatus: vi.fn(), loading: false }),
 }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ logout: vi.fn(), user: { email: 'a@b.c' } }) }));
 vi.mock('../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock('../context/OrgContext', () => ({ useOrg: () => ({ organization: { name: 'Toko' } }) }));
+vi.mock('../context/OrgContext', () => ({ useOrg: () => ({ organization: { name: 'Toko' }, role: 'owner' }) }));
 
-const row = (number: string) => screen.getByText(number).closest('.group') as HTMLElement;
+const row = (number: string) => document.querySelector(`[data-invoice="${number}"]`) as HTMLElement;
 
 describe('InvoiceList statuses', () => {
   beforeEach(() => {
@@ -72,5 +72,64 @@ describe('InvoiceList statuses', () => {
     expect(screen.getByText('DPLATE')).toBeInTheDocument();
     expect(screen.queryByText('DUETODAY')).not.toBeInTheDocument();
     expect(screen.queryByText('PAIDLATE')).not.toBeInTheDocument();
+  });
+});
+
+describe('InvoiceList on a wide screen', () => {
+  const many: Invoice[] = Array.from({ length: 60 }, (_, i) =>
+    invoice(`n${String(i).padStart(3, '0')}`, { date: `2026-11-${String((i % 28) + 1).padStart(2, '0')}`, total: i * 10 })
+  );
+
+  beforeEach(() => {
+    window.matchMedia = ((q: string) => ({
+      matches: true,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    // @ts-expect-error test cleanup
+    delete window.matchMedia;
+    invoices.splice(0, invoices.length, ...original);
+  });
+  const original = [...invoices];
+
+  const renderList = () =>
+    render(
+      <MemoryRouter>
+        <InvoiceList />
+      </MemoryRouter>
+    );
+
+  it('sorts by a column and pages through many invoices', async () => {
+    invoices.splice(0, invoices.length, ...many);
+    const user = userEvent.setup();
+    renderList();
+    expect(screen.getAllByRole('row')).toHaveLength(26); // header + 25
+    expect(screen.getByText('Menampilkan 25 dari 60 invoice')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Jumlah' }));
+    expect(screen.getByRole('columnheader', { name: /Jumlah/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.getAllByRole('row')[1]).toHaveAttribute('data-invoice', 'N059');
+    await user.click(screen.getByRole('button', { name: 'Jumlah' }));
+    expect(screen.getAllByRole('row')[1]).toHaveAttribute('data-invoice', 'N000');
+
+    await user.click(screen.getByRole('button', { name: 'Tampilkan 25 lagi' }));
+    expect(screen.getByText('Menampilkan 50 dari 60 invoice')).toBeInTheDocument();
+  });
+
+  it('selects invoices and asks before deleting them', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await user.click(screen.getByRole('checkbox', { name: 'Pilih invoice LATE' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Pilih invoice DRAFT' }));
+    expect(screen.getByText('2 dipilih')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hapus' }));
+    expect(screen.getByRole('alertdialog', { name: 'Hapus 2 invoice?' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Batal' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Pilih semua invoice yang tampil' }));
+    expect(screen.getByText(`${original.length} dipilih`)).toBeInTheDocument();
   });
 });
