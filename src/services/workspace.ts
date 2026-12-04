@@ -11,6 +11,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import type { Invoice } from '../types/invoice';
+import { SERVER_TOTAL_FIELDS } from '../../shared/invoiceTotals';
+import { normalizeStatus } from '../../shared/invoiceStatus';
 import type { Member, Organization, UserProfile } from '../types/organization';
 
 export interface WorkspaceUser {
@@ -147,26 +149,26 @@ export const INVOICE_FIELDS = [
   'createdAt', 'updatedAt', 'createdBy', 'migratedFromLegacyAt',
 ] as const;
 
-const LEGACY_STATUS: Record<string, Invoice['status']> = { paid: 'Lunas', draft: 'Belum Terbayar', sent: 'Belum Terbayar' };
+const serverFields = new Set<string>(SERVER_TOTAL_FIELDS);
 
 /**
- * Brings a legacy invoice in line with the current shape: only known fields,
+ * Brings a legacy invoice in line with the current shape: only known fields
+ * (totals excluded: the server computes them once the invoice is copied),
  * lower-case currency (the first app version stored 'IDR'/'USD'), current status
- * names (the first version used draft/sent/paid) and required fields filled in.
+ * codes (see normalizeStatus) and required fields filled in.
  */
 export const sanitizeLegacyInvoice = (inv: LegacyInvoice, now: string): Record<string, unknown> => {
   const source = inv as unknown as Record<string, unknown>;
   const data: Record<string, unknown> = {};
   for (const key of INVOICE_FIELDS) {
-    if (source[key] !== undefined) data[key] = source[key];
+    if (source[key] !== undefined && !serverFields.has(key)) data[key] = source[key];
   }
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
   const currency = str(data.currency).toLowerCase();
   const language = str(data.language).toLowerCase();
-  const status = str(data.status);
   data.currency = currency === 'usd' ? 'usd' : 'idr';
   data.language = language === 'en' ? 'en' : 'id';
-  data.status = ['Dp', 'Belum Terbayar', 'Lunas'].includes(status) ? status : LEGACY_STATUS[status.toLowerCase()] ?? 'Belum Terbayar';
+  data.status = normalizeStatus(data.status);
   data.invoiceNumber = str(data.invoiceNumber).trim() || `LAMA-${inv.id.slice(0, 8)}`;
   data.date = str(data.date);
   data.dueDate = str(data.dueDate);

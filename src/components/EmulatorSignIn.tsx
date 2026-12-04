@@ -34,7 +34,7 @@ const EmulatorSignIn = () => {
       onClick={signIn}
       disabled={busy}
       data-testid="emulator-sign-in"
-      className="w-full py-2.5 px-4 rounded-xl border border-dashed border-amber-400 bg-amber-50 text-sm font-semibold text-amber-800 hover:bg-amber-100 transition disabled:opacity-60"
+      className="w-full py-2.5 px-4 rounded-xl border border-dashed border-warning-400 bg-warning-50 text-sm font-semibold text-warning-800 hover:bg-warning-100 transition disabled:opacity-60"
     >
       {busy ? 'Masuk…' : 'Emulator: masuk sebagai akun demo'}
     </button>

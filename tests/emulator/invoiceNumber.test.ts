@@ -33,7 +33,7 @@ const invoice = (createdBy: string, invoiceNumber: string, withKey = true) => ({
   customer: { name: 'C', email: '', address: '' },
   business: { name: 'B', email: '', address: '' },
   items: [],
-  status: 'Belum Terbayar',
+  status: 'sent',
   currency: 'idr',
   language: 'id',
   createdAt: 't',

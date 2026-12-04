@@ -4,6 +4,7 @@ import { db } from '../config/firebase';
 import { useAuth } from './AuthContext';
 import { bootstrapWorkspace, paths } from '../services/workspace';
 import { migrateLogos } from '../services/logoMigration';
+import { migrateInvoiceStatuses } from '../services/statusMigration';
 import { imageSrcToDataUrl } from '../utils/image';
 import type { Member, MemberRole, Organization } from '../types/organization';
 
@@ -116,6 +117,20 @@ export const OrgProvider = ({ children }: { children: ReactNode }) => {
       })
       .catch(err => console.error('Logo migration failed', err));
   }, [status, user, orgId, organization, role]);
+
+  // One-time background rewrite of status names of earlier versions (owners and admins only).
+  const statusMigrationStarted = useRef<string | null>(null);
+  useEffect(() => {
+    if (status !== 'ready' || !orgId || !organization || organization.statusMigratedAt) return;
+    if (role !== 'owner' && role !== 'admin') return;
+    if (statusMigrationStarted.current === orgId) return;
+    statusMigrationStarted.current = orgId;
+    migrateInvoiceStatuses(db, orgId)
+      .then(n => {
+        if (n) console.info(`Status migration: ${n} invoice(s)`);
+      })
+      .catch(err => console.error('Status migration failed', err));
+  }, [status, orgId, organization, role]);
 
   return (
     <OrgContext.Provider value={{ status, orgId, organization, role, error, retry }}>{children}</OrgContext.Provider>

@@ -1,12 +1,13 @@
 import type { Invoice } from '../types/invoice';
+import { normalizeStatus } from '../../shared/invoiceStatus';
 
 type Currency = Invoice['currency'];
 
 /**
  * Amount still owed per currency.
  *
- * - Paid invoices owe nothing.
- * - A DP invoice owes its balance, unless a settlement invoice exists for it:
+ * - Paid and void invoices owe nothing, and neither do drafts (not billed yet).
+ * - A partially paid (DP) invoice owes its balance, unless a settlement invoice exists for it:
  *   the settlement invoice then carries the remaining amount.
  * - An unpaid settlement invoice owes its parent's balance (the DP is already
  *   paid), falling back to its own total when the parent is unknown.
@@ -19,10 +20,11 @@ export const outstandingByCurrency = (invoices: Invoice[]): Partial<Record<Curre
 
   const result: Partial<Record<Currency, number>> = {};
   for (const inv of invoices) {
-    if (inv.status === 'Lunas') continue;
+    const status = normalizeStatus(inv.status);
+    if (status === 'paid' || status === 'void' || status === 'draft') continue;
 
     let owed: number;
-    if (inv.status === 'Dp') {
+    if (status === 'partially_paid') {
       if (settled.has(inv.id)) continue;
       owed = inv.balanceDue ?? inv.total;
     } else if (inv.invoiceType === 'pelunasan') {

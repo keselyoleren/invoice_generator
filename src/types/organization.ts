@@ -44,6 +44,8 @@ export interface Organization {
   onboardingCompletedAt?: string;
   /** Set once inline/legacy logos of the workspace and its invoices were moved into assets. */
   logoMigratedAt?: string;
+  /** Set once invoice statuses of earlier versions were rewritten to the current codes (F2-08). */
+  statusMigratedAt?: string;
 }
 
 /** The part of a workspace that owners and admins edit in Settings and onboarding. */

@@ -19,7 +19,10 @@ const org = {
   updatedAt: 't',
 };
 
-/** A complete, valid workspace invoice. */
+/** Totals as the Cloud Function stores them; the app never writes these. */
+const serverTotals = { subtotal: 100, taxTotal: 0, total: 100, balanceDue: 100 };
+
+/** A complete, valid workspace invoice as the app writes it (no totals). */
 const invoice = (createdBy: string, extra: Record<string, unknown> = {}) => ({
   invoiceNumber: 'INV/2026/12/0001',
   invoiceNumberKey: 'inv/2026/12/0001',
@@ -30,10 +33,7 @@ const invoice = (createdBy: string, extra: Record<string, unknown> = {}) => ({
   items: [{ id: 'a', description: 'Mug', quantity: 1, price: 100 }],
   notes: '',
   terms: '',
-  status: 'Belum Terbayar',
-  subtotal: 100,
-  taxTotal: 0,
-  total: 100,
+  status: 'sent',
   currency: 'idr',
   language: 'id',
   createdAt: 't',
@@ -60,7 +60,7 @@ beforeEach(async () => {
     for (const [uid, role] of [['owner', 'owner'], ['admin', 'admin'], ['staff', 'staff'], ['viewer', 'viewer']]) {
       await f.doc(`organizations/${ORG}/members/${uid}`).set({ role });
     }
-    await f.doc(`organizations/${ORG}/invoices/inv1`).set(invoice('staff'));
+    await f.doc(`organizations/${ORG}/invoices/inv1`).set(invoice('staff', serverTotals));
     await f.doc('invoices/legacy1').set({ userId: 'owner', total: 5 });
   });
 });
@@ -158,9 +158,9 @@ describe('workspace invoices', () => {
   });
 
   it('can be edited by staff, but createdBy is fixed', async () => {
-    await assertSucceeds(db('staff').doc(`organizations/${ORG}/invoices/inv1`).update({ total: 2 }));
+    await assertSucceeds(db('staff').doc(`organizations/${ORG}/invoices/inv1`).update({ notes: 'a' }));
     await assertFails(db('staff').doc(`organizations/${ORG}/invoices/inv1`).update({ createdBy: 'owner' }));
-    await assertFails(db('viewer').doc(`organizations/${ORG}/invoices/inv1`).update({ total: 3 }));
+    await assertFails(db('viewer').doc(`organizations/${ORG}/invoices/inv1`).update({ notes: 'b' }));
   });
 
   it('can be deleted by owner and admin only', async () => {
@@ -177,7 +177,7 @@ describe('isolation between workspaces', () => {
       const f = ctx.firestore();
       await f.doc('organizations/orgB').set({ ...org, name: 'Toko B', ownerId: 'bob' });
       await f.doc('organizations/orgB/members/bob').set({ role: 'owner' });
-      await f.doc('organizations/orgB/invoices/b1').set(invoice('bob'));
+      await f.doc('organizations/orgB/invoices/b1').set(invoice('bob', serverTotals));
       await f.doc('organizations/orgB/assets/logoB').set({ kind: 'logo', dataUrl: 'data:image/png;base64,AA', contentType: 'image/png', createdAt: 't', createdBy: 'bob' });
       await f.doc('organizations/orgB/counters/invoice-2026-12').set({ seq: 3, updatedAt: 't' });
     });
@@ -225,7 +225,7 @@ describe('invoice schema', () => {
   it('accepts a complete invoice and the optional fields the app writes', async () => {
     await assertSucceeds(col().add(invoice('staff')));
     await assertSucceeds(col().add(invoice('staff', {
-      status: 'Dp', downPaymentMode: 'amount', downPaymentAmount: 50, downPaymentPercentage: 50, balanceDue: 50,
+      status: 'partially_paid', downPaymentMode: 'amount', downPaymentAmount: 50, downPaymentPercentage: 50,
       invoiceType: 'pelunasan', parentInvoiceId: 'inv1', parentInvoiceNumber: 'INV/2026/12/0001', currency: 'usd', language: 'en',
     })));
   });
@@ -234,7 +234,8 @@ describe('invoice schema', () => {
     const bad: Record<string, unknown>[] = [
       { hacked: true },
       { status: 'Dibayar' },
-      { status: 'paid' },
+      { status: 'Lunas' },
+      { status: 'overdue' },
       { currency: 'IDR' },
       { currency: 'eur' },
       { language: 'fr' },
@@ -242,7 +243,7 @@ describe('invoice schema', () => {
       { invoiceNumber: 'X'.repeat(61) },
       { items: 'banyak' },
       { items: Array.from({ length: 201 }, (_, i) => ({ id: String(i) })) },
-      { total: '100' },
+      { downPaymentAmount: '100' },
       { downPaymentMode: 'half' },
       { invoiceType: 'gratis' },
       { notes: 'x'.repeat(5001) },
@@ -260,24 +261,36 @@ describe('invoice schema', () => {
 
   it('keeps updates within the schema; createdAt is fixed', async () => {
     const ref = db('staff').doc(`organizations/${ORG}/invoices/inv1`);
-    await assertSucceeds(ref.update({ status: 'Lunas', notes: 'ok', updatedAt: 'u' }));
+    await assertSucceeds(ref.update({ status: 'paid', notes: 'ok', updatedAt: 'u' }));
     await assertFails(ref.update({ hacked: true }));
-    await assertFails(ref.update({ status: 'paid' }));
-    await assertFails(ref.update({ total: 'banyak' }));
+    await assertFails(ref.update({ status: 'Lunas' }));
+    await assertFails(ref.update({ status: 'overdue' }));
+    await assertFails(ref.update({ downPaymentAmount: 'banyak' }));
     await assertFails(ref.update({ createdAt: 'lain' }));
   });
 
-  it('lets invoices from the first app version be edited without forcing new values', async () => {
+  it('never takes totals from the app (F2-07)', async () => {
+    for (const key of ['subtotal', 'taxTotal', 'total', 'balanceDue']) {
+      await assertFails(col().add(invoice('staff', { [key]: 1 })));
+      await assertFails(db('owner').doc(`organizations/${ORG}/invoices/inv1`).update({ [key]: 1 }));
+    }
+    // Sending the stored totals back unchanged is no change, so a full rewrite still works.
+    const ref = db('staff').doc(`organizations/${ORG}/invoices/inv1`);
+    await assertSucceeds(ref.set({ ...invoice('staff', serverTotals), notes: 'baru' }));
+    await assertFails(ref.set({ ...invoice('staff', serverTotals), total: 1_000_000 }));
+  });
+
+  it('lets invoices from earlier app versions be edited without forcing new values', async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await ctx.firestore().doc(`organizations/${ORG}/invoices/old`).set(
-        invoice('staff', { status: 'paid', currency: 'IDR', template: 'modern' })
+        invoice('staff', { status: 'Dp', currency: 'IDR', template: 'modern' })
       );
     });
     const ref = db('staff').doc(`organizations/${ORG}/invoices/old`);
     await assertSucceeds(ref.update({ notes: 'diedit' }));
     await assertSucceeds(ref.update({ 'business.logo': 'asset:org1/abc' }));
-    await assertFails(ref.update({ status: 'sent' }));
-    await assertSucceeds(ref.update({ status: 'Lunas', currency: 'idr' }));
+    await assertFails(ref.update({ status: 'Lunas' }));
+    await assertSucceeds(ref.update({ status: 'partially_paid', currency: 'idr' }));
   });
 });
 
@@ -292,7 +305,7 @@ describe('workspace schema', () => {
       numbering: { format: 'INV/{YYYY}/{MM}/{SEQ:4}', reset: 'monthly' },
       logo: 'asset:org1/abc123', updatedAt: 'u', onboardingCompletedAt: 'u',
     }));
-    await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u' }));
+    await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u', statusMigratedAt: 'u' }));
   });
 
   it('rejects unknown fields and invalid values', async () => {
