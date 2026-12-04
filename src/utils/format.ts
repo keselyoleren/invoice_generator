@@ -82,3 +82,8 @@ export const formatDate = (dateString: string, language: 'id' | 'en' = 'id'): st
 
 export const shortFormatDate = (dateString: string, language: 'id' | 'en' = 'id'): string =>
   formatWith(shortDateFormats, dateString, language);
+/** Short amount for chart axes and tight spots: "1,5 jt", "$12K". */
+export const formatCompactCurrency = (amount: number, currency: 'idr' | 'usd' = 'idr'): string =>
+  currency === 'usd'
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(amount)
+    : new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(amount);
