@@ -4,6 +4,7 @@ import { formatDate } from '../../utils/format';
 import { ROUTES } from '../../config/navigation';
 import type { DisplayStatus, Invoice } from '../../types/invoice';
 import { Amount, RowMenu, TypeBadges } from './InvoiceRowParts';
+import ViewedBadge from '../invoice-share/ViewedBadge';
 
 interface InvoiceCardsProps {
   invoices: Invoice[];
@@ -21,6 +22,7 @@ const InvoiceCards = ({ invoices, shownStatus, isSettled, menuItems }: InvoiceCa
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-sm font-bold text-neutral-900">{inv.invoiceNumber}</span>
             <StatusBadge status={shownStatus(inv)} />
+            <ViewedBadge invoice={inv} status={shownStatus(inv)} />
             <TypeBadges invoice={inv} settled={isSettled(inv)} />
           </div>
           <p className="mt-1 truncate text-sm text-neutral-700">{inv.customer?.name}</p>

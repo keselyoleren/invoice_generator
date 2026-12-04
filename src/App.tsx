@@ -14,6 +14,7 @@ import Settings from './pages/Settings';
 import Onboarding from './pages/Onboarding';
 import Customers from './pages/Customers';
 import CustomerDetail from './pages/CustomerDetail';
+import PublicInvoice from './pages/PublicInvoice';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
 import { ROUTES } from './config/navigation';
@@ -34,6 +35,8 @@ function App() {
               <CustomerProvider>
               <Routes>
                 <Route path="/login" element={<Login />} />
+                {/* Shared invoice links: open to anyone with the link (F5-03). */}
+                <Route path="/i/:token" element={<PublicInvoice />} />
                 <Route
                   path="/onboarding"
                   element={

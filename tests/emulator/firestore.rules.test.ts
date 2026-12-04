@@ -223,6 +223,62 @@ describe('customers', () => {
   });
 });
 
+describe('public links and sending (F5-03, F5-04)', () => {
+  const TOKEN = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z';
+  const invRef = (uid: string) => db(uid).doc(`organizations/${ORG}/invoices/inv1`);
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(ctx =>
+      ctx.firestore().doc(`publicInvoices/${TOKEN}`).set({ orgId: ORG, invoiceId: 'inv1', invoice: { invoiceNumber: 'X' } })
+    );
+  });
+
+  it('lets anyone open a public invoice by its exact token, but never list or write them', async () => {
+    await assertSucceeds(db().doc(`publicInvoices/${TOKEN}`).get());
+    await assertSucceeds(db('stranger').doc(`publicInvoices/${TOKEN}`).get());
+    await assertFails(db().collection('publicInvoices').get());
+    await assertFails(db('owner').collection('publicInvoices').get());
+    await assertFails(db('owner').doc(`publicInvoices/${TOKEN}`).set({ orgId: ORG, invoiceId: 'inv1', invoice: {} }));
+    await assertFails(db('owner').doc(`publicInvoices/${TOKEN}`).delete());
+  });
+
+  it('lets staff set or remove a well-formed token and pick a template', async () => {
+    await assertSucceeds(invRef('staff').update({ publicToken: TOKEN, template: 'classic' }));
+    await assertFails(invRef('staff').update({ publicToken: 'short' }));
+    await assertFails(invRef('staff').update({ publicToken: `${TOKEN.slice(0, 31)}-` }));
+    await assertFails(invRef('staff').update({ template: 'fancy' }));
+    await assertFails(invRef('viewer').update({ publicToken: TOKEN }));
+  });
+
+  it('keeps view tracking and the email count to the server', async () => {
+    await assertFails(invRef('staff').update({ viewedAt: 't' }));
+    await assertFails(invRef('staff').update({ lastViewedAt: 't' }));
+    await assertFails(invRef('staff').update({ viewCount: 3 }));
+    await assertFails(invRef('staff').update({ sendCount: 3 }));
+  });
+
+  it('lets members log WhatsApp and link sends, never emails', async () => {
+    const col = (uid: string) => db(uid).collection(`organizations/${ORG}/invoices/inv1/deliveries`);
+    const entry = (uid: string, extra: Record<string, unknown> = {}) => ({ channel: 'whatsapp', to: '62812', status: 'opened', createdAt: 't', createdBy: uid, ...extra });
+    await assertSucceeds(col('staff').add(entry('staff')));
+    await assertSucceeds(col('owner').add(entry('owner', { channel: 'link', to: '', status: 'copied' })));
+    await assertFails(col('staff').add(entry('staff', { channel: 'email', status: 'sent' })));
+    await assertFails(col('staff').add(entry('owner')));
+    await assertFails(col('viewer').add(entry('viewer')));
+    await assertFails(col('staff').add(entry('staff', { extra: 1 })));
+    await assertSucceeds(col('viewer').get());
+    await assertFails(col('stranger').get());
+  });
+
+  it('accepts message templates of the right shape in the workspace profile', async () => {
+    const orgRef = (uid: string) => db(uid).doc(`organizations/${ORG}`);
+    await assertSucceeds(orgRef('owner').update({ messages: { whatsapp: 'Halo {pelanggan}', emailSubject: '', emailBody: '' } }));
+    await assertFails(orgRef('owner').update({ messages: { whatsapp: 'x'.repeat(2001) } }));
+    await assertFails(orgRef('owner').update({ messages: { sms: 'x' } }));
+    await assertFails(orgRef('staff').update({ messages: { whatsapp: 'x' } }));
+  });
+});
+
 describe('isolation between workspaces', () => {
   // bob owns orgB; the members of ORG have no role there, and bob none in ORG.
   beforeEach(async () => {

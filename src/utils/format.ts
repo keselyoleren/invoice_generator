@@ -87,3 +87,10 @@ export const formatCompactCurrency = (amount: number, currency: 'idr' | 'usd' = 
   currency === 'usd'
     ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(amount)
     : new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(amount);
+
+/** Date and time of an ISO timestamp, e.g. "4 Des 2026, 14.05". */
+export const formatDateTime = (iso: string | undefined, language: 'id' | 'en' = 'id'): string => {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+};

@@ -1,3 +1,4 @@
+import { normalizeMessages } from './messages';
 import type { Business, Invoice } from '../types/invoice';
 import type { BankAccount, Organization, OrganizationProfile } from '../types/organization';
 import { DEFAULT_NUMBERING, normalizeNumbering, validateNumbering } from './invoiceNumber';
@@ -16,6 +17,7 @@ export const emptyProfile = (): OrganizationProfile => ({
   bankAccounts: [],
   defaults: { currency: 'idr', language: 'id', notes: '', terms: '', dueDays: DEFAULT_DUE_DAYS },
   numbering: { ...DEFAULT_NUMBERING },
+  messages: { whatsapp: '', emailSubject: '', emailBody: '' },
 });
 
 /** Editable copy of a workspace's profile, with missing fields filled in. */
@@ -31,6 +33,7 @@ export const profileFromOrganization = (org: Partial<Organization> | null | unde
     bankAccounts: (org.bankAccounts ?? []).map(a => ({ ...a })),
     defaults: { ...base.defaults, ...(org.defaults ?? {}) },
     numbering: normalizeNumbering(org.numbering),
+    messages: { ...base.messages, ...(org.messages ?? {}) },
   };
 };
 
@@ -53,6 +56,7 @@ export const normalizeProfile = (p: OrganizationProfile): OrganizationProfile =>
     dueDays: Math.round(p.defaults.dueDays),
   },
   numbering: normalizeNumbering(p.numbering),
+  messages: normalizeMessages(p.messages),
 });
 
 export type ProfileErrors = Partial<Record<'name' | 'email' | 'dueDays' | 'numbering' | `bank.${number}`, string>>;

@@ -1,7 +1,9 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 
-export type InvoiceTemplate = 'modern' | 'classic' | 'minimal' | 'professional';
+import type { InvoiceTemplate } from '../types/invoice';
+
+export type { InvoiceTemplate };
 
 interface TemplateSelectorProps {
   selectedTemplate: InvoiceTemplate;

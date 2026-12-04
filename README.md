@@ -42,7 +42,7 @@ Di mode emulator, halaman login menampilkan tombol **Emulator: masuk sebagai aku
 | `npm run test:watch` | Vitest mode watch |
 | `npm run test:coverage` | Unit test + laporan coverage |
 | `npm run test:emulator` | Tes rules Firestore & migrasi workspace di Firebase Emulator (butuh Java) |
-| `npm run test:functions` | Tes trigger Cloud Functions di emulator Firestore + Functions (butuh Java) |
+| `npm run test:functions` | Tes Cloud Functions di emulator Auth + Firestore + Functions (butuh Java) |
 | `npm run build` | Build produksi |
 
 CI (`.github/workflows/ci.yml`) menjalankan lint, typecheck, test, build, dan tes emulator di setiap PR ke `dev`/`main`.
@@ -54,6 +54,9 @@ users/{uid}                            profil user + workspace aktif (activeOrgI
 organizations/{orgId}                  profil bisnis (workspace)
 organizations/{orgId}/members/{uid}    keanggotaan + role (owner/admin/staff/viewer)
 organizations/{orgId}/invoices/{id}    invoice milik workspace
+organizations/{orgId}/invoices/{id}/deliveries/{id}  riwayat pengiriman (WhatsApp, email, link disalin)
+organizations/{orgId}/customers/{id}   daftar pelanggan
+publicInvoices/{token}                 salinan publik invoice yang dibagikan (ditulis Cloud Function)
 invoices/{id}                          data lama per-user (cadangan; dikunci setelah transisi)
 ```
 
@@ -95,6 +98,30 @@ Tes alur login asli ada di `tests/emulator/auth.test.tsx` (Auth emulator).
 Kode ada di `functions/` (Node 22, region `us-west2`, sama dengan lokasi database Firestore). Butuh paket **Blaze**.
 
 - `recomputeInvoiceTotals`: setiap invoice dibuat atau diubah, menghitung `subtotal`, `taxTotal`, `total`, `balanceDue` dan menormalkan DP dari item invoice. Aplikasi tidak pernah menulis field total; `firestore.rules` menolaknya. Logika hitungnya ada di `shared/invoiceTotals.ts`, dipakai juga oleh aplikasi untuk preview, jadi angkanya selalu sama.
+
+- `syncPublicInvoice`: invoice yang punya `publicToken` disalin ke `publicInvoices/{token}`, hanya field yang aman dilihat pelanggan, dengan logo diubah jadi data URL. Salinan diperbarui setiap invoice berubah dan dihapus saat link dimatikan, diganti, atau invoice dihapus. Penghapusan invoice juga menghapus riwayat pengirimannya.
+- `recordInvoiceView` (callable): dipanggil halaman publik `/i/{token}`. Mencatat `viewedAt`, `lastViewedAt`, dan `viewCount`, paling sering sekali per 10 menit; kunjungan anggota workspace tidak dihitung.
+- `sendInvoiceEmail` (callable): mengirim invoice lewat [Resend](https://resend.com) dengan lampiran PDF dari aplikasi. Reply-To diisi email bisnis, dibatasi 100 email per workspace per hari, dan status Draf otomatis jadi Terkirim.
+
+### Link publik & pengiriman (F5-03, F5-04)
+
+- Link berbentuk `https://<domain>/i/<token>`: token 32 huruf/angka acak (±190 bit), bukan ID dokumen. `publicInvoices` hanya bisa dibaca per token, tidak bisa di-list.
+- `vercel.json` mengarahkan semua path ke aplikasi, supaya link yang dibuka langsung tidak 404. Untuk `/i/*` ditambahkan `noindex` dan `Referrer-Policy: no-referrer`, supaya token tidak terkirim ke situs lain.
+- WhatsApp memakai `wa.me` (click-to-chat). Aplikasi membuka WhatsApp dengan pesan terisi, dan pengguna menekan kirim sendiri.
+- Teks pesan bisa diatur di **Pengaturan → Pesan pengiriman**, dengan placeholder `{pelanggan}`, `{nomor}`, `{sisa}`, `{total}`, `{jatuh_tempo}`, `{link}`, dan `{bisnis}`.
+
+Konfigurasi email sebelum deploy functions:
+
+```bash
+# 1. Buat akun Resend, verifikasi domain pengirim, buat API key
+npx firebase functions:secrets:set RESEND_API_KEY
+# 2. Alamat pengirim (default: Tagihin <onboarding@resend.dev>, hanya bisa mengirim ke email pemilik akun Resend)
+echo "EMAIL_FROM=Tagihin <invoice@domainanda.com>" >> functions/.env
+# 3. Opsional: alamat aplikasi untuk tombol "Lihat invoice" di email
+echo 'APP_URL=https://domainanda.com' >> functions/.env
+```
+
+Di emulator tanpa `RESEND_API_KEY`, email hanya dicatat di log functions dan riwayat diberi tanda "(emulator)".
 
 Deploy (urutannya penting: function dulu, lalu aplikasi, terakhir rules, supaya invoice baru selalu mendapat total):
 

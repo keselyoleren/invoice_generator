@@ -4,6 +4,7 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   doc,
   query,
   onSnapshot,
@@ -15,7 +16,7 @@ import { useOrg } from './OrgContext';
 import { paths } from '../services/workspace';
 import { allocateInvoiceNumber, InvoiceNumberTakenError, isInvoiceNumberTaken } from '../services/invoiceNumber';
 import { invoiceNumberKey } from '../utils/invoiceNumber';
-import { Invoice, InvoiceFormData } from '../types/invoice';
+import { Invoice, InvoiceFormData, InvoiceTemplate } from '../types/invoice';
 import { calculateTotals, SERVER_TOTAL_FIELDS, totalsPatch } from '../../shared/invoiceTotals';
 import { normalizeStatus, type InvoiceStatus } from '../../shared/invoiceStatus';
 
@@ -54,6 +55,8 @@ interface InvoiceContextType {
   deleteInvoice: (id: string) => Promise<void>;
   /** Changes only the status (bulk actions); the server recomputes the balance. */
   setInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+  /** Sets or (with null) removes the public link token, or stores the chosen template. */
+  setInvoiceFields: (id: string, patch: { publicToken?: string | null; template?: InvoiceTemplate }) => Promise<void>;
   getInvoice: (id: string) => Invoice | undefined;
   loading: boolean;
 }
@@ -176,6 +179,14 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     }
   };
 
+  const setInvoiceFields = async (id: string, patch: { publicToken?: string | null; template?: InvoiceTemplate }) => {
+    if (!userId || !orgId) throw new Error("User must be logged in to update an invoice");
+    const update: Record<string, string | ReturnType<typeof deleteField>> = { updatedAt: new Date().toISOString() };
+    if (patch.publicToken !== undefined) update.publicToken = patch.publicToken ?? deleteField();
+    if (patch.template !== undefined) update.template = patch.template;
+    await updateDoc(doc(db, paths.invoice(orgId, id)), update);
+  };
+
   const setInvoiceStatus = async (id: string, status: InvoiceStatus) => {
     if (!userId || !orgId) throw new Error("User must be logged in to update an invoice");
     await updateDoc(doc(db, paths.invoice(orgId, id)), { status, updatedAt: new Date().toISOString() });
@@ -195,6 +206,7 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
         updateInvoice,
         deleteInvoice,
         setInvoiceStatus,
+        setInvoiceFields,
         getInvoice,
         loading
       }}
