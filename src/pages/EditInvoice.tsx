@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import InvoiceForm from '../components/InvoiceForm';
 import InvoiceEditorLayout from '../components/InvoiceEditorLayout';
 import { PageSpinner } from '../components/ui';
+import { ROUTES } from '../config/navigation';
 import { useInvoices } from '../context/InvoiceContext';
 import { useToast } from '../context/ToastContext';
 import { Invoice, InvoiceFormData } from '../types/invoice';
@@ -11,21 +12,21 @@ import { InvoiceNumberTakenError } from '../services/invoiceNumber';
 const EditInvoice: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getInvoice, updateInvoice } = useInvoices();
+  const { getInvoice, updateInvoice, loading } = useInvoices();
   const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
 
   useEffect(() => {
-    if (id) {
-      const invoice = getInvoice(id);
-      if (invoice) {
-        setPreviewInvoice(invoice);
-      } else {
-        navigate('/');
-      }
+    // Wait for the invoices to load, so opening an edit link directly works.
+    if (!id || loading) return;
+    const invoice = getInvoice(id);
+    if (invoice) {
+      setPreviewInvoice(invoice);
+    } else {
+      navigate(ROUTES.invoices, { replace: true });
     }
-  }, [id, getInvoice, navigate]);
+  }, [id, loading, getInvoice, navigate]);
 
   const handleSubmit = async (data: InvoiceFormData) => {
     if (!id) return;
@@ -46,9 +47,7 @@ const EditInvoice: React.FC = () => {
 
   if (!previewInvoice) {
     return (
-      <div className="min-h-screen bg-neutral-50">
-        <PageSpinner />
-      </div>
+      <PageSpinner />
     );
   }
 

@@ -23,3 +23,4 @@ export { Alert } from './Alert';
 export { Divider } from './Divider';
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentOption } from './SegmentedControl';
+export { PageHeader } from './PageHeader';

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Button, ButtonLink, Card, CardHeader } from '../components/ui';
-import { ArrowLeft, Building2, Landmark, FileText, Lock, Hash } from 'lucide-react';
+import { Button, Card, CardHeader, PageHeader } from '../components/ui';
+import { Building2, Landmark, FileText, Lock, Hash } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
@@ -79,13 +79,13 @@ const Settings: React.FC = () => {
   const sectionProps = { profile: draft, onChange: change, errors, readOnly: !canEdit };
 
   return (
-    <div className="min-h-screen bg-neutral-50 pb-28">
-      <div className="container mx-auto px-3 sm:px-4 py-5 sm:py-8 max-w-3xl">
-        <ButtonLink to="/" variant="ghost" className="-ml-3" icon={<ArrowLeft size={16} />}>
-          Kembali ke daftar invoice
-        </ButtonLink>
-        <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-neutral-900">Pengaturan</h1>
-        <p className="mt-1 text-sm text-neutral-500">Profil bisnis dan nilai default untuk invoice baru. Invoice yang sudah dibuat tidak berubah.</p>
+    <div className={canEdit ? 'pb-24' : undefined}>
+      <div className="mx-auto max-w-3xl px-3 py-5 sm:px-6 sm:py-8">
+        <PageHeader
+          title="Pengaturan"
+          description="Profil bisnis dan nilai default untuk invoice baru. Invoice yang sudah dibuat tidak berubah."
+          className="mb-0 sm:mb-0"
+        />
 
         {!canEdit && (
           <div className="mt-4 flex items-center gap-2 rounded-xl bg-warning-50 border border-warning-200 px-4 py-3 text-sm text-warning-800" role="note">
@@ -110,7 +110,7 @@ const Settings: React.FC = () => {
       </div>
 
       {canEdit && (
-        <div className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-neutral-200 px-3 pt-3 pb-safe sm:pb-3 z-20">
+        <div className="fixed inset-x-0 bottom-[var(--app-bottom)] z-20 border-t border-neutral-200 bg-white/95 px-3 py-3 backdrop-blur lg:left-64">
           <div className="container mx-auto max-w-3xl flex items-center justify-between gap-3">
             <p className="text-sm text-neutral-500" aria-live="polite">{dirty ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.'}</p>
             <div className="flex gap-2">

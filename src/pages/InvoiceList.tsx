@@ -1,28 +1,20 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInvoices } from '../context/InvoiceContext';
-import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { useOrg } from '../context/OrgContext';
 import { formatCurrency, formatDate } from '../utils/format';
-import { outstandingByCurrency } from '../utils/outstanding';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { Badge, Button, ButtonLink, Card, EmptyState, Input, PageSpinner, StatusBadge } from '../components/ui';
-import BrandLogo from '../components/BrandLogo';
+import { Badge, Button, ButtonLink, Card, EmptyState, Input, PageHeader, PageSpinner, StatusBadge } from '../components/ui';
+import { ROUTES } from '../config/navigation';
 import {
   Plus,
   CreditCard as Edit,
   Trash2,
   FileText,
-  LogOut,
   Search,
   CheckCircle2,
-  AlertCircle,
   Wallet,
-  ArrowRight,
-  Receipt,
-  TrendingUp,
-  Settings as SettingsIcon
+  ArrowRight
 } from 'lucide-react';
 import { DisplayStatus, Invoice } from '../types/invoice';
 import { displayStatus, normalizeStatus, todayIn } from '../../shared/invoiceStatus';
@@ -34,22 +26,11 @@ const FILTERS: StatusFilter[] = ['all', 'overdue', 'sent', 'partially_paid', 'pa
 const InvoiceList: React.FC = () => {
   const navigate = useNavigate();
   const { invoices, deleteInvoice, loading } = useInvoices();
-  const { logout, user } = useAuth();
   const { showToast } = useToast();
-  const { organization } = useOrg();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate('/login');
-    } catch (error) {
-      console.error('Failed to logout', error);
-    }
-  };
 
   // Overdue is derived from the due date; computed once per visit of the page.
   const [today] = useState(() => todayIn());
@@ -73,18 +54,6 @@ const InvoiceList: React.FC = () => {
     }
   };
 
-  const stats = useMemo(() => {
-    const totalInvoices = invoices.length;
-    const overdue = invoices.filter(i => shownStatus(i) === 'overdue').length;
-    const dp = invoices.filter(i => normalizeStatus(i.status) === 'partially_paid').length;
-    const outstanding = outstandingByCurrency(invoices);
-    return { totalInvoices, overdue, dp, outstanding };
-  }, [invoices, shownStatus]);
-
-  const outstandingEntries = (['idr', 'usd'] as const)
-    .filter(c => stats.outstanding[c])
-    .map(c => [c, stats.outstanding[c] as number] as const);
-
   const filteredInvoices = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return invoices.filter(inv => {
@@ -101,84 +70,27 @@ const InvoiceList: React.FC = () => {
     invoices.some(i => i.parentInvoiceId === dpInvoice.id && i.invoiceType === 'pelunasan');
 
   const goToPelunasan = (inv: Invoice) => {
-    navigate('/create', { state: { parentInvoice: inv } });
+    navigate(ROUTES.newInvoice, { state: { parentInvoice: inv } });
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-neutral-50">
-        <PageSpinner />
-      </div>
+      <PageSpinner />
     );
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <div className="container mx-auto px-3 sm:px-4 py-5 sm:py-8 max-w-6xl">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-5 sm:mb-8">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl">
-              <BrandLogo markClassName="h-8 w-8 sm:h-9 sm:w-9" />
-            </h1>
-            <p className="text-neutral-500 mt-1 text-xs sm:text-sm">
-              Hai, <span className="font-medium text-neutral-700">{user?.displayName}</span>
-              {organization?.name && <> · <span className="font-medium text-neutral-700">{organization.name}</span></>} — kelola semua invoice & pelunasan di satu tempat.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <ButtonLink to="/settings" variant="secondary" aria-label="Pengaturan" title="Pengaturan" icon={<SettingsIcon size={16} />} className="flex-1 sm:flex-none">
-              <span className="hidden sm:inline">Pengaturan</span>
-            </ButtonLink>
-            <Button variant="secondary" onClick={handleLogout} aria-label="Logout" icon={<LogOut size={16} />} className="flex-1 sm:flex-none">
-              <span className="hidden sm:inline">Logout</span>
-            </Button>
-            <ButtonLink to="/create" icon={<Plus size={16} />} className="flex-1 sm:flex-none">
+    <>
+      <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
+        <PageHeader
+          title="Invoice"
+          description="Kelola semua invoice, DP, dan pelunasan."
+          actions={
+            <ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />} className="hidden sm:inline-flex">
               Invoice Baru
             </ButtonLink>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 mb-5 sm:mb-8">
-          <div className="bg-white rounded-2xl p-3 sm:p-5 border border-neutral-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-neutral-500 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <Receipt size={12} /> Total
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-neutral-900 mt-1.5 sm:mt-2">{stats.totalInvoices}</p>
-          </div>
-          <div className="bg-white rounded-2xl p-3 sm:p-5 border border-neutral-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-danger-600 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <AlertCircle size={12} /> Jatuh Tempo
-            </div>
-            <p className={`text-xl sm:text-2xl font-bold mt-1.5 sm:mt-2 ${stats.overdue ? 'text-danger-700' : 'text-neutral-900'}`}>{stats.overdue}</p>
-          </div>
-          <div className="bg-white rounded-2xl p-3 sm:p-5 border border-neutral-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-primary-700 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <Wallet size={12} /> DP Aktif
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-neutral-900 mt-1.5 sm:mt-2">{stats.dp}</p>
-          </div>
-          <div className="bg-warning-50 rounded-2xl p-3 sm:p-5 border border-warning-100 shadow-sm">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-warning-700 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-              <TrendingUp size={12} /> Outstanding
-            </div>
-            {outstandingEntries.length === 0 ? (
-              <p className="text-sm sm:text-xl font-bold text-warning-900 mt-1.5 sm:mt-2 truncate">{formatCurrency(0, 'idr')}</p>
-            ) : (
-              <div className="mt-1.5 sm:mt-2 space-y-0.5">
-                {outstandingEntries.map(([currency, amount]) => (
-                  <p
-                    key={currency}
-                    className={`font-bold text-warning-900 truncate ${outstandingEntries.length > 1 ? 'text-xs sm:text-base' : 'text-sm sm:text-xl'}`}
-                  >
-                    {formatCurrency(amount, currency)}
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+          }
+        />
 
         {/* Filters */}
         {invoices.length > 0 && (
@@ -293,7 +205,7 @@ const InvoiceList: React.FC = () => {
                             </Button>
                           )}
                           <ButtonLink
-                            to={`/edit/${invoice.id}`}
+                            to={ROUTES.editInvoice(invoice.id)}
                             variant="secondary"
                             size="icon"
                             title="Edit invoice"
@@ -341,7 +253,7 @@ const InvoiceList: React.FC = () => {
         onConfirm={confirmDelete}
         onCancel={closeDeleteDialog}
       />
-    </div>
+    </>
   );
 };
 

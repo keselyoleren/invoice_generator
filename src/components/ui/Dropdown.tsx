@@ -20,11 +20,15 @@ interface DropdownProps {
   label?: string;
   items: DropdownItem[];
   align?: 'start' | 'end';
+  /** Opens above the trigger (for menus at the bottom of the screen). */
+  placement?: 'bottom' | 'top';
+  /** Non-interactive content above the items, e.g. the signed-in user. */
+  header?: ReactNode;
   triggerClassName?: string;
 }
 
 /** A menu of actions (Headless UI Menu): arrow keys, type-ahead, Escape. */
-export const Dropdown = ({ trigger, label, items, align = 'end', triggerClassName }: DropdownProps) => (
+export const Dropdown = ({ trigger, label, items, align = 'end', placement = 'bottom', header, triggerClassName }: DropdownProps) => (
   <Menu>
     <MenuButton
       aria-label={label}
@@ -36,9 +40,10 @@ export const Dropdown = ({ trigger, label, items, align = 'end', triggerClassNam
       {trigger}
     </MenuButton>
     <MenuItems
-      anchor={align === 'end' ? 'bottom end' : 'bottom start'}
-      className="z-50 mt-1 min-w-[12rem] rounded-xl border border-neutral-100 bg-white p-1 shadow-lg focus:outline-none [--anchor-gap:4px]"
+      anchor={`${placement} ${align}`}
+      className="z-50 min-w-[12rem] rounded-xl border border-neutral-100 bg-white p-1 shadow-lg focus:outline-none [--anchor-gap:4px]"
     >
+      {header && <div className="border-b border-neutral-100 px-3 pb-2 pt-1.5">{header}</div>}
       {items.map((item, i) => (
         <div key={i}>
           {item.separated && <MenuSeparator className="my-1 h-px bg-neutral-100" />}
