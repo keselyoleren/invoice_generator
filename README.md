@@ -1,6 +1,8 @@
-# Invoice Generator
+# Tagihin
 
-Aplikasi pembuat invoice (React + Vite + Tailwind + Firebase) dengan dukungan DP dan pelunasan.
+Invoice rapi, tagihan cepat lunas. Aplikasi pembuat invoice (React + Vite + Tailwind + Firebase) dengan dukungan DP dan pelunasan.
+
+Brand, warna (design token), dan font: lihat [`docs/brand.md`](docs/brand.md).
 
 ## Persyaratan
 

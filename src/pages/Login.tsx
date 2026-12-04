@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import EmulatorSignIn from '../components/EmulatorSignIn';
 import EmailAuthForm from '../components/EmailAuthForm';
+import { BrandMark } from '../components/BrandLogo';
+import { BRAND } from '../config/brand';
 import { authErrorMessage } from '../utils/authErrors';
-import { FileText, Sparkles, ShieldCheck, Cloud, Loader2 } from 'lucide-react';
+import { Sparkles, ShieldCheck, Cloud, Loader2 } from 'lucide-react';
 
 const Login = () => {
     const { user, signInWithGoogle } = useAuth();
@@ -33,23 +35,21 @@ const Login = () => {
     }, [user, navigate]);
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8 relative overflow-hidden">
+        <div className="min-h-screen bg-neutral-50 flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8 relative overflow-hidden">
             <div className="absolute inset-0 pointer-events-none opacity-40">
-                <div className="absolute -top-24 -right-24 w-80 h-80 bg-blue-300 rounded-full blur-3xl"></div>
-                <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-indigo-300 rounded-full blur-3xl"></div>
+                <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary-300 rounded-full blur-3xl"></div>
+                <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-primary-300 rounded-full blur-3xl"></div>
             </div>
 
             <div className="relative sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="flex justify-center">
-                    <div className="bg-gradient-to-br from-blue-600 to-indigo-600 p-3.5 rounded-2xl shadow-xl shadow-blue-600/30">
-                        <FileText className="h-9 w-9 sm:h-10 sm:w-10 text-white" />
-                    </div>
+                    <BrandMark className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-md" />
                 </div>
-                <h2 className="mt-6 text-center text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                    Invoice Generator
+                <h2 className="mt-6 text-center text-2xl sm:text-3xl font-extrabold text-neutral-900">
+                    {BRAND.name}
                 </h2>
-                <p className="mt-2 text-center text-sm text-gray-600 px-4">
-                    Buat invoice profesional dalam hitungan detik
+                <p className="mt-2 text-center text-sm text-neutral-600 px-4">
+                    {BRAND.tagline}
                 </p>
             </div>
 
@@ -60,7 +60,7 @@ const Login = () => {
                             type="button"
                             onClick={handleGoogle}
                             disabled={googleBusy || emailBusy}
-                            className="w-full flex justify-center items-center gap-2.5 py-3 px-4 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition active:scale-[0.98] disabled:opacity-60"
+                            className="w-full flex justify-center items-center gap-2.5 py-3 px-4 rounded-xl shadow-md text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-600 transition active:scale-[0.98] disabled:opacity-60"
                         >
                             {googleBusy ? (
                                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -72,15 +72,15 @@ const Login = () => {
                             {googleBusy ? 'Menghubungkan ke Google…' : 'Masuk dengan Google'}
                         </button>
                         {googleError && (
-                            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{googleError}</p>
+                            <p role="alert" className="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">{googleError}</p>
                         )}
 
                         <div className="relative">
                             <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-gray-200" />
+                                <div className="w-full border-t border-neutral-200" />
                             </div>
                             <div className="relative flex justify-center text-xs">
-                                <span className="px-3 bg-white/80 text-gray-500 font-medium">atau dengan email</span>
+                                <span className="px-3 bg-white/80 text-neutral-500 font-medium">atau dengan email</span>
                             </div>
                         </div>
 
@@ -90,46 +90,46 @@ const Login = () => {
 
                         <div className="relative">
                             <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-gray-200" />
+                                <div className="w-full border-t border-neutral-200" />
                             </div>
                             <div className="relative flex justify-center text-xs">
-                                <span className="px-3 bg-white/80 text-gray-500 font-medium">Kenapa masuk?</span>
+                                <span className="px-3 bg-white/80 text-neutral-500 font-medium">Kenapa masuk?</span>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 gap-2.5">
-                            <div className="flex items-start gap-3 p-3 rounded-xl bg-blue-50/70 border border-blue-100">
-                                <div className="shrink-0 w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                            <div className="flex items-start gap-3 p-3 rounded-xl bg-primary-50/70 border border-primary-100">
+                                <div className="shrink-0 w-8 h-8 rounded-lg bg-primary-100 text-primary-800 flex items-center justify-center">
                                     <Cloud className="h-4 w-4" />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-semibold text-blue-900">Simpan di cloud</p>
-                                    <p className="text-[11px] text-blue-700 leading-snug">Akses invoice dari perangkat apa pun, kapan saja.</p>
+                                    <p className="text-xs font-semibold text-primary-950">Simpan di cloud</p>
+                                    <p className="text-[11px] text-primary-800 leading-snug">Akses invoice dari perangkat apa pun, kapan saja.</p>
                                 </div>
                             </div>
-                            <div className="flex items-start gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                                <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <div className="flex items-start gap-3 p-3 rounded-xl bg-success-50/70 border border-success-100">
+                                <div className="shrink-0 w-8 h-8 rounded-lg bg-success-100 text-success-700 flex items-center justify-center">
                                     <ShieldCheck className="h-4 w-4" />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-semibold text-emerald-900">Aman & Privat</p>
-                                    <p className="text-[11px] text-emerald-700 leading-snug">Data terenkripsi dan hanya bisa diakses oleh Anda.</p>
+                                    <p className="text-xs font-semibold text-success-900">Aman & Privat</p>
+                                    <p className="text-[11px] text-success-700 leading-snug">Data terenkripsi dan hanya bisa diakses oleh Anda.</p>
                                 </div>
                             </div>
-                            <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-50/70 border border-amber-100">
-                                <div className="shrink-0 w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <div className="flex items-start gap-3 p-3 rounded-xl bg-warning-50/70 border border-warning-100">
+                                <div className="shrink-0 w-8 h-8 rounded-lg bg-warning-100 text-warning-700 flex items-center justify-center">
                                     <Sparkles className="h-4 w-4" />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-semibold text-amber-900">Cepat & Profesional</p>
-                                    <p className="text-[11px] text-amber-700 leading-snug">Berbagai template, PDF siap kirim dalam sekali klik.</p>
+                                    <p className="text-xs font-semibold text-warning-900">Cepat & Profesional</p>
+                                    <p className="text-[11px] text-warning-700 leading-snug">Berbagai template, PDF siap kirim dalam sekali klik.</p>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <p className="mt-5 text-center text-[11px] text-gray-500">
+                <p className="mt-5 text-center text-[11px] text-neutral-500">
                     Dengan masuk, Anda menyetujui ketentuan layanan kami.
                 </p>
             </div>

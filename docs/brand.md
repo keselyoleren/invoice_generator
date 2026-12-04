@@ -1,0 +1,66 @@
+# Brand Tagihin
+
+Panduan singkat identitas brand (F3-01) dan design token (F3-02).
+
+## Nama & suara
+
+- **Nama produk:** Tagihin. Ditulis dengan huruf T kapital saja, tanpa spasi dan tanpa titik.
+- **Tagline:** Invoice rapi, tagihan cepat lunas.
+- **Deskripsi singkat:** Buat invoice, catat DP & pelunasan, pantau jatuh tempo.
+- **Bahasa:** Bahasa Indonesia yang ramah dan lugas, dengan sapaan "Anda". Hindari jargon akuntansi; pakai istilah yang dipakai UMKM sehari-hari (DP, pelunasan, jatuh tempo, lunas).
+- Nama, tagline, dan deskripsi didefinisikan di `src/config/brand.ts`. `index.html` mengulangnya karena file itu statis, jadi ubah keduanya bersamaan.
+
+## Logo
+
+| Aset | File | Pakai untuk |
+|---|---|---|
+| Mark (SVG) | `public/favicon.svg`, komponen `BrandMark` | Favicon, ikon aplikasi, avatar |
+| Wordmark | komponen `BrandLogo` (mark + nama) | Header, halaman login, onboarding |
+| Apple touch icon | `public/apple-touch-icon.png` (sumber: `brand/apple-touch-icon.svg`) | Ikon di layar utama iOS |
+| Open Graph | `public/og-image.png` 1200×630 (sumber: `brand/og-image.svg`) | Pratinjau link di WhatsApp, media sosial |
+
+- **Mark:** struk/nota putih dengan tanda centang, di atas kotak teal bersudut membulat. Artinya: tagihan yang sudah lunas.
+- **Jarak aman:** minimal ¼ lebar mark di semua sisi. Ukuran minimum 16 px (favicon) atau 24 px di UI.
+- **Jangan:** mengubah warna mark selain teal atau putih, memberi gradien atau bayangan tebal, memutar, atau meregangkan mark.
+- **Membuat ulang PNG dari sumber SVG:**
+  ```bash
+  rsvg-convert -w 180 -h 180 brand/apple-touch-icon.svg -o public/apple-touch-icon.png
+  rsvg-convert -w 1200 -h 630 brand/og-image.svg -o public/og-image.png
+  ```
+
+## Warna
+
+Semua warna UI berasal dari token di `src/index.css` (CSS variables), yang dipetakan ke Tailwind di `tailwind.config.js`. **Untuk mengganti warna brand, cukup ubah nilai `--primary-*`.** Komponen tidak boleh memakai palet mentah seperti `blue-600` atau `gray-500`; pakai token. Nantinya token ini juga bisa ditimpa per workspace.
+
+| Token | Peran | Nilai utama |
+|---|---|---|
+| `primary` | Brand: tombol utama, link, fokus, elemen aktif | **#0F766E** (`primary-700`, juga `primary`) |
+| `success` | Lunas, berhasil | emerald (#059669 = 600) |
+| `warning` | Menunggu pembayaran, outstanding, sisa tagihan | amber (#D97706 = 600) |
+| `danger` | Jatuh tempo, error, hapus | red (#DC2626 = 600) |
+| `info` | DP / dibayar sebagian; sorotan netral. **Bukan** warna brand | blue (#2563EB = 600) |
+| `neutral` | Teks, garis, latar | slate (#0F172A = 900 untuk teks utama) |
+
+Setiap token punya skala 50–950. Aturan pemakaian:
+
+- **Tombol utama:** `bg-primary-700 hover:bg-primary-800 text-white` (kontras 5,5:1).
+- **Teks atau link teal di latar putih:** minimal `primary-700`. `primary-600` ke bawah hanya untuk ikon dan garis, karena kontrasnya 3,7:1 dan tidak cukup untuk teks kecil.
+- **Fokus:** `focus:ring-primary-600`.
+- **Latar halaman:** `neutral-50`; kartu: putih dengan `border-neutral-100/200`.
+- **Gradien:** tidak dipakai, termasuk teks bergradien. Gunakan warna solid dari token.
+- **Dokumen invoice** (`InvoicePreview`, swatch di `TemplateSelector`) memakai warna template miliknya sendiri, bukan token aplikasi, karena dokumen itu membawa brand bisnis pengguna (F4).
+
+## Tipografi
+
+- **Font:** Plus Jakarta Sans (variable, di-host sendiri lewat `@fontsource-variable/plus-jakarta-sans`, tanpa Google Fonts), dengan fallback ke font sistem. Dipasang sebagai `font-sans` Tailwind.
+- **Skala:** pakai skala bawaan Tailwind.
+  - Judul halaman: `text-2xl`–`text-3xl font-bold`
+  - Judul kartu atau section: `text-base`–`text-lg font-semibold`
+  - Isi: `text-sm`
+  - Keterangan: `text-xs`
+- **Angka uang:** `font-bold`; nilai besar boleh `font-extrabold`.
+
+## Bentuk
+
+- **Radius:** `rounded-xl` untuk tombol dan input, `rounded-2xl` untuk kartu dan panel, `rounded-full` untuk badge.
+- **Bayangan:** `shadow-sm` untuk kartu, `shadow-md` untuk tombol utama. Hindari bayangan berwarna.

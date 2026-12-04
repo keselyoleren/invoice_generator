@@ -71,7 +71,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4">
       <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-neutral-900/50 backdrop-blur-[2px]"
         onClick={() => !loading && onCancel()}
         aria-hidden
       />
@@ -81,20 +81,20 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="relative w-full max-w-sm bg-white rounded-2xl shadow-xl border border-gray-100 p-5 sm:p-6 pb-safe sm:pb-6"
+        className="relative w-full max-w-sm bg-white rounded-2xl shadow-xl border border-neutral-100 p-5 sm:p-6 pb-safe sm:pb-6"
       >
         <div className="flex items-start gap-3">
           {destructive && (
-            <div className="shrink-0 w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+            <div className="shrink-0 w-10 h-10 rounded-full bg-danger-50 text-danger-600 flex items-center justify-center">
               <AlertTriangle size={20} aria-hidden />
             </div>
           )}
           <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-semibold text-gray-900">
+            <h2 id={titleId} className="text-base font-semibold text-neutral-900">
               {title}
             </h2>
             {description && (
-              <div id={descId} className="mt-1 text-sm text-gray-600 leading-relaxed">
+              <div id={descId} className="mt-1 text-sm text-neutral-600 leading-relaxed">
                 {description}
               </div>
             )}
@@ -107,7 +107,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="px-4 py-2.5 sm:py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 transition"
+            className="px-4 py-2.5 sm:py-2 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 bg-white hover:bg-neutral-50 disabled:opacity-50 transition"
           >
             {cancelLabel}
           </button>
@@ -116,7 +116,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             onClick={onConfirm}
             disabled={loading}
             className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold text-white shadow-sm disabled:opacity-60 disabled:cursor-wait transition ${
-              destructive ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
+              destructive ? 'bg-danger-600 hover:bg-danger-700' : 'bg-primary-700 hover:bg-primary-800'
             }`}
           >
             {loading && <span className="animate-spin h-3.5 w-3.5 border-2 border-white/40 border-t-white rounded-full" aria-hidden />}

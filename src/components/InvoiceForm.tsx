@@ -364,23 +364,23 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
   // Shared style for item-row inputs: large, dark, medium-weight text so entered values are clearly readable.
   const itemInputClass =
-    'pl-10 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base text-gray-900 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition';
+    'pl-10 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base text-neutral-900 font-medium focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 bg-white rounded-lg p-6 shadow-md">
       <div className="flex justify-end mb-4">
-        <div className="inline-flex rounded-xl bg-gray-100 p-1 shadow-sm">
+        <div className="inline-flex rounded-xl bg-neutral-100 p-1 shadow-sm">
           <button
             type="button"
             onClick={() => handleLanguageChange('id')}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg transition active:scale-95 ${language === 'id' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:text-gray-900'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg transition active:scale-95 ${language === 'id' ? 'bg-primary-700 text-white shadow' : 'text-neutral-600 hover:text-neutral-900'}`}
           >
             ID (Rp)
           </button>
           <button
             type="button"
             onClick={() => handleLanguageChange('en')}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg transition active:scale-95 ${language === 'en' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:text-gray-900'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg transition active:scale-95 ${language === 'en' ? 'bg-primary-700 text-white shadow' : 'text-neutral-600 hover:text-neutral-900'}`}
           >
             EN ($)
           </button>
@@ -394,25 +394,25 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
-          <h3 className="text-lg font-medium text-gray-700">{t('businessInfo')}</h3>
-          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <h3 className="text-lg font-medium text-neutral-700">{t('businessInfo')}</h3>
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
             <div className="flex items-start gap-3">
               {businessLogoSrc && (
-                <img src={businessLogoSrc} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain bg-white border border-gray-100" />
+                <img src={businessLogoSrc} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain bg-white border border-neutral-100" />
               )}
-              <div className="min-w-0 text-sm text-gray-600 leading-relaxed">
-                <p className="font-semibold text-gray-900 truncate">{formData.business.name || '—'}</p>
+              <div className="min-w-0 text-sm text-neutral-600 leading-relaxed">
+                <p className="font-semibold text-neutral-900 truncate">{formData.business.name || '—'}</p>
                 {formData.business.email && <p className="truncate">{formData.business.email}</p>}
                 {formData.business.phone && <p>{formData.business.phone}</p>}
                 {formData.business.address && <p className="whitespace-pre-line">{formData.business.address}</p>}
               </div>
             </div>
-            <div className="mt-3 pt-3 border-t border-gray-200 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-              <Link to="/settings" className="inline-flex items-center gap-1.5 font-medium text-blue-600 hover:text-blue-800">
+            <div className="mt-3 pt-3 border-t border-neutral-200 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <Link to="/settings" className="inline-flex items-center gap-1.5 font-medium text-primary-700 hover:text-primary-900">
                 <SettingsIcon size={14} aria-hidden /> {language === 'id' ? 'Ubah di Pengaturan' : 'Edit in Settings'}
               </Link>
               {initialData?.business && businessOutdated && (
-                <button type="button" onClick={refreshBusiness} className="inline-flex items-center gap-1.5 font-medium text-gray-700 hover:text-gray-900">
+                <button type="button" onClick={refreshBusiness} className="inline-flex items-center gap-1.5 font-medium text-neutral-700 hover:text-neutral-900">
                   <RefreshCw size={14} aria-hidden /> {language === 'id' ? 'Pakai profil bisnis terbaru' : 'Use latest business profile'}
                 </button>
               )}
@@ -421,9 +421,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         </div>
 
         <div className="space-y-4">
-          <h3 className="text-lg font-medium text-gray-700">{t('customerInfo')}</h3>
+          <h3 className="text-lg font-medium text-neutral-700">{t('customerInfo')}</h3>
           <div>
-            <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700">{t('customerName')}</label>
+            <label htmlFor="customer-name" className="block text-sm font-medium text-neutral-700">{t('customerName')}</label>
             <input
               id="customer-name"
               type="text"
@@ -432,12 +432,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               onChange={handleCustomerChange}
               autoComplete="off"
               required
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
               placeholder={t('customerName')}
             />
           </div>
           <div>
-            <label htmlFor="customer-email" className="block text-sm font-medium text-gray-700">{t('email')}</label>
+            <label htmlFor="customer-email" className="block text-sm font-medium text-neutral-700">{t('email')}</label>
             <input
               id="customer-email"
               type="email"
@@ -446,12 +446,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               onChange={handleCustomerChange}
               autoComplete="off"
               required
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
               placeholder="customer@example.com"
             />
           </div>
           <div>
-            <label htmlFor="customer-address" className="block text-sm font-medium text-gray-700">{t('address')}</label>
+            <label htmlFor="customer-address" className="block text-sm font-medium text-neutral-700">{t('address')}</label>
             <textarea
               id="customer-address"
               name="address"
@@ -459,13 +459,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               onChange={handleCustomerChange}
               autoComplete="off"
               required
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
               placeholder={t('address')}
               rows={3}
             />
           </div>
           <div>
-            <label htmlFor="customer-phone" className="block text-sm font-medium text-gray-700">{t('phone')} <span className="text-gray-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
+            <label htmlFor="customer-phone" className="block text-sm font-medium text-neutral-700">{t('phone')} <span className="text-neutral-400 font-normal">({language === 'id' ? 'opsional' : 'optional'})</span></label>
             <input
               id="customer-phone"
               type="tel"
@@ -474,7 +474,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               value={formData.customer.phone || ''}
               onChange={handleCustomerChange}
               autoComplete="off"
-              className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+              className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
               placeholder="+62 812 3456 7890"
             />
           </div>
@@ -483,7 +483,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label htmlFor="invoice-number" className="block text-sm font-medium text-gray-700">{t('invoiceNumber')}</label>
+          <label htmlFor="invoice-number" className="block text-sm font-medium text-neutral-700">{t('invoiceNumber')}</label>
           <input
             id="invoice-number"
             maxLength={60}
@@ -493,12 +493,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             onChange={handleChange}
             placeholder="Otomatis"
             aria-describedby="invoice-number-hint"
-            className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition placeholder:text-gray-400"
+            className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition placeholder:text-neutral-400"
           />
-          <p id="invoice-number-hint" className="mt-1 text-xs text-gray-500">
+          <p id="invoice-number-hint" className="mt-1 text-xs text-neutral-500">
             {numberIsAuto ? (
               nextNumber ? (
-                <>Berikutnya: <span className="inline-block whitespace-nowrap font-mono font-semibold text-gray-700">{nextNumber}</span></>
+                <>Berikutnya: <span className="inline-block whitespace-nowrap font-mono font-semibold text-neutral-700">{nextNumber}</span></>
               ) : (
                 'Nomor berikutnya dipakai saat disimpan.'
               )
@@ -508,7 +508,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           </p>
         </div>
         <div>
-          <label htmlFor="invoice-date" className="block text-sm font-medium text-gray-700">{t('date')}</label>
+          <label htmlFor="invoice-date" className="block text-sm font-medium text-neutral-700">{t('date')}</label>
           <input
             id="invoice-date"
             type="date"
@@ -516,11 +516,11 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             value={formData.date}
             onChange={handleChange}
             required
-            className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+            className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
           />
         </div>
         <div>
-          <label htmlFor="invoice-due-date" className="block text-sm font-medium text-gray-700">{t('dueDate')}</label>
+          <label htmlFor="invoice-due-date" className="block text-sm font-medium text-neutral-700">{t('dueDate')}</label>
           <input
             id="invoice-due-date"
             type="date"
@@ -528,19 +528,19 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             value={formData.dueDate}
             onChange={handleChange}
             required
-            className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+            className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
           />
         </div>
       </div>
 
       {formData.invoiceType === 'pelunasan' && formData.parentInvoiceNumber && (
-        <div className="flex items-start gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-          <div className="flex-shrink-0 w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+        <div className="flex items-start gap-3 bg-success-50 border border-success-200 rounded-xl p-4">
+          <div className="flex-shrink-0 w-9 h-9 rounded-full bg-success-600 text-white flex items-center justify-center">
             <Info size={18} />
           </div>
           <div>
-            <p className="text-sm font-semibold text-emerald-900">{t('pelunasanNote')}</p>
-            <p className="text-xs text-emerald-800 mt-0.5">
+            <p className="text-sm font-semibold text-success-900">{t('pelunasanNote')}</p>
+            <p className="text-xs text-success-800 mt-0.5">
               {t('pelunasanDescription')} (<span className="font-mono">#{formData.parentInvoiceNumber}</span>)
             </p>
           </div>
@@ -548,7 +548,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       )}
 
       <div>
-        <p id="invoice-status-label" className="block text-sm font-medium text-gray-700 mb-2">{t('status')}</p>
+        <p id="invoice-status-label" className="block text-sm font-medium text-neutral-700 mb-2">{t('status')}</p>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2" role="group" aria-labelledby="invoice-status-label">
           {INVOICE_STATUSES.map(value => {
             const active = formData.status === value;
@@ -558,7 +558,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                 key={value}
                 onClick={() => handleStatusChange(value)}
                 aria-pressed={active}
-                className={`px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${active ? `${statusStyle(value).badge} shadow-sm` : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
+                className={`px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${active ? `${statusStyle(value).badge} shadow-sm` : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300'}`}
               >
                 {statusLabel(value, language)}
               </button>
@@ -568,27 +568,27 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       </div>
 
       {formData.status === 'partially_paid' && (
-        <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50 p-5 space-y-4">
+        <div className="rounded-2xl border border-primary-200 bg-primary-50 p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center">
+            <div className="w-9 h-9 rounded-full bg-primary-700 text-white flex items-center justify-center">
               <Wallet size={18} />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-blue-900">{t('downPayment')}</h4>
-              <p className="text-xs text-blue-700/80">
+              <h4 className="text-sm font-semibold text-primary-950">{t('downPayment')}</h4>
+              <p className="text-xs text-primary-800/80">
                 {language === 'id' ? 'Atur uang muka berdasarkan persentase atau nominal tetap.' : 'Set the down payment by percentage or a fixed amount.'}
               </p>
             </div>
           </div>
 
           <div>
-            <p id="dp-mode-label" className="block text-xs font-medium text-blue-900 mb-1.5">{t('downPaymentMode')}</p>
-            <div className="inline-flex rounded-lg bg-white p-1 shadow-sm border border-blue-100" role="group" aria-labelledby="dp-mode-label">
+            <p id="dp-mode-label" className="block text-xs font-medium text-primary-950 mb-1.5">{t('downPaymentMode')}</p>
+            <div className="inline-flex rounded-lg bg-white p-1 shadow-sm border border-primary-100" role="group" aria-labelledby="dp-mode-label">
               <button
                 type="button"
                 onClick={() => handleDpModeChange('percentage')}
                 aria-pressed={formData.downPaymentMode !== 'amount'}
-                className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${formData.downPaymentMode !== 'amount' ? 'bg-blue-600 text-white shadow' : 'text-blue-700 hover:text-blue-900'}`}
+                className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${formData.downPaymentMode !== 'amount' ? 'bg-primary-700 text-white shadow' : 'text-primary-800 hover:text-primary-950'}`}
               >
                 % {t('percentage')}
               </button>
@@ -596,7 +596,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                 type="button"
                 onClick={() => handleDpModeChange('amount')}
                 aria-pressed={formData.downPaymentMode === 'amount'}
-                className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${formData.downPaymentMode === 'amount' ? 'bg-blue-600 text-white shadow' : 'text-blue-700 hover:text-blue-900'}`}
+                className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${formData.downPaymentMode === 'amount' ? 'bg-primary-700 text-white shadow' : 'text-primary-800 hover:text-primary-950'}`}
               >
                 {formData.currency === 'usd' ? '$' : 'Rp'} {t('fixedAmount')}
               </button>
@@ -605,10 +605,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
           {formData.downPaymentMode === 'amount' ? (
             <div>
-              <label htmlFor="dp-amount" className="block text-xs font-medium text-blue-900 mb-1">{t('fixedAmount')}</label>
+              <label htmlFor="dp-amount" className="block text-xs font-medium text-primary-950 mb-1">{t('fixedAmount')}</label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <span className="text-gray-500 text-sm font-medium">
+                  <span className="text-neutral-500 text-sm font-medium">
                     {formData.currency === 'usd' ? '$' : 'Rp'}
                   </span>
                 </div>
@@ -624,17 +624,17 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                   aria-label={t('fixedAmount')}
                   min="0"
                   max={totals.total}
-                  className="pl-10 block w-full rounded-lg border border-blue-200 shadow-sm p-2.5 text-base text-gray-900 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                  className="pl-10 block w-full rounded-lg border border-primary-200 shadow-sm p-2.5 text-base text-neutral-900 font-medium focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
                   placeholder="0"
                 />
               </div>
             </div>
           ) : (
             <div>
-              <label htmlFor="dp-percentage" className="block text-xs font-medium text-blue-900 mb-1">{t('percentage')}</label>
+              <label htmlFor="dp-percentage" className="block text-xs font-medium text-primary-950 mb-1">{t('percentage')}</label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Percent className="h-4 w-4 text-gray-400" />
+                  <Percent className="h-4 w-4 text-neutral-400" />
                 </div>
                 <input
                   id="dp-percentage"
@@ -649,7 +649,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                   min="0"
                   max="100"
                   step="1"
-                  className="pl-10 block w-full rounded-lg border border-blue-200 shadow-sm p-2.5 text-base text-gray-900 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                  className="pl-10 block w-full rounded-lg border border-primary-200 shadow-sm p-2.5 text-base text-neutral-900 font-medium focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
                   placeholder="0"
                 />
               </div>
@@ -659,7 +659,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                     type="button"
                     key={p}
                     onClick={() => setFormData({ ...formData, downPaymentPercentage: p })}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold transition ${formData.downPaymentPercentage === p ? 'bg-blue-600 text-white' : 'bg-white text-blue-700 border border-blue-200 hover:bg-blue-100'}`}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition ${formData.downPaymentPercentage === p ? 'bg-primary-700 text-white' : 'bg-white text-primary-800 border border-primary-200 hover:bg-primary-100'}`}
                   >
                     {p}%
                   </button>
@@ -668,20 +668,20 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-blue-200">
+          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-primary-200">
             <div className="bg-white rounded-lg p-3 shadow-sm">
-              <p className="text-[10px] font-semibold text-blue-700/70 uppercase tracking-wider">{t('dpPreview')}</p>
-              <p className="text-base font-bold text-blue-900 mt-0.5">
+              <p className="text-[10px] font-semibold text-primary-800/70 uppercase tracking-wider">{t('dpPreview')}</p>
+              <p className="text-base font-bold text-primary-950 mt-0.5">
                 {formatCurrency(totals.dpAmount, formData.currency)}
               </p>
-              <p className="text-[10px] text-blue-700/70">{totals.dpPercentage.toFixed(1)}% {language === 'id' ? 'dari total' : 'of total'}</p>
+              <p className="text-[10px] text-primary-800/70">{totals.dpPercentage.toFixed(1)}% {language === 'id' ? 'dari total' : 'of total'}</p>
             </div>
             <div className="bg-white rounded-lg p-3 shadow-sm">
-              <p className="text-[10px] font-semibold text-orange-700/70 uppercase tracking-wider">{t('balanceDue')}</p>
-              <p className="text-base font-bold text-orange-600 mt-0.5">
+              <p className="text-[10px] font-semibold text-warning-700/70 uppercase tracking-wider">{t('balanceDue')}</p>
+              <p className="text-base font-bold text-warning-600 mt-0.5">
                 {formatCurrency(totals.balanceDue, formData.currency)}
               </p>
-              <p className="text-[10px] text-orange-700/70">
+              <p className="text-[10px] text-warning-700/70">
                 {language === 'id' ? 'Total' : 'Total'} {formatCurrency(totals.total, formData.currency)}
               </p>
             </div>
@@ -690,15 +690,15 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       )}
 
       <div>
-        <h3 className="text-lg font-medium text-gray-700 mb-4 flex items-center">
+        <h3 className="text-lg font-medium text-neutral-700 mb-4 flex items-center">
           {t('invoiceItems')}
-          <span className="ml-2 text-xs font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+          <span className="ml-2 text-xs font-normal text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-full">
             {formData.items.length} {formData.items.length === 1 ? 'Item' : 'Items'}
           </span>
         </h3>
 
         {/* Column headers (desktop only) — labels the icon-only fields below */}
-        <div className="hidden md:grid md:grid-cols-12 gap-4 px-4 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-4 mb-2 text-xs font-semibold text-neutral-500 uppercase tracking-wide">
           <div className="md:col-span-4">{t('description')}</div>
           <div className="md:col-span-2">{t('quantity')}</div>
           <div className="md:col-span-3">{t('price')}</div>
@@ -710,14 +710,14 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           {formData.items.map((item, index) => (
             <div
               key={item.id}
-              className="bg-gray-50 rounded-xl p-4 border border-gray-200 transition-all hover:shadow-md hover:border-blue-200 group"
+              className="bg-neutral-50 rounded-xl p-4 border border-neutral-200 transition-all hover:shadow-md hover:border-primary-200 group"
             >
               <div className="flex justify-between items-start mb-4 md:hidden">
-                <span className="text-sm font-medium text-gray-500">Item #{index + 1}</span>
+                <span className="text-sm font-medium text-neutral-500">Item #{index + 1}</span>
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
-                  className="text-red-500 hover:text-red-700 p-1"
+                  className="text-danger-500 hover:text-danger-700 p-1"
                   title={language === 'id' ? 'Hapus item' : 'Delete item'}
                   aria-label={language === 'id' ? 'Hapus item' : 'Delete item'}
                 >
@@ -728,10 +728,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                 {/* Description */}
                 <div className="md:col-span-4">
-                  <label htmlFor={`item-${item.id}-description`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('description')}</label>
+                  <label htmlFor={`item-${item.id}-description`} className="block text-xs font-medium text-neutral-500 mb-1 md:hidden">{t('description')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Tag className="h-4 w-4 text-gray-400" />
+                      <Tag className="h-4 w-4 text-neutral-400" />
                     </div>
                     <input
                       id={`item-${item.id}-description`}
@@ -748,10 +748,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
                 {/* Quantity */}
                 <div className="md:col-span-2">
-                  <label htmlFor={`item-${item.id}-quantity`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('quantity')}</label>
+                  <label htmlFor={`item-${item.id}-quantity`} className="block text-xs font-medium text-neutral-500 mb-1 md:hidden">{t('quantity')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Hash className="h-4 w-4 text-gray-400" />
+                      <Hash className="h-4 w-4 text-neutral-400" />
                     </div>
                     <input
                       id={`item-${item.id}-quantity`}
@@ -772,10 +772,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
                 {/* Price */}
                 <div className="md:col-span-3">
-                  <label htmlFor={`item-${item.id}-price`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('price')}</label>
+                  <label htmlFor={`item-${item.id}-price`} className="block text-xs font-medium text-neutral-500 mb-1 md:hidden">{t('price')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <span className="text-gray-500 sm:text-sm font-medium">
+                      <span className="text-neutral-500 sm:text-sm font-medium">
                         {formData.currency === 'usd' ? '$' : 'Rp'}
                       </span>
                     </div>
@@ -798,10 +798,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
                 {/* Tax */}
                 <div className="md:col-span-2">
-                  <label htmlFor={`item-${item.id}-tax`} className="block text-xs font-medium text-gray-500 mb-1 md:hidden">{t('tax')}</label>
+                  <label htmlFor={`item-${item.id}-tax`} className="block text-xs font-medium text-neutral-500 mb-1 md:hidden">{t('tax')}</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Percent className="h-4 w-4 text-gray-400" />
+                      <Percent className="h-4 w-4 text-neutral-400" />
                     </div>
                     <input
                       id={`item-${item.id}-tax`}
@@ -822,13 +822,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
                 {/* Actions & Total */}
                 <div className="md:col-span-1 flex items-center justify-between md:justify-center h-full pt-1">
-                  <div className="md:hidden font-medium text-gray-700">
+                  <div className="md:hidden font-medium text-neutral-700">
                     {t('total')}: {formatCurrency(item.quantity * item.price, formData.currency)}
                   </div>
                   <button
                     type="button"
                     onClick={() => removeItem(item.id)}
-                    className="hidden md:flex items-center justify-center w-8 h-8 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                    className="hidden md:flex items-center justify-center w-8 h-8 text-neutral-400 hover:text-danger-600 hover:bg-danger-50 rounded-full transition-colors"
                     title={language === 'id' ? 'Hapus item' : 'Delete item'}
                     aria-label={language === 'id' ? 'Hapus item' : 'Delete item'}
                   >
@@ -838,9 +838,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               </div>
 
               {/* Line total (desktop) */}
-              <div className="hidden md:flex justify-end items-center gap-2 mt-3 pt-3 border-t border-gray-200">
-                <span className="text-xs text-gray-500 uppercase tracking-wide">{t('total')}</span>
-                <span className="text-sm font-semibold text-gray-800">{formatCurrency(item.quantity * item.price, formData.currency)}</span>
+              <div className="hidden md:flex justify-end items-center gap-2 mt-3 pt-3 border-t border-neutral-200">
+                <span className="text-xs text-neutral-500 uppercase tracking-wide">{t('total')}</span>
+                <span className="text-sm font-semibold text-neutral-800">{formatCurrency(item.quantity * item.price, formData.currency)}</span>
               </div>
             </div>
           ))}
@@ -849,35 +849,35 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <button
           type="button"
           onClick={addItem}
-          className="mt-4 w-full md:w-auto inline-flex items-center justify-center px-6 py-3 border border-dashed border-gray-300 rounded-xl shadow-sm text-sm font-medium text-gray-600 bg-white hover:bg-gray-50 hover:border-blue-400 hover:text-blue-600 transition-all duration-200"
+          className="mt-4 w-full md:w-auto inline-flex items-center justify-center px-6 py-3 border border-dashed border-neutral-300 rounded-xl shadow-sm text-sm font-medium text-neutral-600 bg-white hover:bg-neutral-50 hover:border-primary-500 hover:text-primary-700 transition-all duration-200"
         >
           <Plus size={18} className="mr-2" /> {t('addItem')}
         </button>
       </div>
 
       <div>
-        <label htmlFor="invoice-notes" className="block text-sm font-medium text-gray-700">{t('bankTransfer')}</label>
+        <label htmlFor="invoice-notes" className="block text-sm font-medium text-neutral-700">{t('bankTransfer')}</label>
         <textarea
           id="invoice-notes"
             maxLength={5000}
           name="notes"
           value={formData.notes}
           onChange={handleChange}
-          className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+          className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
           rows={3}
           placeholder={t('additionalNotes')}
         />
       </div>
 
       <div>
-        <label htmlFor="invoice-terms" className="block text-sm font-medium text-gray-700">{t('termsConditions')}</label>
+        <label htmlFor="invoice-terms" className="block text-sm font-medium text-neutral-700">{t('termsConditions')}</label>
         <textarea
           id="invoice-terms"
             maxLength={5000}
           name="terms"
           value={formData.terms}
           onChange={handleChange}
-          className="mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+          className="mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition"
           rows={3}
           placeholder={t('paymentTerms')}
         />
@@ -887,7 +887,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <button
           type="submit"
           disabled={isLoading}
-          className={`w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-xl shadow-md text-sm font-semibold text-white transition active:scale-[0.98] ${isLoading ? 'bg-blue-400 cursor-not-allowed' : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500`}
+          className={`w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-xl shadow-md text-sm font-semibold text-white transition active:scale-[0.98] ${isLoading ? 'bg-primary-500 cursor-not-allowed' : 'bg-primary-700 hover:bg-primary-800'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-600`}
         >
           {isLoading ? (
             <>

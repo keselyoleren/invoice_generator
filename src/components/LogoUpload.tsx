@@ -71,14 +71,14 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
 
   return (
     <div className="space-y-4">
-      <p id="logo-upload-label" className="block text-sm font-medium text-gray-700">Logo Bisnis</p>
+      <p id="logo-upload-label" className="block text-sm font-medium text-neutral-700">Logo Bisnis</p>
       
       {currentLogo ? (
         <div className="relative inline-block">
           <img 
             src={logoSrc || undefined}
             alt="Business Logo" 
-            className="h-20 w-auto max-w-xs object-contain border border-gray-300 rounded-lg"
+            className="h-20 w-auto max-w-xs object-contain border border-neutral-300 rounded-lg"
             onError={(e) => {
               const target = e.target as HTMLImageElement;
               target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zNSA2NUw1MCA0NUw2NSA2NUgzNVoiIGZpbGw9IiM5Q0EzQUYiLz4KPGNpcmNsZSBjeD0iNDAiIGN5PSIzNSIgcj0iNSIgZmlsbD0iIzlDQTNBRiIvPgo8L3N2Zz4K';
@@ -89,7 +89,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
             onClick={onLogoRemove}
             aria-label="Hapus logo"
             title="Hapus logo"
-            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+            className="absolute -top-2 -right-2 bg-danger-500 text-white rounded-full p-1 hover:bg-danger-600"
           >
             <X size={12} />
           </button>
@@ -97,7 +97,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
       ) : (
         <div
           className={`relative border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-            dragActive ? 'border-blue-400 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+            dragActive ? 'border-primary-500 bg-primary-50' : 'border-neutral-300 hover:border-neutral-400'
           }`}
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
@@ -127,22 +127,22 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           
           {uploading ? (
             <div className="flex flex-col items-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <p className="mt-2 text-sm text-gray-600">Memproses logo…</p>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-700"></div>
+              <p className="mt-2 text-sm text-neutral-600">Memproses logo…</p>
             </div>
           ) : (
             <div className="flex flex-col items-center">
-              <Image className="h-12 w-12 text-gray-400 mb-2" />
-              <p className="text-sm text-gray-600">
-                <span className="font-medium text-blue-600">Klik untuk unggah</span> atau seret ke sini
+              <Image className="h-12 w-12 text-neutral-400 mb-2" />
+              <p className="text-sm text-neutral-600">
+                <span className="font-medium text-primary-700">Klik untuk unggah</span> atau seret ke sini
               </p>
-              <p id="logo-upload-hint" className="text-xs text-gray-500 mt-1">PNG, JPG, SVG hingga 10MB</p>
+              <p id="logo-upload-hint" className="text-xs text-neutral-500 mt-1">PNG, JPG, SVG hingga 10MB</p>
             </div>
           )}
         </div>
       )}
       
-      <div className="text-xs text-gray-500">
+      <div className="text-xs text-neutral-500">
         Logo otomatis dikecilkan (maks. 512px) agar invoice tetap ringan.
       </div>
     </div>

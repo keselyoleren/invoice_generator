@@ -22,12 +22,12 @@ export interface StatusStyle {
 }
 
 const STYLES: Record<DisplayStatus, StatusStyle> = {
-  draft: { badge: 'bg-gray-100 text-gray-700 border-gray-200', dot: 'bg-gray-400' },
-  sent: { badge: 'bg-amber-100 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
-  partially_paid: { badge: 'bg-blue-100 text-blue-800 border-blue-200', dot: 'bg-blue-500' },
-  paid: { badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500' },
-  overdue: { badge: 'bg-red-100 text-red-800 border-red-200', dot: 'bg-red-500' },
-  void: { badge: 'bg-slate-100 text-slate-500 border-slate-200 line-through', dot: 'bg-slate-400' },
+  draft: { badge: 'bg-neutral-100 text-neutral-700 border-neutral-200', dot: 'bg-neutral-400' },
+  sent: { badge: 'bg-warning-100 text-warning-800 border-warning-200', dot: 'bg-warning-500' },
+  partially_paid: { badge: 'bg-info-100 text-info-800 border-info-200', dot: 'bg-info-500' },
+  paid: { badge: 'bg-success-100 text-success-800 border-success-200', dot: 'bg-success-500' },
+  overdue: { badge: 'bg-danger-100 text-danger-800 border-danger-200', dot: 'bg-danger-500' },
+  void: { badge: 'bg-neutral-100 text-neutral-500 border-neutral-200 line-through', dot: 'bg-neutral-400' },
 };
 
 export const statusStyle = (status: DisplayStatus): StatusStyle => STYLES[status];

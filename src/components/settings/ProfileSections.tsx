@@ -14,7 +14,7 @@ export interface SectionProps {
 }
 
 const inputClass =
-  'mt-1 block w-full rounded-lg border border-gray-300 shadow-sm p-2.5 text-base text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-red-400';
+  'mt-1 block w-full rounded-lg border border-neutral-300 shadow-sm p-2.5 text-base text-neutral-900 focus:ring-2 focus:ring-primary-600 focus:border-primary-600 outline-none transition disabled:bg-neutral-50 disabled:text-neutral-500 aria-[invalid=true]:border-danger-400';
 
 interface FieldProps {
   label: string;
@@ -29,12 +29,12 @@ export const Field: React.FC<FieldProps> = ({ label, error, hint, optional, chil
   const msgId = `${id}-msg`;
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-gray-700">
-        {label} {optional && <span className="text-gray-400 font-normal">(opsional)</span>}
+      <label htmlFor={id} className="block text-sm font-medium text-neutral-700">
+        {label} {optional && <span className="text-neutral-400 font-normal">(opsional)</span>}
       </label>
       {children({ id, 'aria-invalid': !!error, 'aria-describedby': error || hint ? msgId : undefined })}
       {(error || hint) && (
-        <p id={msgId} className={`mt-1 text-xs ${error ? 'text-red-600' : 'text-gray-500'}`}>
+        <p id={msgId} className={`mt-1 text-xs ${error ? 'text-danger-600' : 'text-neutral-500'}`}>
           {error || hint}
         </p>
       )}
@@ -95,13 +95,13 @@ export const BankAccountsSection: React.FC<SectionProps> = ({ profile, onChange,
   return (
     <div className="space-y-3">
       {accounts.length === 0 && (
-        <p className="text-sm text-gray-500 bg-gray-50 border border-dashed border-gray-200 rounded-xl p-4 text-center">
+        <p className="text-sm text-neutral-500 bg-neutral-50 border border-dashed border-neutral-200 rounded-xl p-4 text-center">
           Belum ada rekening. Rekening akan otomatis tercantum di catatan pembayaran invoice.
         </p>
       )}
       {accounts.map((account, i) => (
-        <fieldset key={i} className="rounded-xl border border-gray-200 p-3 sm:p-4" aria-invalid={!!errors[`bank.${i}`]}>
-          <legend className="px-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">Rekening {i + 1}</legend>
+        <fieldset key={i} className="rounded-xl border border-neutral-200 p-3 sm:p-4" aria-invalid={!!errors[`bank.${i}`]}>
+          <legend className="px-1 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Rekening {i + 1}</legend>
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_1.4fr_auto] gap-3 items-end">
             <Field label="Bank">
               {p => <input {...p} value={account.bank} onChange={e => update(i, 'bank', e.target.value)} disabled={readOnly} className={inputClass} placeholder="BCA" />}
@@ -120,20 +120,20 @@ export const BankAccountsSection: React.FC<SectionProps> = ({ profile, onChange,
                 onClick={() => remove(i)}
                 aria-label={`Hapus rekening ${i + 1}`}
                 title="Hapus rekening"
-                className="justify-self-end sm:mb-1 p-2.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition"
+                className="justify-self-end sm:mb-1 p-2.5 rounded-lg text-neutral-400 hover:text-danger-600 hover:bg-danger-50 transition"
               >
                 <Trash2 size={18} aria-hidden />
               </button>
             )}
           </div>
-          {errors[`bank.${i}`] && <p className="mt-2 text-xs text-red-600">{errors[`bank.${i}`]}</p>}
+          {errors[`bank.${i}`] && <p className="mt-2 text-xs text-danger-600">{errors[`bank.${i}`]}</p>}
         </fieldset>
       ))}
       {!readOnly && accounts.length < MAX_BANK_ACCOUNTS && (
         <button
           type="button"
           onClick={add}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-gray-300 text-sm font-medium text-gray-700 hover:border-blue-400 hover:text-blue-700 transition"
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-neutral-300 text-sm font-medium text-neutral-700 hover:border-primary-500 hover:text-primary-800 transition"
         >
           <Plus size={16} aria-hidden /> Tambah rekening
         </button>
@@ -151,8 +151,8 @@ export const InvoiceDefaultsSection: React.FC<SectionProps> = ({ profile, onChan
   return (
     <div className="space-y-4">
       <div>
-        <p id={langId} className="block text-sm font-medium text-gray-700">Bahasa &amp; mata uang</p>
-        <div className="mt-1 inline-flex rounded-xl bg-gray-100 p-1" role="group" aria-labelledby={langId}>
+        <p id={langId} className="block text-sm font-medium text-neutral-700">Bahasa &amp; mata uang</p>
+        <div className="mt-1 inline-flex rounded-xl bg-neutral-100 p-1" role="group" aria-labelledby={langId}>
           {([
             { language: 'id', currency: 'idr', label: 'Indonesia (Rp)' },
             { language: 'en', currency: 'usd', label: 'English ($)' },
@@ -165,7 +165,7 @@ export const InvoiceDefaultsSection: React.FC<SectionProps> = ({ profile, onChan
                 disabled={readOnly}
                 aria-pressed={active}
                 onClick={() => setDefaults({ language: opt.language, currency: opt.currency })}
-                className={`px-4 py-2 text-sm font-semibold rounded-lg transition ${active ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:text-gray-900'} disabled:cursor-not-allowed`}
+                className={`px-4 py-2 text-sm font-semibold rounded-lg transition ${active ? 'bg-primary-700 text-white shadow' : 'text-neutral-600 hover:text-neutral-900'} disabled:cursor-not-allowed`}
               >
                 {opt.label}
               </button>
@@ -235,7 +235,7 @@ export const InvoiceNumberingSection: React.FC<SectionProps> = ({ profile, onCha
               key={preset.format}
               type="button"
               onClick={() => set(preset)}
-              className={`px-2.5 py-1 rounded-lg border text-xs font-mono transition ${n.format === preset.format ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+              className={`px-2.5 py-1 rounded-lg border text-xs font-mono transition ${n.format === preset.format ? 'border-primary-600 bg-primary-50 text-primary-800' : 'border-neutral-200 text-neutral-600 hover:border-neutral-300'}`}
             >
               {preset.format}
             </button>
@@ -252,8 +252,8 @@ export const InvoiceNumberingSection: React.FC<SectionProps> = ({ profile, onCha
         )}
       </Field>
       {example && (
-        <p className="text-sm text-gray-600" data-testid="numbering-example">
-          Contoh: <span className="font-mono font-semibold text-gray-900">{example}</span>
+        <p className="text-sm text-neutral-600" data-testid="numbering-example">
+          Contoh: <span className="font-mono font-semibold text-neutral-900">{example}</span>
         </p>
       )}
     </div>

@@ -20,7 +20,7 @@ const SUBMIT: Record<EmailAuthMode, { idle: string; busy: string }> = {
 };
 
 const inputClass =
-  'mt-1 block w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50';
+  'mt-1 block w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-base shadow-sm outline-none transition focus:border-primary-600 focus:ring-2 focus:ring-primary-600 disabled:bg-neutral-50';
 
 interface EmailAuthFormProps {
   /** Disables the form while another sign-in (Google) is running. */
@@ -92,15 +92,15 @@ const EmailAuthForm = ({ disabled = false, onBusyChange }: EmailAuthFormProps) =
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3.5" aria-labelledby="email-auth-title">
-      <h3 id="email-auth-title" className="text-sm font-semibold text-gray-900">{TITLES[mode]}</h3>
+      <h3 id="email-auth-title" className="text-sm font-semibold text-neutral-900">{TITLES[mode]}</h3>
 
       {mode === 'reset' && (
-        <p className="text-xs text-gray-600">Masukkan email akun Anda. Kami kirim link untuk membuat password baru.</p>
+        <p className="text-xs text-neutral-600">Masukkan email akun Anda. Kami kirim link untuk membuat password baru.</p>
       )}
 
       {mode === 'signup' && (
         <div>
-          <label htmlFor="auth-name" className="block text-sm font-medium text-gray-700">Nama</label>
+          <label htmlFor="auth-name" className="block text-sm font-medium text-neutral-700">Nama</label>
           <input
             id="auth-name"
             type="text"
@@ -115,7 +115,7 @@ const EmailAuthForm = ({ disabled = false, onBusyChange }: EmailAuthFormProps) =
       )}
 
       <div>
-        <label htmlFor="auth-email" className="block text-sm font-medium text-gray-700">Email</label>
+        <label htmlFor="auth-email" className="block text-sm font-medium text-neutral-700">Email</label>
         <input
           id="auth-email"
           type="email"
@@ -132,9 +132,9 @@ const EmailAuthForm = ({ disabled = false, onBusyChange }: EmailAuthFormProps) =
       {mode !== 'reset' && (
         <div>
           <div className="flex items-center justify-between">
-            <label htmlFor="auth-password" className="block text-sm font-medium text-gray-700">Password</label>
+            <label htmlFor="auth-password" className="block text-sm font-medium text-neutral-700">Password</label>
             {mode === 'signin' && (
-              <button type="button" onClick={() => switchMode('reset')} className="text-xs font-medium text-blue-600 hover:underline">
+              <button type="button" onClick={() => switchMode('reset')} className="text-xs font-medium text-primary-700 hover:underline">
                 Lupa password?
               </button>
             )}
@@ -155,42 +155,42 @@ const EmailAuthForm = ({ disabled = false, onBusyChange }: EmailAuthFormProps) =
               onClick={() => setShowPassword(s => !s)}
               aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
               aria-pressed={showPassword}
-              className="absolute inset-y-0 right-0 mt-1 flex items-center px-3 text-gray-500 hover:text-gray-700"
+              className="absolute inset-y-0 right-0 mt-1 flex items-center px-3 text-neutral-500 hover:text-neutral-700"
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
           {mode === 'signup' && (
-            <p id="auth-password-hint" className="mt-1 text-xs text-gray-500">Minimal {MIN_PASSWORD} karakter.</p>
+            <p id="auth-password-hint" className="mt-1 text-xs text-neutral-500">Minimal {MIN_PASSWORD} karakter.</p>
           )}
         </div>
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p role="alert" className="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">{error}</p>
       )}
       {notice && (
-        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
+        <p role="status" className="rounded-lg border border-success-200 bg-success-50 px-3 py-2 text-sm text-success-800">{notice}</p>
       )}
 
       <button
         type="submit"
         disabled={locked}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-60"
       >
         {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
         {busy ? SUBMIT[mode].busy : SUBMIT[mode].idle}
       </button>
 
-      <p className="text-center text-xs text-gray-600">
+      <p className="text-center text-xs text-neutral-600">
         {mode === 'signin' && (
-          <>Belum punya akun? <button type="button" onClick={() => switchMode('signup')} className="font-semibold text-blue-600 hover:underline">Daftar</button></>
+          <>Belum punya akun? <button type="button" onClick={() => switchMode('signup')} className="font-semibold text-primary-700 hover:underline">Daftar</button></>
         )}
         {mode === 'signup' && (
-          <>Sudah punya akun? <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-blue-600 hover:underline">Masuk</button></>
+          <>Sudah punya akun? <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-primary-700 hover:underline">Masuk</button></>
         )}
         {mode === 'reset' && (
-          <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-blue-600 hover:underline">Kembali ke halaman masuk</button>
+          <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-primary-700 hover:underline">Kembali ke halaman masuk</button>
         )}
       </p>
     </form>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, FileText } from 'lucide-react';
+import { Check } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
@@ -76,29 +77,27 @@ const Onboarding: React.FC = () => {
   const sectionProps = { profile, onChange: setProfile, errors };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 px-3 py-6 sm:py-12">
+    <div className="min-h-screen bg-neutral-50 px-3 py-6 sm:py-12">
       <div className="mx-auto max-w-xl">
-        <div className="flex items-center gap-2 text-blue-700 font-semibold">
-          <FileText size={20} aria-hidden /> Invoice Generator
-        </div>
+        <BrandLogo className="text-lg" markClassName="h-7 w-7" />
 
         <ol className="mt-6 flex items-center gap-2" aria-label="Langkah">
           {STEPS.map((s, i) => (
             <li key={s.title} className="flex-1" aria-current={i === step ? 'step' : undefined}>
-              <div className={`h-1.5 rounded-full ${i <= step ? 'bg-blue-600' : 'bg-gray-200'}`} />
+              <div className={`h-1.5 rounded-full ${i <= step ? 'bg-primary-700' : 'bg-neutral-200'}`} />
               <span className="sr-only">{`Langkah ${i + 1}: ${s.title}${i < step ? ' (selesai)' : ''}`}</span>
             </li>
           ))}
         </ol>
 
-        <div className="mt-6 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-7">
-          <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider">Langkah {step + 1} dari {STEPS.length}</p>
-          <h1 ref={headingRef} tabIndex={-1} className="mt-1 text-xl sm:text-2xl font-bold text-gray-900 outline-none">
+        <div className="mt-6 bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 sm:p-7">
+          <p className="text-xs font-semibold text-primary-700 uppercase tracking-wider">Langkah {step + 1} dari {STEPS.length}</p>
+          <h1 ref={headingRef} tabIndex={-1} className="mt-1 text-xl sm:text-2xl font-bold text-neutral-900 outline-none">
             {STEPS[step].title}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">{STEPS[step].description}</p>
+          <p className="mt-1 text-sm text-neutral-500">{STEPS[step].description}</p>
           {step === 0 && prefilled && (
-            <p className="mt-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2">
+            <p className="mt-3 text-sm text-success-800 bg-success-50 border border-success-100 rounded-xl px-3 py-2">
               Kami sudah mengisi data dari invoice terakhir Anda. Periksa dan sesuaikan bila perlu.
             </p>
           )}
@@ -110,16 +109,16 @@ const Onboarding: React.FC = () => {
           </div>
 
           <div className="mt-8 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-            <button type="button" onClick={skip} disabled={busy} className="text-sm font-medium text-gray-500 hover:text-gray-800 disabled:opacity-50">
+            <button type="button" onClick={skip} disabled={busy} className="text-sm font-medium text-neutral-500 hover:text-neutral-800 disabled:opacity-50">
               Lewati, atur nanti
             </button>
             <div className="flex gap-2">
               {step > 0 && (
-                <button type="button" onClick={() => { setErrors({}); setStep(s => s - 1); }} disabled={busy} className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                <button type="button" onClick={() => { setErrors({}); setStep(s => s - 1); }} disabled={busy} className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition">
                   Kembali
                 </button>
               )}
-              <button type="button" onClick={next} disabled={busy} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 transition">
+              <button type="button" onClick={next} disabled={busy} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-60 transition">
                 {last ? (<><Check size={16} aria-hidden /> {busy ? 'Menyimpan…' : 'Selesai'}</>) : 'Lanjut'}
               </button>
             </div>
