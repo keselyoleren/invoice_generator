@@ -30,3 +30,15 @@ describe('formatDate', () => {
     expect(shortFormatDate('2026-12-03', 'en')).toBe('Dec 3, 2026');
   });
 });
+
+describe('data from older versions', () => {
+  it('does not throw on invalid dates, upper-case currencies or missing amounts', () => {
+    expect(formatDate('', 'id')).toBe('-');
+    expect(formatDate('2026-00-01', 'id')).toBe('-');
+    expect(shortFormatDate('bukan tanggal', 'en')).toBe('-');
+    expect(formatDate('2026-12-03', 'ID' as 'id')).toBe('3 Desember 2026');
+    expect(formatCurrency(1500, 'IDR' as 'idr')).toBe(formatCurrency(1500, 'idr'));
+    expect(formatCurrency(2, 'USD' as 'usd')).toBe(formatCurrency(2, 'usd'));
+    expect(formatCurrency(undefined as unknown as number, 'idr')).toBe(formatCurrency(0, 'idr'));
+  });
+});

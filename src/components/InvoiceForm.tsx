@@ -495,6 +495,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           <label htmlFor="invoice-number" className="block text-sm font-medium text-gray-700">{t('invoiceNumber')}</label>
           <input
             id="invoice-number"
+            maxLength={60}
             type="text"
             name="invoiceNumber"
             value={formData.invoiceNumber}
@@ -871,6 +872,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <label htmlFor="invoice-notes" className="block text-sm font-medium text-gray-700">{t('bankTransfer')}</label>
         <textarea
           id="invoice-notes"
+            maxLength={5000}
           name="notes"
           value={formData.notes}
           onChange={handleChange}
@@ -884,6 +886,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <label htmlFor="invoice-terms" className="block text-sm font-medium text-gray-700">{t('termsConditions')}</label>
         <textarea
           id="invoice-terms"
+            maxLength={5000}
           name="terms"
           value={formData.terms}
           onChange={handleChange}

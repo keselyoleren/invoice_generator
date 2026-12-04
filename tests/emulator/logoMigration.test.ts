@@ -129,6 +129,28 @@ describe('migrateLogos', () => {
 });
 
 describe('saveOrganizationProfile with a new logo', () => {
+  it('does not put back an old logo path that the migration already replaced', async () => {
+    const { db, user } = await signIn();
+    await seedLegacy(user.uid, [PATH_LOGO]);
+    const { orgId } = await bootstrapWorkspace(db, user);
+    // A form opened before the migration still holds the old path.
+    const before = (await getDoc(doc(db, `organizations/${orgId}`))).data() as Organization;
+    await migrateLogos(db, orgId, user.uid, fakeToDataUrl);
+    await saveOrganizationProfile(db, orgId, user.uid, { ...profileFromOrganization(before), name: 'Baru' });
+    const after = (await getDoc(doc(db, `organizations/${orgId}`))).data() as Organization;
+    expect(after.name).toBe('Baru');
+    expect(after.logo).toMatch(/^asset:/);
+  });
+
+  it('removes the logo when cleared', async () => {
+    const { db, user } = await signIn();
+    await seedLegacy(user.uid, [PATH_LOGO]);
+    const { orgId } = await bootstrapWorkspace(db, user);
+    const org = (await getDoc(doc(db, `organizations/${orgId}`))).data() as Organization;
+    await saveOrganizationProfile(db, orgId, user.uid, { ...profileFromOrganization(org), logo: '' });
+    expect(((await getDoc(doc(db, `organizations/${orgId}`))).data() as Organization).logo).toBe('');
+  });
+
   it('stores the upload as an asset and keeps only the reference', async () => {
     const { db, user } = await signIn();
     const { orgId } = await bootstrapWorkspace(db, user);

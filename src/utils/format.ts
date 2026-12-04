@@ -20,14 +20,16 @@ const currencyFormats: Record<string, FormatOptions> = {
   }
 };
 
+// Tolerant of data from older app versions (currency 'IDR'/'USD', missing amounts):
+// one odd invoice must not break a whole list.
 export const formatCurrency = (amount: number, currency: 'idr' | 'usd' = 'idr'): string => {
-  const options = currencyFormats[currency];
+  const options = currencyFormats[String(currency || '').toLowerCase()] ?? currencyFormats.idr;
   return new Intl.NumberFormat(options.locale, {
     style: 'currency',
     currency: options.currency,
     minimumFractionDigits: options.minimumFractionDigits,
     maximumFractionDigits: options.maximumFractionDigits
-  }).format(amount);
+  }).format(Number.isFinite(Number(amount)) ? Number(amount) : 0);
 };
 
 interface DateFormatOptions {
@@ -67,14 +69,16 @@ const shortDateFormats: Record<string, DateFormatOptions> = {
   }
 };
 
-export const formatDate = (dateString: string, language: 'id' | 'en' = 'id'): string => {
-  const options = dateFormats[language];
+const formatWith = (formats: Record<string, DateFormatOptions>, dateString: string, language: string) => {
+  const options = formats[language] ?? formats.id;
   const date = new Date(dateString);
+  // Missing or invalid dates (possible in invoices from older versions) show as a dash.
+  if (!dateString || Number.isNaN(date.getTime())) return '-';
   return new Intl.DateTimeFormat(options.locale, options).format(date);
 };
 
-export const shortFormatDate = (dateString: string, language: 'id' | 'en' = 'id'): string => {
-  const options = shortDateFormats[language];
-  const date = new Date(dateString);
-  return new Intl.DateTimeFormat(options.locale, options).format(date);
-};
+export const formatDate = (dateString: string, language: 'id' | 'en' = 'id'): string =>
+  formatWith(dateFormats, dateString, language);
+
+export const shortFormatDate = (dateString: string, language: 'id' | 'en' = 'id'): string =>
+  formatWith(shortDateFormats, dateString, language);

@@ -5,7 +5,42 @@ import { createTestEnv } from './setup';
 let env: RulesTestEnvironment;
 
 const ORG = 'org1';
-const org = { name: 'Klei Mate', plan: 'free', ownerId: 'owner', createdAt: 't', updatedAt: 't' };
+const org = {
+  name: 'Klei Mate',
+  email: '',
+  phone: '',
+  address: '',
+  logo: '',
+  bankAccounts: [],
+  defaults: { currency: 'idr', language: 'id', notes: '', terms: '', dueDays: 30 },
+  plan: 'free',
+  ownerId: 'owner',
+  createdAt: 't',
+  updatedAt: 't',
+};
+
+/** A complete, valid workspace invoice. */
+const invoice = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+  invoiceNumber: 'INV/2026/12/0001',
+  invoiceNumberKey: 'inv/2026/12/0001',
+  date: '2026-12-03',
+  dueDate: '2026-12-17',
+  customer: { name: 'C', email: '', address: '' },
+  business: { name: 'B', email: '', address: '' },
+  items: [{ id: 'a', description: 'Mug', quantity: 1, price: 100 }],
+  notes: '',
+  terms: '',
+  status: 'Belum Terbayar',
+  subtotal: 100,
+  taxTotal: 0,
+  total: 100,
+  currency: 'idr',
+  language: 'id',
+  createdAt: 't',
+  updatedAt: 't',
+  createdBy,
+  ...extra,
+});
 
 const db = (uid?: string) => (uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore());
 
@@ -25,7 +60,7 @@ beforeEach(async () => {
     for (const [uid, role] of [['owner', 'owner'], ['admin', 'admin'], ['staff', 'staff'], ['viewer', 'viewer']]) {
       await f.doc(`organizations/${ORG}/members/${uid}`).set({ role });
     }
-    await f.doc(`organizations/${ORG}/invoices/inv1`).set({ createdBy: 'staff', total: 100 });
+    await f.doc(`organizations/${ORG}/invoices/inv1`).set(invoice('staff'));
     await f.doc('invoices/legacy1').set({ userId: 'owner', total: 5 });
   });
 });
@@ -105,7 +140,7 @@ describe('members', () => {
 });
 
 describe('workspace invoices', () => {
-  const inv = (createdBy: string) => ({ createdBy, total: 1 });
+  const inv = (createdBy: string) => invoice(createdBy);
 
   it('are readable by members only', async () => {
     await assertSucceeds(db('viewer').collection(`organizations/${ORG}/invoices`).get());
@@ -132,6 +167,177 @@ describe('workspace invoices', () => {
     await assertFails(db('staff').doc(`organizations/${ORG}/invoices/inv1`).delete());
     await assertFails(db('viewer').doc(`organizations/${ORG}/invoices/inv1`).delete());
     await assertSucceeds(db('admin').doc(`organizations/${ORG}/invoices/inv1`).delete());
+  });
+});
+
+describe('isolation between workspaces', () => {
+  // bob owns orgB; the members of ORG have no role there, and bob none in ORG.
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const f = ctx.firestore();
+      await f.doc('organizations/orgB').set({ ...org, name: 'Toko B', ownerId: 'bob' });
+      await f.doc('organizations/orgB/members/bob').set({ role: 'owner' });
+      await f.doc('organizations/orgB/invoices/b1').set(invoice('bob'));
+      await f.doc('organizations/orgB/assets/logoB').set({ kind: 'logo', dataUrl: 'data:image/png;base64,AA', contentType: 'image/png', createdAt: 't', createdBy: 'bob' });
+      await f.doc('organizations/orgB/counters/invoice-2026-12').set({ seq: 3, updatedAt: 't' });
+    });
+  });
+
+  it('a user cannot read another workspace', async () => {
+    for (const uid of ['owner', 'admin', 'staff', 'viewer']) {
+      await assertFails(db(uid).doc('organizations/orgB').get());
+      await assertFails(db(uid).collection('organizations/orgB/invoices').get());
+      await assertFails(db(uid).doc('organizations/orgB/invoices/b1').get());
+      await assertFails(db(uid).collection('organizations/orgB/members').get());
+      await assertFails(db(uid).doc('organizations/orgB/assets/logoB').get());
+      await assertFails(db(uid).doc('organizations/orgB/counters/invoice-2026-12').get());
+    }
+    await assertFails(db('bob').collection(`organizations/${ORG}/invoices`).get());
+    await assertFails(db('bob').doc(`organizations/${ORG}`).get());
+  });
+
+  it('a user cannot write into another workspace', async () => {
+    await assertFails(db('owner').collection('organizations/orgB/invoices').add(invoice('owner')));
+    await assertFails(db('owner').doc('organizations/orgB/invoices/b1').update({ notes: 'x' }));
+    await assertFails(db('owner').doc('organizations/orgB/invoices/b1').delete());
+    await assertFails(db('owner').doc('organizations/orgB').update({ name: 'Diambil' }));
+    await assertFails(db('owner').doc('organizations/orgB/counters/invoice-2026-12').set({ seq: 4, updatedAt: 't' }));
+    await assertFails(db('owner').doc('organizations/orgB/assets/x').set({ kind: 'logo', dataUrl: 'data:image/png;base64,AA', contentType: 'image/png', createdAt: 't', createdBy: 'owner' }));
+    for (const role of ['owner', 'admin', 'staff', 'viewer']) {
+      await assertFails(db('owner').doc('organizations/orgB/members/owner').set({ role }));
+    }
+  });
+
+  it('a workspace cannot point its logo at another workspace', async () => {
+    await assertFails(db('owner').doc(`organizations/${ORG}`).update({ logo: 'asset:orgB/logoB' }));
+  });
+
+  it('signed-out visitors see nothing', async () => {
+    await assertFails(db().doc(`organizations/${ORG}`).get());
+    await assertFails(db().collection(`organizations/${ORG}/invoices`).get());
+    await assertFails(db().doc('users/owner').get());
+  });
+});
+
+describe('invoice schema', () => {
+  const col = () => db('staff').collection(`organizations/${ORG}/invoices`);
+
+  it('accepts a complete invoice and the optional fields the app writes', async () => {
+    await assertSucceeds(col().add(invoice('staff')));
+    await assertSucceeds(col().add(invoice('staff', {
+      status: 'Dp', downPaymentMode: 'amount', downPaymentAmount: 50, downPaymentPercentage: 50, balanceDue: 50,
+      invoiceType: 'pelunasan', parentInvoiceId: 'inv1', parentInvoiceNumber: 'INV/2026/12/0001', currency: 'usd', language: 'en',
+    })));
+  });
+
+  it('rejects unknown fields, bad values and missing required fields', async () => {
+    const bad: Record<string, unknown>[] = [
+      { hacked: true },
+      { status: 'Dibayar' },
+      { status: 'paid' },
+      { currency: 'IDR' },
+      { currency: 'eur' },
+      { language: 'fr' },
+      { invoiceNumber: '' },
+      { invoiceNumber: 'X'.repeat(61) },
+      { items: 'banyak' },
+      { items: Array.from({ length: 201 }, (_, i) => ({ id: String(i) })) },
+      { total: '100' },
+      { downPaymentMode: 'half' },
+      { invoiceType: 'gratis' },
+      { notes: 'x'.repeat(5001) },
+      { customer: 'C' },
+    ];
+    for (const extra of bad) {
+      await assertFails(col().add(invoice('staff', extra)));
+    }
+    for (const key of ['invoiceNumber', 'date', 'dueDate', 'customer', 'business', 'items', 'status', 'currency', 'language', 'createdAt']) {
+      const data: Record<string, unknown> = invoice('staff');
+      delete data[key];
+      await assertFails(col().add(data));
+    }
+  });
+
+  it('keeps updates within the schema; createdAt is fixed', async () => {
+    const ref = db('staff').doc(`organizations/${ORG}/invoices/inv1`);
+    await assertSucceeds(ref.update({ status: 'Lunas', notes: 'ok', updatedAt: 'u' }));
+    await assertFails(ref.update({ hacked: true }));
+    await assertFails(ref.update({ status: 'paid' }));
+    await assertFails(ref.update({ total: 'banyak' }));
+    await assertFails(ref.update({ createdAt: 'lain' }));
+  });
+
+  it('lets invoices from the first app version be edited without forcing new values', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await ctx.firestore().doc(`organizations/${ORG}/invoices/old`).set(
+        invoice('staff', { status: 'paid', currency: 'IDR', template: 'modern' })
+      );
+    });
+    const ref = db('staff').doc(`organizations/${ORG}/invoices/old`);
+    await assertSucceeds(ref.update({ notes: 'diedit' }));
+    await assertSucceeds(ref.update({ 'business.logo': 'asset:org1/abc' }));
+    await assertFails(ref.update({ status: 'sent' }));
+    await assertSucceeds(ref.update({ status: 'Lunas', currency: 'idr' }));
+  });
+});
+
+describe('workspace schema', () => {
+  const ref = (uid = 'owner') => db(uid).doc(`organizations/${ORG}`);
+
+  it('accepts what Settings and onboarding write', async () => {
+    await assertSucceeds(ref().update({
+      name: 'Toko Sinar', email: 'a@b.c', phone: '0811', address: 'Jl. A',
+      bankAccounts: [{ bank: 'BCA', accountNumber: '123', accountName: 'A' }],
+      defaults: { currency: 'usd', language: 'en', notes: 'n', terms: 't', dueDays: 14 },
+      numbering: { format: 'INV/{YYYY}/{MM}/{SEQ:4}', reset: 'monthly' },
+      logo: 'asset:org1/abc123', updatedAt: 'u', onboardingCompletedAt: 'u',
+    }));
+    await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u' }));
+  });
+
+  it('rejects unknown fields and invalid values', async () => {
+    const bad: Record<string, unknown>[] = [
+      { hacked: true },
+      { name: '' },
+      { name: 'x'.repeat(121) },
+      { bankAccounts: Array.from({ length: 6 }, () => ({ bank: 'B', accountNumber: '1', accountName: 'A' })) },
+      { defaults: { ...org.defaults, dueDays: 400 } },
+      { defaults: { ...org.defaults, dueDays: 1.5 } },
+      { defaults: { ...org.defaults, currency: 'IDR' } },
+      { defaults: { ...org.defaults, extra: 1 } },
+      { numbering: { format: 'INV-{YYYY}', reset: 'yearly' } },
+      { numbering: { format: 'INV-{SEQ}', reset: 'weekly' } },
+      { logo: 'data:image/png;base64,AAAA' },
+      { logo: 'https://example.com/logo.png' },
+      { createdAt: 'lain' },
+    ];
+    for (const patch of bad) {
+      await assertFails(ref().update(patch));
+    }
+  });
+
+  it('keeps an older inline logo while other fields change', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await ctx.firestore().doc(`organizations/${ORG}`).update({ logo: '/img/logo_keli_mate.jpeg' });
+    });
+    await assertSucceeds(ref().update({ name: 'Klei Mate Studio' }));
+  });
+
+  it('rejects a new workspace with unexpected fields', async () => {
+    const f = db('new');
+    const batch = f.batch();
+    batch.set(f.doc('organizations/org3'), { ...org, ownerId: 'new', hacked: true });
+    batch.set(f.doc('organizations/org3/members/new'), { role: 'owner' });
+    await assertFails(batch.commit());
+  });
+});
+
+describe('user profile schema', () => {
+  it('accepts known fields only', async () => {
+    await assertSucceeds(db('u1').doc('users/u1').set({ activeOrgId: 'o', email: 'e', displayName: 'd', createdAt: 't' }));
+    await assertSucceeds(db('u1').doc('users/u1').set({ legacyMigratedAt: 't' }, { merge: true }));
+    await assertFails(db('u1').doc('users/u1').set({ isAdmin: true }, { merge: true }));
+    await assertFails(db('u2').doc('users/u2').set({ activeOrgId: 'o', role: 'owner' }));
   });
 });
 
