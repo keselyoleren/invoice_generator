@@ -3,13 +3,17 @@ import { InvoiceProvider } from './context/InvoiceContext';
 import { AuthProvider } from './context/AuthContext';
 import { OrgProvider } from './context/OrgContext';
 import { ToastProvider } from './context/ToastContext';
+import { CustomerProvider } from './context/CustomerContext';
 import Dashboard from './pages/Dashboard';
 import InvoiceList from './pages/InvoiceList';
 import CreateInvoice from './pages/CreateInvoice';
 import EditInvoice from './pages/EditInvoice';
+import InvoiceView from './pages/InvoiceView';
 import Login from './pages/Login';
 import Settings from './pages/Settings';
 import Onboarding from './pages/Onboarding';
+import Customers from './pages/Customers';
+import CustomerDetail from './pages/CustomerDetail';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
 import { ROUTES } from './config/navigation';
@@ -27,6 +31,7 @@ function App() {
         <ToastProvider>
           <OrgProvider>
             <InvoiceProvider>
+              <CustomerProvider>
               <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route
@@ -47,13 +52,17 @@ function App() {
                   <Route index element={<Dashboard />} />
                   <Route path="invoices" element={<InvoiceList />} />
                   <Route path="invoices/new" element={<CreateInvoice />} />
+                  <Route path="invoices/:id" element={<InvoiceView />} />
                   <Route path="invoices/:id/edit" element={<EditInvoice />} />
+                  <Route path="customers" element={<Customers />} />
+                  <Route path="customers/:id" element={<CustomerDetail />} />
                   <Route path="settings" element={<Settings />} />
                 </Route>
                 <Route path="/create" element={<Navigate to={ROUTES.newInvoice} replace />} />
                 <Route path="/edit/:id" element={<LegacyEditRedirect />} />
                 <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
               </Routes>
+              </CustomerProvider>
             </InvoiceProvider>
           </OrgProvider>
         </ToastProvider>

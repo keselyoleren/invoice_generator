@@ -94,3 +94,11 @@ Semua halaman setelah login dibungkus `AppLayout` (`src/components/layout`):
 - **Menu** didefinisikan di `src/config/navigation.ts`. Tambahkan menu di sana hanya jika halamannya sudah ada; jangan tampilkan menu "segera hadir".
 - **Bar yang menempel di bawah halaman** (misalnya tombol Simpan di Pengaturan) memakai `bottom-[var(--app-bottom)]` dan `lg:left-64` agar tidak tertutup bottom nav atau sidebar.
 - **Halaman di dalam shell** cukup memakai `PageHeader` dan pembungkus `mx-auto max-w-* px-3 py-5 sm:px-6 sm:py-8`, tanpa `min-h-screen`.
+
+## Form
+
+- **Validasi:** form memakai `react-hook-form` + `zod`. Skema ditaruh di samping form-nya (`invoice-form/schema.ts`, `customers/customerSchema.ts`), dan batas panjangnya sama dengan `firestore.rules`.
+- **Pesan error:** tampil di bawah field lewat `Field error=…` dan memakai bahasa sehari-hari ("Isi nama pelanggan."). Saat disimpan, fokus pindah ke field pertama yang bermasalah.
+- **Nominal uang:** pakai `CurrencyInput` (pemisah ribuan `1.500.000`), bukan `type="number"`.
+- **Ukuran file:** satu komponen maksimal sekitar 300 baris. Form panjang dipecah per section (lihat `src/components/invoice-form/`).
+- **Isian yang belum disimpan:** form invoice menyimpannya di `localStorage` perangkat (`useDraftAutosave`) dan menawarkan untuk memulihkannya saat halaman dibuka lagi.

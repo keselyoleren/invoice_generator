@@ -17,7 +17,7 @@ import { allocateInvoiceNumber, InvoiceNumberTakenError, isInvoiceNumberTaken } 
 import { invoiceNumberKey } from '../utils/invoiceNumber';
 import { Invoice, InvoiceFormData } from '../types/invoice';
 import { calculateTotals, SERVER_TOTAL_FIELDS, totalsPatch } from '../../shared/invoiceTotals';
-import { normalizeStatus } from '../../shared/invoiceStatus';
+import { normalizeStatus, type InvoiceStatus } from '../../shared/invoiceStatus';
 
 /**
  * What the app writes: the form with its down payment clamped. Totals are left
@@ -27,6 +27,8 @@ import { normalizeStatus } from '../../shared/invoiceStatus';
 const toWrite = (data: InvoiceFormData) => {
   const out: Record<string, unknown> = { ...data };
   for (const key of SERVER_TOTAL_FIELDS) delete out[key];
+  // Firestore refuses undefined values (e.g. no customerId picked).
+  for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key];
   const { downPaymentPercentage, downPaymentAmount } = calculateTotals(data);
   return { ...out, downPaymentPercentage, downPaymentAmount };
 };
@@ -50,6 +52,8 @@ interface InvoiceContextType {
   createInvoice: (data: InvoiceFormData) => Promise<Invoice>;
   updateInvoice: (id: string, data: InvoiceFormData) => Promise<Invoice>;
   deleteInvoice: (id: string) => Promise<void>;
+  /** Changes only the status (bulk actions); the server recomputes the balance. */
+  setInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
   getInvoice: (id: string) => Invoice | undefined;
   loading: boolean;
 }
@@ -172,6 +176,11 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     }
   };
 
+  const setInvoiceStatus = async (id: string, status: InvoiceStatus) => {
+    if (!userId || !orgId) throw new Error("User must be logged in to update an invoice");
+    await updateDoc(doc(db, paths.invoice(orgId, id)), { status, updatedAt: new Date().toISOString() });
+  };
+
   const getInvoice = (id: string) => {
     return invoices.find((invoice) => invoice.id === id);
   };
@@ -185,6 +194,7 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
         createInvoice,
         updateInvoice,
         deleteInvoice,
+        setInvoiceStatus,
         getInvoice,
         loading
       }}

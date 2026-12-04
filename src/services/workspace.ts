@@ -29,6 +29,8 @@ export const paths = {
   member: (orgId: string, uid: string) => `organizations/${orgId}/members/${uid}`,
   invoices: (orgId: string) => `organizations/${orgId}/invoices`,
   invoice: (orgId: string, id: string) => `organizations/${orgId}/invoices/${id}`,
+  customers: (orgId: string) => `organizations/${orgId}/customers`,
+  customer: (orgId: string, id: string) => `organizations/${orgId}/customers/${id}`,
   legacyInvoices: () => 'invoices',
 };
 
@@ -143,7 +145,7 @@ export const ensureWorkspace = async (
 
 /** Fields a workspace invoice may have. Keep in sync with `invoiceKeys()` in firestore.rules. */
 export const INVOICE_FIELDS = [
-  'invoiceNumber', 'invoiceNumberKey', 'date', 'dueDate', 'customer', 'business', 'items', 'notes', 'terms',
+  'invoiceNumber', 'invoiceNumberKey', 'date', 'dueDate', 'customer', 'customerId', 'business', 'items', 'notes', 'terms',
   'status', 'subtotal', 'taxTotal', 'total', 'downPaymentMode', 'downPaymentPercentage', 'downPaymentAmount',
   'balanceDue', 'invoiceType', 'parentInvoiceId', 'parentInvoiceNumber', 'currency', 'language',
   'createdAt', 'updatedAt', 'createdBy', 'migratedFromLegacyAt',

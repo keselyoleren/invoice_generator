@@ -5,9 +5,8 @@ import InvoicePreview from './InvoicePreview';
 import PreviewScaler from './PreviewScaler';
 import { InvoiceTemplate } from './TemplateSelector';
 import { Badge, Button, Card, SegmentedControl } from './ui';
-import { useToast } from '../context/ToastContext';
 import { ROUTES } from '../config/navigation';
-import { downloadInvoicePdf } from '../utils/pdf';
+import { usePdfExport } from '../hooks/usePdfExport';
 import type { Invoice } from '../types/invoice';
 
 type MobileTab = 'form' | 'preview';
@@ -23,19 +22,18 @@ interface InvoiceEditorLayoutProps {
   fallbackName: string;
   /** The form; gets the chosen template so it can offer the picker. */
   children: (template: InvoiceTemplate, setTemplate: (t: InvoiceTemplate) => void) => ReactNode;
+  /** Tab shown first on phones, e.g. the preview right after creating. */
+  initialTab?: MobileTab;
 }
 
 /**
  * Page frame shared by creating and editing an invoice: back link, form and
  * live preview side by side (tabs on phones), and PDF download.
  */
-const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, children }: InvoiceEditorLayoutProps) => {
+const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, children, initialTab = 'form' }: InvoiceEditorLayoutProps) => {
   const navigate = useNavigate();
-  const { showToast } = useToast();
   const [template, setTemplate] = useState<InvoiceTemplate>('modern');
-  const [mobileTab, setMobileTab] = useState<MobileTab>('form');
-  const [isExporting, setIsExporting] = useState(false);
-  const targetRef = useRef<HTMLDivElement>(null);
+  const [mobileTab, setMobileTab] = useState<MobileTab>(initialTab);
 
   const switchTab = (tab: MobileTab) => {
     setMobileTab(tab);
@@ -52,23 +50,12 @@ const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, c
     hadInvoice.current = !!invoice;
   }, [invoice]);
 
-  const exportPdf = async () => {
-    if (!invoice || !targetRef.current || isExporting) return;
-    setIsExporting(true);
-    try {
-      await downloadInvoicePdf(targetRef.current, { filename: `invoice-${invoice.invoiceNumber || fallbackName}.pdf` });
-    } catch (error) {
-      console.error('Failed to generate PDF', error);
-      showToast('Gagal membuat PDF. Silakan coba lagi.', 'error');
-    } finally {
-      setIsExporting(false);
-    }
-  };
+  const { exportPdf, isExporting, captureArea } = usePdfExport(invoice, template, fallbackName);
 
   const downloadLabel = isExporting ? 'Membuat PDF…' : 'Download PDF';
 
   return (
-    <div className="pb-24 lg:pb-8">
+    <div className="pb-8">
       <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
           <Button variant="ghost" onClick={() => navigate(ROUTES.invoices)} icon={<ArrowLeft size={16} />} className="-ml-2">
@@ -76,8 +63,9 @@ const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, c
             <span className="sm:hidden">Kembali</span>
           </Button>
           {invoice && (
-            <Button onClick={exportPdf} loading={isExporting} icon={<Download size={16} />} className="hidden sm:inline-flex">
-              {downloadLabel}
+            <Button onClick={exportPdf} loading={isExporting} icon={<Download size={16} />}>
+              <span className="hidden sm:inline">{downloadLabel}</span>
+              <span className="sm:hidden">PDF</span>
             </Button>
           )}
         </div>
@@ -134,18 +122,7 @@ const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, c
         </div>
       </div>
 
-      {/* Full-size invoice for PDF capture (no ancestor transforms). */}
-      <div aria-hidden style={{ position: 'fixed', top: 0, left: 0, width: '210mm', opacity: 0, pointerEvents: 'none', zIndex: -1 }}>
-        <div ref={targetRef}>{invoice && <InvoicePreview invoice={invoice} template={template} />}</div>
-      </div>
-
-      {invoice && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white px-3 pb-safe pt-3 shadow-lg lg:hidden">
-          <Button size="lg" fullWidth onClick={exportPdf} loading={isExporting} icon={<Download size={16} />}>
-            {downloadLabel}
-          </Button>
-        </div>
-      )}
+      {captureArea}
     </div>
   );
 };
