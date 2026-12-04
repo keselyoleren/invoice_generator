@@ -4,19 +4,25 @@ import type { Invoice, InvoiceTemplate } from '../types/invoice';
 export const invoicePdfFilename = (invoice: Pick<Invoice, 'invoiceNumber'> | null, fallback = 'invoice') =>
   `invoice-${(invoice?.invoiceNumber || fallback).replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
 
+/** Images of the business the browser can show (data URLs or URLs), '' for none. */
+export interface InvoiceImages {
+  logo: string;
+  qris?: string;
+}
+
 /**
  * Renders an invoice to a PDF with real, selectable text. The renderer is
- * large, so it is loaded only when a PDF is first made. `logo` is an image the
- * browser can show (data URL or URL); it is converted for embedding.
+ * large, so it is loaded only when a PDF is first made. The images are
+ * converted for embedding.
  */
-export const renderInvoicePdf = async (invoice: Invoice, template: InvoiceTemplate, logo: string): Promise<Blob> => {
+export const renderInvoicePdf = async (invoice: Invoice, template: InvoiceTemplate, images: InvoiceImages): Promise<Blob> => {
   const [{ pdf }, { default: InvoiceDocument }, { pdfLogo }] = await Promise.all([
     import('@react-pdf/renderer'),
     import('./InvoiceDocument'),
     import('./logo'),
   ]);
-  const embeddable = await pdfLogo(logo);
-  return pdf(<InvoiceDocument invoice={invoice} template={template} logo={embeddable} />).toBlob();
+  const [logo, qris] = await Promise.all([pdfLogo(images.logo), pdfLogo(images.qris ?? '')]);
+  return pdf(<InvoiceDocument invoice={invoice} template={template} logo={logo} qris={qris} />).toBlob();
 };
 
 /** Saves a blob as a file download. */

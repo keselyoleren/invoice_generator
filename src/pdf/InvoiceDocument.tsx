@@ -3,12 +3,14 @@ import type { Invoice, InvoiceTemplate } from '../types/invoice';
 import { formatCurrency, formatDate } from '../utils/format';
 import { invoiceLabels } from '../utils/invoiceLabels';
 import { statusLabel } from '../utils/invoiceStatus';
-import { displayStatus, normalizeStatus, todayIn, type DisplayStatus } from '../../shared/invoiceStatus';
+import { documentSummary } from '../utils/invoiceDocument';
+import { todayIn, type DisplayStatus } from '../../shared/invoiceStatus';
 
 /*
  * The invoice as a PDF with real text (F4-01). It mirrors the on-screen
- * InvoicePreview and its four templates. Kept free of browser and Firebase code
- * so it can be rendered on a server too: the logo comes in ready to embed.
+ * InvoicePreview and its four templates: the amount due and due date first,
+ * then the items, where to pay and the totals (F4-02). Kept free of browser and
+ * Firebase code so it can be rendered on a server too: images come in ready to embed.
  *
  * Sizes are in points (A4 is 595 x 842). The preview is 794px wide, so 1px of
  * the preview is 0.75pt here.
@@ -33,6 +35,7 @@ const C = {
   gray900: '#111827',
   slate50: '#f8fafc',
   slate100: '#f1f5f9',
+  slate200: '#e2e8f0',
   slate900: '#0f172a',
   blue50: '#eff6ff',
   blue100: '#dbeafe',
@@ -43,7 +46,10 @@ const C = {
   orange700: '#c2410c',
   emerald50: '#ecfdf5',
   emerald200: '#a7f3d0',
+  emerald700: '#047857',
   emerald800: '#065f46',
+  red600: '#dc2626',
+  red700: '#b91c1c',
 };
 
 interface Theme {
@@ -59,6 +65,8 @@ interface Theme {
   tableHeaderText: string;
   rowBorder: string;
   totalBox: string;
+  /** The amount-due card next to the customer. */
+  card: Style;
   footer: Style;
   footerText: string;
 }
@@ -75,6 +83,7 @@ const THEMES: Record<InvoiceTemplate, Theme> = {
     tableHeaderText: C.white,
     rowBorder: C.slate100,
     totalBox: C.slate50,
+    card: { backgroundColor: C.white, borderWidth: 0.75, borderColor: C.slate200 },
     footer: { backgroundColor: C.slate900 },
     footerText: C.white,
   },
@@ -89,6 +98,7 @@ const THEMES: Record<InvoiceTemplate, Theme> = {
     tableHeaderText: C.white,
     rowBorder: C.blue50,
     totalBox: C.blue50,
+    card: { backgroundColor: C.white, borderWidth: 0.75, borderColor: C.blue200 },
     footer: { backgroundColor: C.blue800 },
     footerText: C.white,
   },
@@ -103,6 +113,7 @@ const THEMES: Record<InvoiceTemplate, Theme> = {
     tableHeaderText: C.gray900,
     rowBorder: C.gray200,
     totalBox: C.white,
+    card: { borderWidth: 1.5, borderColor: C.gray900 },
     footer: { borderTopWidth: 0.75, borderTopColor: C.gray200 },
     footerText: C.gray600,
   },
@@ -117,6 +128,7 @@ const THEMES: Record<InvoiceTemplate, Theme> = {
     tableHeaderText: '#000000',
     rowBorder: C.gray100,
     totalBox: C.white,
+    card: { backgroundColor: C.gray50 },
     footer: {},
     footerText: C.gray500,
   },
@@ -171,12 +183,16 @@ const s = StyleSheet.create({
     color: C.gray500,
     marginBottom: 6,
   },
+  parties: { flex: 1, flexDirection: 'row', paddingRight: 15 },
   party: { flex: 1, paddingRight: 12 },
+  partyName: { fontSize: 10.5, fontWeight: 'bold', color: C.gray900, marginBottom: 1.5 },
   // react-pdf resolves a unitless lineHeight against the fontSize of the same style, so set both.
   partyLine: { fontSize: 9, lineHeight: 1.45 },
-  partyName: { fontSize: 10.5, fontWeight: 'bold', color: C.gray900, marginBottom: 1.5 },
-  dateLabel: { fontSize: 7.5, color: C.gray500 },
-  dateValue: { fontSize: 10.5, fontWeight: 'bold', color: C.gray900, marginBottom: 6 },
+  card: { width: 205, borderRadius: 8, padding: 12 },
+  cardAmount: { fontSize: 20, fontWeight: 'bold', marginTop: -2 },
+  cardRule: { marginVertical: 9, borderTopWidth: 0.75, borderTopColor: C.gray200 },
+  cardLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 3 },
+  cardLabel: { fontSize: 8, color: C.gray500 },
   content: { paddingHorizontal: PAGE_PAD_X, paddingTop: 18, paddingBottom: 12 },
   th: { paddingVertical: 7.5, paddingHorizontal: 9, fontSize: 7.5, fontWeight: 'bold', letterSpacing: 0.7, textTransform: 'uppercase' },
   td: { paddingVertical: 7.5, paddingHorizontal: 9, fontSize: 10.5, color: C.gray600 },
@@ -186,7 +202,15 @@ const s = StyleSheet.create({
   colTax: { width: 50, textAlign: 'right' },
   colAmount: { width: 98, textAlign: 'right' },
   bottom: { flexDirection: 'row', marginTop: 18 },
-  notes: { flex: 7, paddingRight: 18 },
+  left: { flex: 7, paddingRight: 18 },
+  payBox: { flexDirection: 'row', borderWidth: 0.75, borderColor: C.gray200, borderRadius: 6, padding: 9, marginBottom: 12 },
+  account: { marginBottom: 7 },
+  accountBank: { fontSize: 7.5, fontWeight: 'bold', color: C.gray500, letterSpacing: 0.5, textTransform: 'uppercase' },
+  accountNumber: { fontSize: 12, fontWeight: 'bold', color: C.gray900, letterSpacing: 0.6, marginTop: 1 },
+  accountName: { fontSize: 8, color: C.gray600, marginTop: 1 },
+  qris: { width: 84, alignItems: 'center' },
+  qrisImage: { width: 78, height: 78, objectFit: 'contain' },
+  qrisCaption: { fontSize: 6.5, color: C.gray500, marginTop: 3, textAlign: 'center' },
   noteBox: {
     fontSize: 9,
     color: C.gray600,
@@ -209,13 +233,15 @@ const s = StyleSheet.create({
     borderTopColor: C.gray200,
     paddingTop: 9,
   },
-  dpBox: {
-    marginTop: 9,
-    padding: 7.5,
-    borderRadius: 6,
-    backgroundColor: C.blue50,
-    borderWidth: 0.75,
-    borderColor: C.blue100,
+  dpLine: { flexDirection: 'row', justifyContent: 'space-between', fontSize: 9.5, color: C.blue800, marginTop: 7 },
+  balance: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 7,
+    paddingTop: 7,
+    borderTopWidth: 0.75,
+    borderTopColor: C.gray200,
   },
   paidBox: {
     marginTop: 9,
@@ -239,23 +265,28 @@ export interface InvoiceDocumentProps {
   template?: InvoiceTemplate;
   /** The logo as a PNG or JPEG data URL (or a URL the renderer can fetch); empty for none. */
   logo?: string;
+  /** The QRIS image, ready to embed like the logo; empty for none. */
+  qris?: string;
   /** Today in the workspace's timezone (YYYY-MM-DD), for the overdue status. */
   today?: string;
 }
 
-const InvoiceDocument = ({ invoice, template = 'modern', logo = '', today = todayIn() }: InvoiceDocumentProps) => {
+const InvoiceDocument = ({ invoice, template = 'modern', logo = '', qris = '', today = todayIn() }: InvoiceDocumentProps) => {
   const theme = THEMES[template] ?? THEMES.modern;
   const t = invoiceLabels(invoice.language);
   const currency = invoice.currency || 'idr';
   const money = (n: number | undefined) => formatCurrency(n ?? 0, currency);
-  const status = displayStatus(invoice, today);
+  const summary = documentSummary(invoice, today);
+  const { status } = summary;
   const statusColors = STATUS_COLORS[status];
   const onBand = theme.dark ? C.white : theme.accent;
   const muted = theme.dark ? 'rgba(255,255,255,0.8)' : C.gray500;
-  const settlement = invoice.invoiceType === 'pelunasan';
-  const showDp =
-    normalizeStatus(invoice.status) === 'partially_paid' && invoice.downPaymentAmount !== undefined && invoice.downPaymentAmount > 0;
+  const settlement = summary.settles !== null;
   const { business, customer } = invoice;
+  const qrisImage = summary.qris ? qris : '';
+  const hasPayment = summary.accounts.length > 0 || !!qrisImage;
+  const headlineColor =
+    status === 'paid' ? C.emerald700 : status === 'void' ? C.gray500 : summary.overdue ? C.red600 : theme.accent;
 
   const party = (p: { name: string; email: string; address: string; phone?: string }) => (
     <>
@@ -291,9 +322,9 @@ const InvoiceDocument = ({ invoice, template = 'modern', logo = '', today = toda
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={[s.title, { color: onBand }]}>{settlement ? t.settlementInvoice : t.invoice}</Text>
               <Text style={[s.number, { color: muted }]}>#{invoice.invoiceNumber}</Text>
-              {settlement && !!invoice.parentInvoiceNumber && (
+              {settlement && !!summary.settles && (
                 <Text style={[s.small, { color: muted }]}>
-                  {t.settlementFor} <Text style={mono}>#{invoice.parentInvoiceNumber}</Text>
+                  {t.settlementFor} <Text style={mono}>#{summary.settles}</Text>
                 </Text>
               )}
               <Text
@@ -309,23 +340,40 @@ const InvoiceDocument = ({ invoice, template = 'modern', logo = '', today = toda
           </View>
         </View>
 
-        {/* From, bill to, dates */}
+        {/* Bill to, from, and the amount due with its due date */}
         <View style={[s.band, { paddingVertical: 15 }, theme.subHeader]} wrap={false}>
-          <View style={s.row}>
-            <View style={s.party}>
-              <Text style={s.caption}>{t.from}</Text>
-              {party(business)}
+          <View style={[s.row, { alignItems: 'flex-start' }]}>
+            <View style={s.parties}>
+              <View style={s.party}>
+                <Text style={s.caption}>{t.billTo}</Text>
+                {party(customer)}
+              </View>
+              <View style={s.party}>
+                <Text style={s.caption}>{t.from}</Text>
+                {party(business)}
+              </View>
             </View>
-            <View style={s.party}>
-              <Text style={s.caption}>{t.billTo}</Text>
-              {party(customer)}
-            </View>
-            <View style={{ flex: 1, alignItems: 'flex-end' }}>
-              <Text style={s.caption}>{t.dates}</Text>
-              <Text style={s.dateLabel}>{t.invoiceDate}</Text>
-              <Text style={s.dateValue}>{formatDate(invoice.date, invoice.language)}</Text>
-              <Text style={s.dateLabel}>{t.dueDate}</Text>
-              <Text style={s.dateValue}>{formatDate(invoice.dueDate, invoice.language)}</Text>
+            <View style={[s.card, theme.card]}>
+              <Text style={s.caption}>{t[summary.headline]}</Text>
+              <Text style={[s.cardAmount, { color: headlineColor }, status === 'void' ? { textDecoration: 'line-through' } : {}]}>
+                {money(summary.amount)}
+              </Text>
+              <View style={s.cardRule} />
+              <View style={s.cardLine}>
+                <Text style={[s.cardLabel, summary.overdue ? { color: C.red700 } : {}]}>{t.dueDate}</Text>
+                <Text style={[bold, { fontSize: 10.5, color: summary.overdue ? C.red700 : C.gray900 }]}>
+                  {formatDate(invoice.dueDate, invoice.language)}
+                </Text>
+              </View>
+              {summary.overdue && (
+                <Text style={[bold, { fontSize: 7.5, color: C.red700, textAlign: 'right', marginTop: 1, textTransform: 'uppercase', letterSpacing: 0.5 }]}>
+                  {t.overdue}
+                </Text>
+              )}
+              <View style={s.cardLine}>
+                <Text style={s.cardLabel}>{t.invoiceDate}</Text>
+                <Text style={{ fontSize: 9, color: C.gray700 }}>{formatDate(invoice.date, invoice.language)}</Text>
+              </View>
             </View>
           </View>
         </View>
@@ -357,19 +405,44 @@ const InvoiceDocument = ({ invoice, template = 'modern', logo = '', today = toda
             ))}
           </View>
 
-          {/* Notes and totals */}
+          {/* Where to pay and notes; totals */}
           <View style={s.bottom}>
-            <View style={s.notes}>
-              {!!invoice.notes && (
-                <View style={{ marginBottom: 12 }}>
-                  <Text style={s.caption} minPresenceAhead={24}>{t.paymentInfo}</Text>
-                  <Text style={s.noteBox}>{invoice.notes}</Text>
+            <View style={s.left}>
+              {hasPayment && (
+                <View wrap={false}>
+                  <Text style={s.caption}>{t.payment}</Text>
+                  <View style={s.payBox}>
+                    <View style={{ flex: 1 }}>
+                      {summary.accounts.length > 0 && (
+                        <Text style={[s.cardLabel, { marginBottom: 5 }]}>{t.bankTransfer}</Text>
+                      )}
+                      {summary.accounts.map((a, i) => (
+                        <View key={i} style={s.account}>
+                          <Text style={s.accountBank}>{a.bank}</Text>
+                          <Text style={s.accountNumber}>{a.accountNumber}</Text>
+                          {!!a.accountName && (
+                            <Text style={s.accountName}>
+                              {t.accountName}: {a.accountName}
+                            </Text>
+                          )}
+                        </View>
+                      ))}
+                    </View>
+                    {!!qrisImage && (
+                      <View style={s.qris}>
+                        <Image src={qrisImage} style={s.qrisImage} />
+                        <Text style={s.qrisCaption}>{t.scanQris}</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
               )}
-              {!!invoice.terms && (
-                <View>
-                  <Text style={s.caption} minPresenceAhead={24}>{t.terms}</Text>
-                  <Text style={s.terms}>{invoice.terms}</Text>
+              {!!invoice.notes && (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={s.caption} minPresenceAhead={24}>
+                    {summary.structuredPayment ? t.notes : t.paymentInfo}
+                  </Text>
+                  <Text style={s.noteBox}>{invoice.notes}</Text>
                 </View>
               )}
             </View>
@@ -386,37 +459,46 @@ const InvoiceDocument = ({ invoice, template = 'modern', logo = '', today = toda
                 </View>
                 <View style={s.grand}>
                   <Text style={[bold, { fontSize: 12, color: C.gray900 }]}>{t.total}</Text>
-                  <Text style={[bold, { fontSize: 13.5, color: theme.accent }]}>{money(invoice.total)}</Text>
+                  <Text style={[bold, { fontSize: summary.downPayment ? 12 : 13.5, color: summary.downPayment ? C.gray900 : theme.accent }]}>
+                    {money(invoice.total)}
+                  </Text>
                 </View>
 
-                {showDp && (
-                  <View style={s.dpBox}>
-                    <View style={[s.between, { fontSize: 9 }]}>
-                      <Text style={[bold, { color: C.blue800, textTransform: 'uppercase', letterSpacing: 0.5 }]}>
-                        {t.downPayment} ({(invoice.downPaymentPercentage || 0).toFixed(1)}%)
+                {summary.downPayment && (
+                  <>
+                    <View style={s.dpLine}>
+                      <Text>
+                        {t.downPaymentReceived} ({summary.downPayment.percentage.toFixed(1)}%)
                       </Text>
-                      <Text style={[bold, { color: C.blue900 }]}>{money(invoice.downPaymentAmount)}</Text>
+                      <Text style={bold}>- {money(summary.downPayment.amount)}</Text>
                     </View>
-                    <View
-                      style={[s.between, { alignItems: 'center', marginTop: 5, paddingTop: 5, borderTopWidth: 0.75, borderTopColor: C.blue200 }]}
-                    >
-                      <Text style={[bold, { fontSize: 10.5, color: C.orange700 }]}>{t.balanceDue}</Text>
-                      <Text style={[bold, { fontSize: 12, color: C.orange600 }]}>{money(invoice.balanceDue)}</Text>
+                    <View style={s.balance}>
+                      <Text style={[bold, { fontSize: 12, color: C.orange700 }]}>{t.balanceDue}</Text>
+                      <Text style={[bold, { fontSize: 13.5, color: C.orange600 }]}>{money(invoice.balanceDue)}</Text>
                     </View>
-                  </View>
+                  </>
                 )}
 
-                {settlement && (
+                {status === 'paid' && (
                   <View style={s.paidBox}>
-                    <Text style={[bold, { textTransform: 'uppercase', letterSpacing: 0.5 }]}>{t.paid}</Text>
-                    <Text style={{ marginTop: 2 }}>
-                      {t.settlementFor} <Text style={mono}>#{invoice.parentInvoiceNumber}</Text>
-                    </Text>
+                    <Text style={[bold, { textTransform: 'uppercase', letterSpacing: 0.5 }]}>{t.paidInFull}</Text>
+                    {settlement && !!summary.settles && (
+                      <Text style={{ marginTop: 2 }}>
+                        {t.settlementFor} <Text style={mono}>#{summary.settles}</Text>
+                      </Text>
+                    )}
                   </View>
                 )}
               </View>
             </View>
           </View>
+
+          {!!invoice.terms && (
+            <View style={{ marginTop: 6 }}>
+              <Text style={s.caption} minPresenceAhead={24}>{t.terms}</Text>
+              <Text style={s.terms}>{invoice.terms}</Text>
+            </View>
+          )}
         </View>
 
         {/* Footer */}

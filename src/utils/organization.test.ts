@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
-  buildPaymentNotes,
+  businessFromOrganization,
   newInvoiceDefaults,
   normalizeProfile,
   profileFromOrganization,
+  sameBusiness,
+  usableBankAccounts,
   validateProfile,
 } from './organization';
 import type { Organization } from '../types/organization';
@@ -27,36 +29,61 @@ describe('addDays', () => {
   });
 });
 
-describe('buildPaymentNotes', () => {
-  it('lists usable accounts in the invoice language', () => {
-    const accounts = [
+describe('usableBankAccounts', () => {
+  it('keeps accounts with a bank and a number, trimmed', () => {
+    expect(
+      usableBankAccounts([
+        { bank: ' BCA ', accountNumber: '123 ', accountName: ' Rida' },
+        { bank: 'Mandiri', accountNumber: '456', accountName: '' },
+        { bank: '', accountNumber: '', accountName: 'x' },
+      ])
+    ).toEqual([
       { bank: 'BCA', accountNumber: '123', accountName: 'Rida' },
       { bank: 'Mandiri', accountNumber: '456', accountName: '' },
-      { bank: '', accountNumber: '', accountName: 'x' },
-    ];
-    expect(buildPaymentNotes(accounts, 'id')).toBe('Transfer bank:\nBCA 123 a.n. Rida\nMandiri 456');
-    expect(buildPaymentNotes(accounts, 'en')).toBe('Bank transfer:\nBCA 123 account name Rida\nMandiri 456');
+    ]);
+    expect(usableBankAccounts(undefined)).toEqual([]);
+  });
+});
+
+describe('business snapshot', () => {
+  it('carries the bank accounts and QRIS of the workspace', () => {
+    expect(businessFromOrganization({ ...org, qris: 'asset:o/q1' })).toEqual({
+      name: 'Klei Mate',
+      email: 'k@example.com',
+      address: 'Jogja',
+      phone: '0812',
+      logo: 'data:image/png;base64,AA',
+      bankAccounts: [{ bank: 'BCA', accountNumber: '4400136641', accountName: 'Rida' }],
+      qris: 'asset:o/q1',
+    });
   });
 
-  it('is empty without accounts', () => {
-    expect(buildPaymentNotes([], 'id')).toBe('');
+  it('compares snapshots by what they print', () => {
+    const latest = businessFromOrganization(org);
+    expect(sameBusiness({ ...latest }, latest)).toBe(true);
+    // An invoice from before F4-02 has no payment fields.
+    expect(sameBusiness({ name: 'Klei Mate', email: 'k@example.com', address: 'Jogja', phone: '0812', logo: 'data:image/png;base64,AA' }, latest)).toBe(false);
+    expect(sameBusiness({ ...latest, bankAccounts: [] }, latest)).toBe(false);
+    expect(sameBusiness({ ...latest, qris: 'asset:o/q2' }, latest)).toBe(false);
+    expect(sameBusiness(businessFromOrganization({ name: 'X' }), { name: 'X', email: '', address: '' })).toBe(true);
   });
 });
 
 describe('newInvoiceDefaults', () => {
   it('takes business, language, terms and due date from the workspace', () => {
     expect(newInvoiceDefaults(org, '2026-12-03')).toEqual({
-      business: { name: 'Klei Mate', email: 'k@example.com', address: 'Jogja', phone: '0812', logo: 'data:image/png;base64,AA' },
+      business: businessFromOrganization(org),
       currency: 'idr',
       language: 'id',
-      notes: 'Transfer bank:\nBCA 4400136641 a.n. Rida',
+      // Bank accounts are printed from `business`, not repeated in the notes.
+      notes: '',
       terms: 'DP 50%',
       date: '2026-12-03',
       dueDate: '2026-12-17',
     });
   });
 
-  it('prefers the default notes over generated bank notes', () => {
+  it('uses the default notes', () => {
     const d = newInvoiceDefaults({ ...org, defaults: { ...org.defaults!, notes: 'Bayar tunai' } }, '2026-12-03');
     expect(d.notes).toBe('Bayar tunai');
   });

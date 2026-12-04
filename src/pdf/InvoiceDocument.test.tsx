@@ -34,8 +34,10 @@ const invoice = (extra: Partial<Invoice> = {}): Invoice => ({
   ...extra,
 });
 
-const render = (inv: Invoice, template: InvoiceTemplate = 'modern', logo = '') =>
-  renderToBuffer(<InvoiceDocument invoice={inv} template={template} logo={logo} today="2026-12-04" />);
+const render = (inv: Invoice, template: InvoiceTemplate = 'modern', logo = '', qris = '') =>
+  renderToBuffer(<InvoiceDocument invoice={inv} template={template} logo={logo} qris={qris} today="2026-12-04" />);
+
+const imageCount = (buf: Buffer) => (buf.toString('latin1').match(/\/Subtype\s*\/Image/g) ?? []).length;
 
 /** The text drawn on the pages, from the (compressed) content streams. */
 const pdfText = (buf: Buffer): string => {
@@ -121,11 +123,44 @@ describe('InvoiceDocument', () => {
     const dp = pdfText(
       await render(invoice({ status: 'partially_paid', downPaymentAmount: 500_000, downPaymentPercentage: 23.1, balanceDue: 1_665_000 }))
     );
-    has(dp, 'Uang Muka (23.1%)');
+    has(dp, 'Uang muka diterima (23.1%)');
+    has(dp, 'Sisa Tagihan');
     has(dp, 'Rp 1.665.000');
 
     const settlement = pdfText(await render(invoice({ invoiceType: 'pelunasan', parentInvoiceNumber: 'INV-2026-0040' })));
     has(settlement, 'INVOICE PELUNASAN');
     has(settlement, 'INV-2026-0040');
+  });
+
+  it('leads with the amount due and the due date', async () => {
+    const text = pdfText(await render(invoice()));
+    has(text, 'Total Tagihan');
+    has(text, 'Jatuh Tempo 15 Desember 2026');
+    has(pdfText(await render(invoice({ dueDate: '2026-12-01' }))), 'Lewat jatuh tempo');
+    has(pdfText(await render(invoice({ status: 'paid' }))), 'Lunas');
+  });
+
+  it('prints the bank accounts and QRIS from the business, not the notes', async () => {
+    const business = {
+      name: 'Studio Rina',
+      email: '',
+      address: '',
+      bankAccounts: [{ bank: 'BCA', accountNumber: '4400136641', accountName: 'Rina Wijaya' }],
+      qris: 'asset:o/q',
+    };
+    const buf = await render(invoice({ business, notes: 'Mohon cantumkan nomor invoice.' }), 'modern', '', LOGO);
+    const text = pdfText(buf);
+    has(text, 'Pembayaran');
+    has(text, 'Transfer bank');
+    has(text, '4400136641');
+    has(text, 'Atas nama: Rina Wijaya');
+    has(text, 'Scan QRIS untuk membayar');
+    has(text, 'Catatan');
+    expect(imageCount(buf)).toBeGreaterThan(0);
+    expect(imageCount(await render(invoice({ business: { ...business, qris: '' } }), 'modern', '', LOGO))).toBe(0);
+
+    // Nothing left to pay: no payment block.
+    const paid = pdfText(await render(invoice({ business, status: 'paid' }), 'modern', '', LOGO));
+    expect(squash(paid)).not.toContain('4400136641');
   });
 });

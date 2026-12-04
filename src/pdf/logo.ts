@@ -1,5 +1,8 @@
-/** Largest side of the logo embedded in a PDF, in pixels: sharp at 36pt high, small in the file. */
-const PDF_LOGO_MAX_PX = 360;
+/**
+ * Largest side of an image drawn for a PDF, in pixels: sharp for the logo
+ * (36pt high) and keeps a QRIS code (78pt) scannable.
+ */
+const PDF_LOGO_MAX_PX = 512;
 
 /** True when the PDF renderer can embed the data URL as it is. */
 export const isEmbeddableDataUrl = (src: string) => /^data:image\/(png|jpe?g);/i.test(src);
@@ -25,7 +28,7 @@ const loadImage = (src: string) =>
   });
 
 /**
- * The logo as a PNG or JPEG data URL the PDF renderer can embed. WebP, SVG,
+ * An image (logo, QRIS) as a PNG or JPEG data URL the PDF renderer can embed. WebP, SVG,
  * GIF and plain URLs (logos of older versions) are drawn onto a canvas and
  * turned into PNG. Returns '' when the logo cannot be loaded: the PDF is then
  * made without it rather than failing.

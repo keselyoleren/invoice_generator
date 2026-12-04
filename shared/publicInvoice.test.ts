@@ -13,8 +13,17 @@ describe('public invoice', () => {
   it('copies only public fields and replaces the logo', () => {
     const data = publicInvoiceData(
       { invoiceNumber: 'A', total: 5, createdBy: 'uid', customerId: 'c', publicToken: 't', viewedAt: 'x', business: { name: 'B', logo: 'asset:o/1' } },
-      'data:image/png;base64,xx'
+      { logo: 'data:image/png;base64,xx' }
     );
     expect(data).toEqual({ invoiceNumber: 'A', total: 5, business: { name: 'B', logo: 'data:image/png;base64,xx' } });
+  });
+
+  it('replaces the QRIS image and keeps the bank accounts', () => {
+    const bankAccounts = [{ bank: 'BCA', accountNumber: '1', accountName: 'R' }];
+    const data = publicInvoiceData(
+      { invoiceNumber: 'A', business: { name: 'B', logo: '', qris: 'asset:o/q', bankAccounts } },
+      { logo: '', qris: 'data:image/png;base64,qq' }
+    );
+    expect(data.business).toEqual({ name: 'B', logo: '', qris: 'data:image/png;base64,qq', bankAccounts });
   });
 });

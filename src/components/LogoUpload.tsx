@@ -1,17 +1,35 @@
-import React, { useState, useRef } from 'react';
+import React, { useId, useState, useRef } from 'react';
 import { X, Image } from 'lucide-react';
 import { labelClasses, Spinner } from './ui';
 import { useToast } from '../context/ToastContext';
 import { resizeImageToDataUrl } from '../utils/image';
 import { useImageSrc } from '../hooks/useImageSrc';
 
+/** Wording of an image upload; the defaults are for the business logo. */
+export interface ImageUploadTexts {
+  label: string;
+  /** Image name in messages, e.g. "logo". */
+  noun: string;
+  note: string;
+}
+
+const LOGO_TEXTS: ImageUploadTexts = {
+  label: 'Logo Bisnis',
+  noun: 'logo',
+  note: 'Logo otomatis dikecilkan (maks. 512px) agar invoice tetap ringan.',
+};
+
 interface LogoUploadProps {
   currentLogo?: string;
   onLogoChange: (logoUrl: string) => void;
   onLogoRemove: () => void;
+  texts?: ImageUploadTexts;
 }
 
-const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLogoRemove }) => {
+/** Upload of an image stored with the workspace: the logo, or the QRIS code. */
+const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLogoRemove, texts = LOGO_TEXTS }) => {
+  const labelId = useId();
+  const hintId = useId();
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -52,14 +70,14 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
     }
 
     if (file.size > 10 * 1024 * 1024) { // 10MB; resized before saving
-      showToast('Ukuran file logo maksimal 10MB.', 'error');
+      showToast(`Ukuran file ${texts.noun} maksimal 10MB.`, 'error');
       return;
     }
 
     setUploading(true);
     resizeImageToDataUrl(file)
       .then(onLogoChange)
-      .catch((err: Error) => showToast(err.message || 'Logo gagal diproses.', 'error'))
+      .catch((err: Error) => showToast(err.message || `Gambar ${texts.noun} gagal diproses.`, 'error'))
       .finally(() => {
         setUploading(false);
         if (fileInputRef.current) fileInputRef.current.value = '';
@@ -72,13 +90,13 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
 
   return (
     <div className="space-y-4">
-      <p id="logo-upload-label" className={labelClasses}>Logo Bisnis</p>
+      <p id={labelId} className={labelClasses}>{texts.label}</p>
       
       {currentLogo ? (
         <div className="relative inline-block">
           <img 
             src={logoSrc || undefined}
-            alt="Business Logo" 
+            alt={texts.label} 
             className="h-20 w-auto max-w-xs object-contain border border-neutral-300 rounded-lg"
             onError={(e) => {
               const target = e.target as HTMLImageElement;
@@ -88,8 +106,8 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           <button
             type="button"
             onClick={onLogoRemove}
-            aria-label="Hapus logo"
-            title="Hapus logo"
+            aria-label={`Hapus ${texts.noun}`}
+            title={`Hapus ${texts.noun}`}
             className="absolute -top-2 -right-2 bg-danger-500 text-white rounded-full p-1 hover:bg-danger-600"
           >
             <X size={12} />
@@ -113,8 +131,8 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           }}
           role="button"
           tabIndex={0}
-          aria-labelledby="logo-upload-label"
-          aria-describedby="logo-upload-hint"
+          aria-labelledby={labelId}
+          aria-describedby={hintId}
         >
           <input
             ref={fileInputRef}
@@ -129,7 +147,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
           {uploading ? (
             <div className="flex flex-col items-center">
               <Spinner className="h-8 w-8 text-primary-700" />
-              <p className="mt-2 text-sm text-neutral-600">Memproses logo…</p>
+              <p className="mt-2 text-sm text-neutral-600">Memproses {texts.noun}…</p>
             </div>
           ) : (
             <div className="flex flex-col items-center">
@@ -137,14 +155,14 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
               <p className="text-sm text-neutral-600">
                 <span className="font-medium text-primary-700">Klik untuk unggah</span> atau seret ke sini
               </p>
-              <p id="logo-upload-hint" className="text-xs text-neutral-500 mt-1">PNG, JPG, SVG hingga 10MB</p>
+              <p id={hintId} className="text-xs text-neutral-500 mt-1">PNG, JPG, SVG hingga 10MB</p>
             </div>
           )}
         </div>
       )}
       
       <div className="text-xs text-neutral-500">
-        Logo otomatis dikecilkan (maks. 512px) agar invoice tetap ringan.
+        {texts.note}
       </div>
     </div>
   );

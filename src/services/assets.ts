@@ -10,8 +10,11 @@ export const ASSET_PREFIX = 'asset:';
 /** Upper bound for a stored data URL; rules enforce the same limit. */
 export const ASSET_MAX_CHARS = 450_000;
 
+/** What an image asset is for: the business logo or the QRIS payment code (F4-02). */
+export type AssetKind = 'logo' | 'qris';
+
 export interface Asset {
-  kind: 'logo';
+  kind: AssetKind;
   dataUrl: string;
   contentType: string;
   createdAt: string;
@@ -31,23 +34,30 @@ export const parseAssetRef = (ref: string): { orgId: string; assetId: string } |
 
 export const assetPath = (orgId: string, assetId: string) => `organizations/${orgId}/assets/${assetId}`;
 
-/** A new logo asset ready to be written (e.g. in the same batch as the workspace update). */
-export const prepareLogoAsset = (
+const KIND_NAMES: Record<AssetKind, string> = { logo: 'Logo', qris: 'Gambar QRIS' };
+
+/** A new image asset ready to be written (e.g. in the same batch as the workspace update). */
+export const prepareImageAsset = (
   db: Firestore,
   orgId: string,
   dataUrl: string,
-  uid: string
+  uid: string,
+  kind: AssetKind
 ): { ref: string; docRef: DocumentReference; data: Asset } => {
-  if (!isDataUrl(dataUrl)) throw new Error('Logo harus berupa gambar.');
-  if (dataUrl.length > ASSET_MAX_CHARS) throw new Error('Logo terlalu besar.');
+  if (!isDataUrl(dataUrl)) throw new Error(`${KIND_NAMES[kind]} harus berupa gambar.`);
+  if (dataUrl.length > ASSET_MAX_CHARS) throw new Error(`${KIND_NAMES[kind]} terlalu besar.`);
   const docRef = doc(collection(db, `organizations/${orgId}/assets`));
   const contentType = dataUrl.slice(5, dataUrl.indexOf(';')) || 'image/png';
   return {
     ref: makeAssetRef(orgId, docRef.id),
     docRef,
-    data: { kind: 'logo', dataUrl, contentType, createdAt: new Date().toISOString(), createdBy: uid },
+    data: { kind, dataUrl, contentType, createdAt: new Date().toISOString(), createdBy: uid },
   };
 };
+
+/** A new logo asset. */
+export const prepareLogoAsset = (db: Firestore, orgId: string, dataUrl: string, uid: string) =>
+  prepareImageAsset(db, orgId, dataUrl, uid, 'logo');
 
 // Assets never change, so one fetch per session is enough.
 const cache = new Map<string, Promise<string>>();

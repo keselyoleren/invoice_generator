@@ -73,6 +73,7 @@ beforeEach(async () => {
   await env.clearFirestore();
   await write(`organizations/${ORG}`, { name: 'Studio', email: 'halo@studio.dev', ownerId: 'owner', plan: 'free' });
   await write(`organizations/${ORG}/assets/logo1`, { kind: 'logo', dataUrl: 'data:image/png;base64,AAAA', contentType: 'image/png' });
+  await write(`organizations/${ORG}/assets/qris1`, { kind: 'qris', dataUrl: 'data:image/png;base64,QQQQ', contentType: 'image/png' });
 });
 
 describe('syncPublicInvoice', () => {
@@ -86,6 +87,16 @@ describe('syncPublicInvoice', () => {
     expect(data).not.toHaveProperty('createdBy');
     expect(data).not.toHaveProperty('customerId');
     expect(data).not.toHaveProperty('publicToken');
+  });
+
+  it('publishes the payment details with the QRIS image readable', async () => {
+    const bankAccounts = [{ bank: 'BCA', accountNumber: '123', accountName: 'Studio' }];
+    await write(
+      invoicePath('q1'),
+      invoice({ publicToken: TOKEN, business: { name: 'S', email: '', address: '', logo: '', qris: `asset:${ORG}/qris1`, bankAccounts } })
+    );
+    const pub = await eventually(() => read(`publicInvoices/${TOKEN}`));
+    expect((pub.invoice as Record<string, unknown>).business).toMatchObject({ qris: 'data:image/png;base64,QQQQ', bankAccounts });
   });
 
   it('follows edits, moves to a new token and is removed when the link is turned off', async () => {

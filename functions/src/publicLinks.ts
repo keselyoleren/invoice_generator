@@ -15,11 +15,11 @@ const ownedBy = (data: FirebaseFirestore.DocumentData | undefined, orgId: string
 const MAX_LOGO = 600_000;
 
 /**
- * The logo as something a visitor without access to the workspace can show:
- * an asset of this workspace becomes its data URL; a data URL or https URL
- * stays; anything else (another workspace's asset, old paths) is left out.
+ * An image (logo, QRIS) as something a visitor without access to the workspace
+ * can show: an asset of this workspace becomes its data URL; a data URL or
+ * https URL stays; anything else (another workspace's asset, old paths) is left out.
  */
-const publicLogo = async (orgId: string, logo: unknown): Promise<string> => {
+const publicImage = async (orgId: string, logo: unknown): Promise<string> => {
   if (typeof logo !== 'string' || !logo) return '';
   const asset = /^asset:([^/]+)\/([A-Za-z0-9]+)$/.exec(logo);
   if (asset) {
@@ -64,7 +64,9 @@ export const syncPublicInvoice = onDocumentWritten('organizations/{orgId}/invoic
   }
   if (!newToken || serverPatch(after)) return;
 
-  const invoice = publicInvoiceData(after, await publicLogo(orgId, (after.business as { logo?: unknown } | undefined)?.logo));
+  const business = (after.business ?? {}) as { logo?: unknown; qris?: unknown };
+  const [logo, qris] = await Promise.all([publicImage(orgId, business.logo), publicImage(orgId, business.qris)]);
+  const invoice = publicInvoiceData(after, { logo, qris });
   const ref = publicRef(newToken);
   await getFirestore().runTransaction(async tx => {
     const snap = await tx.get(ref);
