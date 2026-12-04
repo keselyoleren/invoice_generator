@@ -50,7 +50,7 @@ describe('Dashboard', () => {
     expect(screen.getByRole('link', { name: 'Buat Invoice Baru' })).toHaveAttribute('href', '/invoices/new');
   });
 
-  it('counts overdue invoices and lists unpaid ones by due date', () => {
+  it('sums overdue amounts and lists unpaid invoices by due date', () => {
     invoices = [
       invoice('later', { dueDate: '2026-12-20' }),
       invoice('late', { dueDate: '2026-12-01' }),
@@ -59,12 +59,25 @@ describe('Dashboard', () => {
       invoice('settle', { invoiceType: 'pelunasan', parentInvoiceId: 'dp', dueDate: '2026-12-10' }),
     ];
     renderDashboard();
-    // LATE is overdue; DP is overdue too but settled through SETTLE, still counted by status.
-    expect(screen.getByTestId('stat-overdue')).toHaveTextContent('2');
+    // LATE is overdue; DP is past due too, but its balance is now billed by SETTLE.
+    const kpis = screen.getByTestId('kpis');
+    expect(kpis).toHaveTextContent('1 invoice lewat jatuh tempo');
+    expect(kpis).toHaveTextContent(/Jatuh tempoRp\s100/);
 
     const toCollect = screen.getByRole('heading', { name: 'Perlu ditagih' }).closest('.rounded-2xl') as HTMLElement;
     const numbers = within(toCollect).getAllByRole('link').map(a => within(a).getByText(/^[A-Z]+$/).textContent);
     expect(numbers).toEqual(['LATE', 'SETTLE', 'LATER']);
     expect(within(toCollect).getAllByRole('link')[0]).toHaveAttribute('href', '/invoices/late/edit');
+  });
+
+  it('switches currency when both are in use', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    vi.useRealTimers();
+    invoices = [invoice('a', { total: 100 }), invoice('b', { total: 100 }), invoice('c', { currency: 'usd', total: 7 })];
+    renderDashboard();
+    const kpis = screen.getByTestId('kpis');
+    expect(kpis).toHaveTextContent(/DitagihRp\s200/);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'USD' }));
+    expect(kpis).toHaveTextContent('$7.00');
   });
 });
