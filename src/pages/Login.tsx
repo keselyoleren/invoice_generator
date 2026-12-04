@@ -1,12 +1,30 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import EmulatorSignIn from '../components/EmulatorSignIn';
-import { FileText, Sparkles, ShieldCheck, Cloud } from 'lucide-react';
+import EmailAuthForm from '../components/EmailAuthForm';
+import { authErrorMessage } from '../utils/authErrors';
+import { FileText, Sparkles, ShieldCheck, Cloud, Loader2 } from 'lucide-react';
 
 const Login = () => {
     const { user, signInWithGoogle } = useAuth();
     const navigate = useNavigate();
+    const [googleBusy, setGoogleBusy] = useState(false);
+    const [googleError, setGoogleError] = useState<string | null>(null);
+    const [emailBusy, setEmailBusy] = useState(false);
+
+    const handleGoogle = async () => {
+        setGoogleError(null);
+        setGoogleBusy(true);
+        try {
+            await signInWithGoogle();
+        } catch (error) {
+            console.error('Google sign-in failed', error);
+            setGoogleError(authErrorMessage(error));
+        } finally {
+            setGoogleBusy(false);
+        }
+    };
 
     useEffect(() => {
         if (user) {
@@ -39,14 +57,34 @@ const Login = () => {
                 <div className="bg-white/80 backdrop-blur-sm py-7 px-5 sm:px-8 shadow-xl rounded-2xl border border-white/60">
                     <div className="space-y-5">
                         <button
-                            onClick={signInWithGoogle}
-                            className="w-full flex justify-center items-center gap-2.5 py-3 px-4 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition active:scale-[0.98]"
+                            type="button"
+                            onClick={handleGoogle}
+                            disabled={googleBusy || emailBusy}
+                            className="w-full flex justify-center items-center gap-2.5 py-3 px-4 rounded-xl shadow-md text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition active:scale-[0.98] disabled:opacity-60"
                         >
-                            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z" />
-                            </svg>
-                            Sign in with Google
+                            {googleBusy ? (
+                                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                            ) : (
+                                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z" />
+                                </svg>
+                            )}
+                            {googleBusy ? 'Menghubungkan ke Google…' : 'Masuk dengan Google'}
                         </button>
+                        {googleError && (
+                            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{googleError}</p>
+                        )}
+
+                        <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                                <div className="w-full border-t border-gray-200" />
+                            </div>
+                            <div className="relative flex justify-center text-xs">
+                                <span className="px-3 bg-white/80 text-gray-500 font-medium">atau dengan email</span>
+                            </div>
+                        </div>
+
+                        <EmailAuthForm disabled={googleBusy} onBusyChange={setEmailBusy} />
 
                         <EmulatorSignIn />
 

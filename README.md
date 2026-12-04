@@ -78,6 +78,16 @@ Status versi lama (`Dp`, `Belum Terbayar`, `Lunas`) dibaca sebagai kode barunya,
 - `firestore.indexes.json`: index `userId` + `createdAt desc` (data lama).
 - `storage.rules`: semua ditutup, karena Storage belum dipakai.
 
+### Login
+
+Aplikasi mendukung **Google** dan **email + password** (daftar, masuk, lupa password). Untuk project sungguhan, aktifkan di Firebase Console → Authentication → Sign-in method:
+
+- **Email/Password** (tanpa "Email link")
+- Disarankan: Settings → **User account linking** = satu akun per email (default), dan **Email enumeration protection** aktif
+- Opsional: Templates → ubah bahasa email reset password ke Indonesia
+
+Tes alur login asli ada di `tests/emulator/auth.test.tsx` (Auth emulator).
+
 ## Cloud Functions
 
 Kode ada di `functions/` (Node 22, region `us-west2`, sama dengan lokasi database Firestore). Butuh paket **Blaze**.
