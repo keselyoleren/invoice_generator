@@ -37,7 +37,7 @@ const InvoiceView: React.FC = () => {
   const [today] = useState(() => todayIn());
   const invoice = getInvoice(id) ?? null;
   const template: InvoiceTemplate = invoice?.template ?? 'modern';
-  const { exportPdf, isExporting, captureArea, pdfBase64, filename } = usePdfExport(invoice, template);
+  const { exportPdf, isExporting, pdfBase64, filename } = usePdfExport(invoice, template);
   const [sendChannel, setSendChannel] = useState<SendChannel | null>(
     () => (location.state as { send?: SendChannel } | null)?.send ?? null
   );
@@ -158,7 +158,6 @@ const InvoiceView: React.FC = () => {
         </div>
       </div>
 
-      {captureArea}
       <SendDialog
         open={sendChannel !== null}
         onClose={() => setSendChannel(null)}
