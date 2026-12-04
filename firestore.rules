@@ -7,6 +7,7 @@ rules_version = '2';
 //   organizations/{orgId}/invoices/{id}      invoices of the workspace
 //   organizations/{orgId}/customers/{id}     customers of the workspace (F5-01)
 //   organizations/{orgId}/invoices/{id}/deliveries/{id}  sending log of an invoice (F5-04)
+//   organizations/{orgId}/invoices/{id}/payments/{id}    payments received for an invoice (F5-05)
 //   publicInvoices/{token}                   public copy of a shared invoice (F5-03), server-written
 //   organizations/{orgId}/assets/{id}        images (logos), immutable
 //   organizations/{orgId}/counters/{id}      invoice number sequences
@@ -73,7 +74,7 @@ service cloud.firestore {
     // ---- Workspaces --------------------------------------------------------------
     function orgProfileKeys() {
       return ['name', 'email', 'phone', 'address', 'logo', 'qris', 'bankAccounts', 'defaults', 'numbering', 'messages',
-        'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt', 'statusMigratedAt'];
+        'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt', 'statusMigratedAt', 'paymentsMigratedAt'];
     }
     function validDefaults(v) {
       return v is map
@@ -103,7 +104,7 @@ service cloud.firestore {
         && (!('numbering' in d) || validNumbering(d.numbering))
         && (!('messages' in d) || validMessages(d.messages))
         && optStr(d, 'updatedAt', 40) && optStr(d, 'onboardingCompletedAt', 40) && optStr(d, 'logoMigratedAt', 40)
-        && optStr(d, 'statusMigratedAt', 40);
+        && optStr(d, 'statusMigratedAt', 40) && optStr(d, 'paymentsMigratedAt', 40);
     }
     // An image (logo, QRIS) is set to an asset of this workspace (or removed); inline
     // images and paths from older versions may stay but cannot be written anew.
@@ -125,10 +126,10 @@ service cloud.firestore {
     }
     // Totals are computed and written by the Cloud Function recomputeInvoiceTotals
     // (F2-07), never by the app. Keep in sync with SERVER_TOTAL_FIELDS in shared/invoiceTotals.ts.
-    // Views of the public link (F5-03) and the email count (F5-04) are recorded by
-    // the Cloud Functions too.
+    // Views of the public link (F5-03), the email count (F5-04) and the sum of
+    // the payments (F5-05) are recorded by the Cloud Functions too.
     function invoiceServerKeys() {
-      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount'];
+      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount', 'amountPaid'];
     }
     // Status codes (F2-08); overdue is derived from dueDate, never stored.
     // Keep in sync with INVOICE_STATUSES in shared/invoiceStatus.ts.
@@ -273,6 +274,30 @@ service cloud.firestore {
             && optStr(request.resource.data, 'to', 320)
             && reqStr(request.resource.data, 'createdAt', 1, 40);
           allow update, delete: if false;
+        }
+
+        // Payments (F5-05). Recorded by members who may edit invoices; never
+        // changed, only removed (by owners and admins, or by whoever recorded
+        // them) and recorded again. The server adds them up into amountPaid.
+        // Keep in sync with shared/payments.ts.
+        match /payments/{paymentId} {
+          allow read: if isMember(orgId);
+          allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
+            && request.resource.data.keys().hasOnly(['amount', 'date', 'method', 'note', 'proofPath', 'source', 'createdAt', 'createdBy'])
+            && request.resource.data.createdBy == me()
+            && request.resource.data.amount is number
+            && request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000000
+            && request.resource.data.date is string && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+            && request.resource.data.method in ['transfer', 'qris', 'cash', 'ewallet', 'card', 'other']
+            && optStr(request.resource.data, 'note', 500)
+            && (!('source' in request.resource.data) || request.resource.data.source in ['manual', 'down_payment', 'mark_paid', 'settlement'])
+            && (!('proofPath' in request.resource.data)
+              || (request.resource.data.proofPath is string
+                && request.resource.data.proofPath.matches('organizations/' + orgId + '/invoices/' + invoiceId + '/payments/' + paymentId + '/[^/]{1,200}')))
+            && reqStr(request.resource.data, 'createdAt', 1, 40);
+          allow update: if false;
+          allow delete: if hasRole(orgId, ['owner', 'admin'])
+            || (hasRole(orgId, ['staff']) && resource.data.createdBy == me());
         }
       }
 

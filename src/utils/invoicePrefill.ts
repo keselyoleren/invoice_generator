@@ -3,6 +3,7 @@ import type { Invoice, InvoiceFormData } from '../types/invoice';
 import type { CustomerRecord } from '../types/customer';
 import { formatCurrency } from './format';
 import { invoiceCustomerFrom } from './customers';
+import { invoicePaid } from './payments';
 
 /** What a new invoice can start from, passed as router state to /invoices/new. */
 export interface NewInvoiceState {
@@ -16,7 +17,7 @@ export interface NewInvoiceState {
 
 /** Settlement (pelunasan) of a DP invoice: same customer and items, marked paid. */
 export const settlementOf = (parent: Invoice): Partial<InvoiceFormData> => {
-  const dp = formatCurrency(parent.downPaymentAmount || 0, parent.currency);
+  const dp = formatCurrency(invoicePaid(parent), parent.currency);
   const note =
     parent.language === 'en'
       ? `Settlement for invoice #${parent.invoiceNumber}. DP already paid: ${dp}.`

@@ -18,7 +18,7 @@ import type { Invoice } from '../types/invoice';
  */
 export const useInvoiceActions = () => {
   const navigate = useNavigate();
-  const { invoices, deleteInvoice, setInvoiceStatus } = useInvoices();
+  const { invoices, deleteInvoice, markInvoicePaid } = useInvoices();
   const { role } = useOrg();
   const { showToast } = useToast();
   const [pending, setPending] = useState<Invoice[] | null>(null);
@@ -78,10 +78,20 @@ export const useInvoiceActions = () => {
     afterDelete.current?.(pending.filter((_, i) => results[i].status === 'fulfilled').map(inv => inv.id));
   };
 
-  /** Marks open invoices as paid; returns how many were changed. */
+  /**
+   * Marks open invoices as paid, recording what each still had to receive as a
+   * payment; returns how many were changed. One after another: a settlement
+   * invoice and its DP invoice may both be in the list.
+   */
   const markPaid = async (list: Invoice[]) => {
     const open = list.filter(inv => ['sent', 'partially_paid', 'draft'].includes(normalizeStatus(inv.status)));
-    const results = await Promise.allSettled(open.map(inv => setInvoiceStatus(inv.id, 'paid')));
+    const results: PromiseSettledResult<void>[] = [];
+    for (const inv of open) {
+      results.push(await markInvoicePaid(inv.id).then(
+        () => ({ status: 'fulfilled', value: undefined }) as const,
+        (reason: unknown) => ({ status: 'rejected', reason }) as const
+      ));
+    }
     const failed = results.filter(r => r.status === 'rejected').length;
     if (failed) showToast(`${failed} invoice gagal diubah`, 'error');
     else showToast(open.length ? `${open.length} invoice ditandai lunas` : 'Tidak ada invoice yang belum lunas', open.length ? 'success' : 'info');

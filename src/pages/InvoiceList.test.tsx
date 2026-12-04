@@ -34,7 +34,7 @@ const invoices: Invoice[] = [
 ];
 
 vi.mock('../context/InvoiceContext', () => ({
-  useInvoices: () => ({ invoices, deleteInvoice: vi.fn(), setInvoiceStatus: vi.fn(), loading: false }),
+  useInvoices: () => ({ invoices, deleteInvoice: vi.fn(), setInvoiceStatus: vi.fn(), markInvoicePaid: vi.fn(async () => {}), loading: false }),
 }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ logout: vi.fn(), user: { email: 'a@b.c' } }) }));
 vi.mock('../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));

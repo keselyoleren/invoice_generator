@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import {
   collection,
-  addDoc,
   updateDoc,
+  writeBatch,
   deleteDoc,
   deleteField,
   doc,
@@ -14,24 +14,27 @@ import { db } from '../config/firebase';
 import { useAuth } from './AuthContext';
 import { useOrg } from './OrgContext';
 import { paths } from '../services/workspace';
+import { addPaymentToBatch } from '../services/payments';
+import { markPaidPayment, paymentsOnSave, settlementPayment } from '../utils/payments';
 import { allocateInvoiceNumber, InvoiceNumberTakenError, isInvoiceNumberTaken } from '../services/invoiceNumber';
 import { invoiceNumberKey } from '../utils/invoiceNumber';
 import { Invoice, InvoiceFormData, InvoiceTemplate } from '../types/invoice';
-import { calculateTotals, SERVER_TOTAL_FIELDS, totalsPatch } from '../../shared/invoiceTotals';
+import { SERVER_TOTAL_FIELDS, totalsPatch } from '../../shared/invoiceTotals';
 import { normalizeStatus, type InvoiceStatus } from '../../shared/invoiceStatus';
 
 /**
- * What the app writes: the form with its down payment clamped. Totals are left
- * out: a Cloud Function computes and stores them (F2-07), and firestore.rules
- * refuse them from the client.
+ * What the app writes: the form without totals and down payment. Totals are
+ * computed and stored by a Cloud Function (F2-07), and firestore.rules refuse
+ * them from the client; a down payment is recorded as a payment instead
+ * (F5-05, see paymentsOnSave), which the server counts into amountPaid.
  */
 const toWrite = (data: InvoiceFormData) => {
   const out: Record<string, unknown> = { ...data };
   for (const key of SERVER_TOTAL_FIELDS) delete out[key];
+  delete out.amountPaid;
   // Firestore refuses undefined values (e.g. no customerId picked).
   for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key];
-  const { downPaymentPercentage, downPaymentAmount } = calculateTotals(data);
-  return { ...out, downPaymentPercentage, downPaymentAmount };
+  return { ...out, downPaymentMode: 'percentage', downPaymentPercentage: 0, downPaymentAmount: 0 };
 };
 
 /**
@@ -53,8 +56,13 @@ interface InvoiceContextType {
   createInvoice: (data: InvoiceFormData) => Promise<Invoice>;
   updateInvoice: (id: string, data: InvoiceFormData) => Promise<Invoice>;
   deleteInvoice: (id: string) => Promise<void>;
-  /** Changes only the status (bulk actions); the server recomputes the balance. */
+  /** Changes only the status; the server recomputes the balance. */
   setInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+  /**
+   * Marks an invoice paid by recording what it still had to receive as a
+   * payment (on its DP invoice for a settlement invoice), with the status.
+   */
+  markInvoicePaid: (id: string) => Promise<void>;
   /** Sets or (with null) removes the public link token, or stores the chosen template. */
   setInvoiceFields: (id: string, patch: { publicToken?: string | null; template?: InvoiceTemplate }) => Promise<void>;
   getInvoice: (id: string) => Invoice | undefined;
@@ -107,6 +115,15 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     return () => unsubscribe();
   }, [orgId, userId]);
 
+  /** Adds the payments a save stands for (a down payment, paid) to the batch. */
+  const recordPayments = (batch: ReturnType<typeof writeBatch>, id: string, data: InvoiceFormData, previous: Invoice | undefined) => {
+    if (!userId || !orgId) return;
+    const parent = data.parentInvoiceId ? invoices.find(inv => inv.id === data.parentInvoiceId) : undefined;
+    const { own, parent: settles } = paymentsOnSave(data, previous, parent);
+    for (const input of own) addPaymentToBatch(db, batch, orgId, id, input, userId);
+    if (settles) addPaymentToBatch(db, batch, orgId, settles.invoiceId, settles.input, userId);
+  };
+
   const createInvoice = async (data: InvoiceFormData) => {
     if (!userId || !orgId) throw new Error("User must be logged in to create an invoice");
 
@@ -129,7 +146,11 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     };
 
     try {
-      const docRef = await addDoc(collection(db, paths.invoices(orgId)), newInvoiceData);
+      const docRef = doc(collection(db, paths.invoices(orgId)));
+      const batch = writeBatch(db);
+      batch.set(docRef, newInvoiceData);
+      recordPayments(batch, docRef.id, { ...data, invoiceNumber }, undefined);
+      await batch.commit();
       return withTotals(docRef.id, newInvoiceData);
     } catch (error) {
       console.error("Error creating invoice:", error);
@@ -155,8 +176,10 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     };
 
     try {
-      const invoiceRef = doc(db, paths.invoice(orgId, id));
-      await updateDoc(invoiceRef, updatedData);
+      const batch = writeBatch(db);
+      batch.update(doc(db, paths.invoice(orgId, id)), updatedData);
+      recordPayments(batch, id, { ...data, invoiceNumber }, invoices.find(inv => inv.id === id));
+      await batch.commit();
       const createdAt = invoices.find(inv => inv.id === id)?.createdAt || new Date().toISOString();
       return withTotals(id, { ...updatedData, createdAt });
     } catch (error) {
@@ -192,6 +215,26 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     await updateDoc(doc(db, paths.invoice(orgId, id)), { status, updatedAt: new Date().toISOString() });
   };
 
+  const markInvoicePaid = async (id: string) => {
+    if (!userId || !orgId) throw new Error("User must be logged in to update an invoice");
+    const invoice = invoices.find(inv => inv.id === id);
+    if (!invoice) throw new Error('Invoice not found');
+    const today = new Date().toISOString().slice(0, 10);
+    const batch = writeBatch(db);
+    const parent = invoice.invoiceType === 'pelunasan' && invoice.parentInvoiceId
+      ? invoices.find(inv => inv.id === invoice.parentInvoiceId)
+      : undefined;
+    if (invoice.invoiceType === 'pelunasan') {
+      const settles = parent ? settlementPayment(parent, today, invoice.invoiceNumber) : null;
+      if (settles) addPaymentToBatch(db, batch, orgId, settles.invoiceId, settles.input, userId);
+    } else {
+      const input = markPaidPayment(invoice, today);
+      if (input) addPaymentToBatch(db, batch, orgId, id, input, userId);
+    }
+    batch.update(doc(db, paths.invoice(orgId, id)), { status: 'paid', updatedAt: new Date().toISOString() });
+    await batch.commit();
+  };
+
   const getInvoice = (id: string) => {
     return invoices.find((invoice) => invoice.id === id);
   };
@@ -206,6 +249,7 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
         updateInvoice,
         deleteInvoice,
         setInvoiceStatus,
+        markInvoicePaid,
         setInvoiceFields,
         getInvoice,
         loading

@@ -11,6 +11,8 @@ import { usePdfExport } from '../hooks/usePdfExport';
 import ShareCard from '../components/invoice-share/ShareCard';
 import SendDialog, { type SendChannel } from '../components/invoice-share/SendDialog';
 import ViewedBadge from '../components/invoice-share/ViewedBadge';
+import PaymentsCard from '../components/invoice-payments/PaymentsCard';
+import { invoiceBalance, invoicePaid } from '../utils/payments';
 import { useInvoiceActions } from '../hooks/useInvoiceActions';
 import { displayStatus, todayIn } from '../../shared/invoiceStatus';
 import { formatCurrency, formatDate } from '../utils/format';
@@ -65,7 +67,8 @@ const InvoiceView: React.FC = () => {
   const status = displayStatus(invoice, today);
   const money = (n = 0) => formatCurrency(n, invoice.currency);
   const paid = status === 'paid';
-  const left = paid ? 0 : (invoice.balanceDue ?? invoice.total);
+  const received = invoicePaid(invoice);
+  const left = paid || status === 'void' ? 0 : invoiceBalance(invoice);
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
@@ -115,8 +118,8 @@ const InvoiceView: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr] lg:gap-6">
-        <div className="min-w-0 rounded-2xl bg-neutral-100 p-3 sm:p-4 order-3 lg:order-none lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:p-6">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-6">
+        <div className="min-w-0 rounded-2xl bg-neutral-100 p-3 sm:p-4 order-3 lg:order-none lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:p-6">
           <PreviewScaler className="rounded-lg bg-white shadow-md">
             <InvoicePreview invoice={invoice} template={template} />
           </PreviewScaler>
@@ -140,20 +143,23 @@ const InvoiceView: React.FC = () => {
             <Row label="Total" strong>
               {money(invoice.total)}
             </Row>
-            {invoice.downPaymentAmount ? <Row label="DP dibayar">{money(invoice.downPaymentAmount)}</Row> : null}
+            {received > 0 ? <Row label="Sudah dibayar">{money(received)}</Row> : null}
           </dl>
           <div className="mt-3 flex items-baseline justify-between gap-3 rounded-xl bg-neutral-50 px-3 py-2.5">
             <span className="text-sm text-neutral-600">{left > 0 ? 'Sisa tagihan' : 'Status'}</span>
             <span className={`text-base font-bold tabular-nums ${left > 0 ? 'text-neutral-900' : 'text-success-700'}`}>
-              {left > 0 ? money(left) : 'Lunas'}
+              {left > 0 ? money(left) : status === 'void' ? 'Dibatalkan' : 'Lunas'}
             </span>
           </div>
         </Card>
-        <Card padding="sm" className="order-4 sm:p-5 lg:order-none lg:col-start-2 lg:row-start-3">
+        <Card padding="sm" className="order-4 sm:p-5 lg:order-none lg:col-start-2 lg:row-start-4">
           <h2 className="mb-3 text-sm font-semibold text-neutral-900">Template</h2>
           <TemplateSelector compact selectedTemplate={template} onTemplateChange={setTemplate} />
         </Card>
         <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-2">
+          <PaymentsCard invoice={invoice} />
+        </div>
+        <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-3">
           <ShareCard invoice={invoice} onSend={setSendChannel} />
         </div>
       </div>

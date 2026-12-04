@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Business, InvoiceFormData, InvoiceItem } from '../../types/invoice';
 import { INVOICE_STATUSES, normalizeStatus } from '../../../shared/invoiceStatus';
 import { calculateTotals } from '../../../shared/invoiceTotals';
+import { paidSoFar } from '../../../shared/payments';
 
 const num = (required: string) => z.number({ error: required }).refine(Number.isFinite, required);
 
@@ -75,6 +76,25 @@ interface Defaults {
   language: 'id' | 'en';
 }
 
+/**
+ * The down payment as the form shows it. Payments recorded for a partially
+ * paid invoice (F5-05) show as its down payment, an amount: saving records
+ * only what is added to it (see paymentsOnSave).
+ */
+const downPaymentValues = (
+  initial: (Partial<InvoiceFormData> & { amountPaid?: number }) | undefined
+): Pick<InvoiceFormValues, 'downPaymentMode' | 'downPaymentPercentage' | 'downPaymentAmount'> => {
+  const recorded = initial?.amountPaid ?? 0;
+  if (recorded > 0 && normalizeStatus(initial?.status) === 'partially_paid') {
+    return { downPaymentMode: 'amount', downPaymentPercentage: 0, downPaymentAmount: paidSoFar(initial ?? {}) };
+  }
+  return {
+    downPaymentMode: initial?.downPaymentMode || 'percentage',
+    downPaymentPercentage: initial?.downPaymentPercentage ?? 0,
+    downPaymentAmount: initial?.downPaymentAmount ?? 0,
+  };
+};
+
 /** Form values for an existing or prefilled invoice, or a new one from the workspace defaults. */
 export const initialValues = (initial: Partial<InvoiceFormData> | undefined, defaults: Defaults): InvoiceFormValues => ({
   // Empty means "next number from the workspace sequence", assigned when the invoice is saved.
@@ -98,9 +118,7 @@ export const initialValues = (initial: Partial<InvoiceFormData> | undefined, def
   terms: initial?.terms ?? defaults.terms,
   // New invoices start as sent (billed, awaiting payment); a draft is chosen explicitly.
   status: initial?.status ? normalizeStatus(initial.status) : 'sent',
-  downPaymentMode: initial?.downPaymentMode || 'percentage',
-  downPaymentPercentage: initial?.downPaymentPercentage ?? 0,
-  downPaymentAmount: initial?.downPaymentAmount ?? 0,
+  ...downPaymentValues(initial),
   invoiceType: initial?.invoiceType || 'full',
   parentInvoiceId: initial?.parentInvoiceId || '',
   parentInvoiceNumber: initial?.parentInvoiceNumber || '',

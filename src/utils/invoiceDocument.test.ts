@@ -47,7 +47,12 @@ describe('documentSummary', () => {
       inv({ status: 'partially_paid', downPaymentAmount: 250, downPaymentPercentage: 25, balanceDue: 750 }),
       '2026-12-04'
     );
-    expect(s).toMatchObject({ headline: 'balanceDue', amount: 750, downPayment: { amount: 250, percentage: 25 } });
+    expect(s).toMatchObject({ headline: 'balanceDue', amount: 750, downPayment: { amount: 250, percentage: 25, label: 'downPaymentReceived' } });
+  });
+
+  it('shows what was paid in instalments and the balance', () => {
+    const s = documentSummary(inv({ status: 'partially_paid', amountPaid: 600, balanceDue: 400 }), '2026-12-04');
+    expect(s).toMatchObject({ headline: 'balanceDue', amount: 400, downPayment: { amount: 600, percentage: 60, label: 'amountPaid' } });
   });
 
   it('shows paid and settlement invoices as paid, without payment details', () => {

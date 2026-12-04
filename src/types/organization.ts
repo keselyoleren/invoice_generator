@@ -52,6 +52,8 @@ export interface Organization {
   logoMigratedAt?: string;
   /** Set once invoice statuses of earlier versions were rewritten to the current codes (F2-08). */
   statusMigratedAt?: string;
+  /** Set once down payments stored on invoices were turned into payment records (F5-05). */
+  paymentsMigratedAt?: string;
 }
 
 /** The part of a workspace that owners and admins edit in Settings and onboarding. */

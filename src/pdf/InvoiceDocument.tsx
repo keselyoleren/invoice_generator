@@ -468,13 +468,13 @@ const InvoiceDocument = ({ invoice, template = 'modern', logo = '', qris = '', t
                   <>
                     <View style={s.dpLine}>
                       <Text>
-                        {t.downPaymentReceived} ({summary.downPayment.percentage.toFixed(1)}%)
+                        {t[summary.downPayment.label]} ({summary.downPayment.percentage.toFixed(1)}%)
                       </Text>
                       <Text style={bold}>- {money(summary.downPayment.amount)}</Text>
                     </View>
                     <View style={s.balance}>
                       <Text style={[bold, { fontSize: 12, color: C.orange700 }]}>{t.balanceDue}</Text>
-                      <Text style={[bold, { fontSize: 13.5, color: C.orange600 }]}>{money(invoice.balanceDue)}</Text>
+                      <Text style={[bold, { fontSize: 13.5, color: C.orange600 }]}>{money(summary.amount)}</Text>
                     </View>
                   </>
                 )}

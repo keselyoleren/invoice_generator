@@ -9,6 +9,14 @@ export const createTestEnv = (): Promise<RulesTestEnvironment> =>
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
   });
 
+/** Firestore and Storage, for Storage rules that look up workspace membership in Firestore. */
+export const createStorageTestEnv = (): Promise<RulesTestEnvironment> =>
+  initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') },
+    storage: { rules: readFileSync('storage.rules', 'utf8') },
+  });
+
 /**
  * Polls until `check` returns a value other than undefined, for results that
  * Cloud Functions write some time after the triggering write.

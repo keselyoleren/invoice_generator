@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
+import { connectStorageEmulator, getStorage } from 'firebase/storage';
 
 // Values come from .env (see .env.example). `npm run dev:emulator` uses .env.emulator instead.
 const firebaseConfig = {
@@ -19,9 +20,12 @@ export const googleProvider = new GoogleAuthProvider();
 export const db = getFirestore(app);
 // Same region as the Cloud Functions (functions/src/index.ts).
 export const functions = getFunctions(app, 'us-west2');
+/** Proofs of payment (F5-05). */
+export const storage = getStorage(app);
 
 if (import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true') {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
     connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+    connectStorageEmulator(storage, '127.0.0.1', 9199);
 }
