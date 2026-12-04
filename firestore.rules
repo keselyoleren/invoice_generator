@@ -10,7 +10,7 @@ rules_version = '2';
 //   publicInvoices/{token}                   public copy of a shared invoice (F5-03), server-written
 //   organizations/{orgId}/assets/{id}        images (logos), immutable
 //   organizations/{orgId}/counters/{id}      invoice number sequences
-//   invoices/{id}                            legacy per-user invoices (transition, see below)
+//   invoices/{id}                            legacy per-user invoices, read-only backup (see below)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -288,15 +288,12 @@ service cloud.firestore {
       }
     }
 
-    // Legacy collection. During the transition it keeps the old per-user rules so
-    // these rules can be deployed before the new app version is live (older app
-    // versions still read and write here). Once every user runs the workspace
-    // version, make it read-only: `allow create, update, delete: if false;`.
+    // Legacy collection, read-only (F2-10). Every user now runs the workspace
+    // version, which only reads here to copy a user's invoices into their workspace
+    // once (src/services/workspace.ts). The documents stay as a backup.
     match /invoices/{invoiceId} {
-      allow read, delete: if signedIn() && resource.data.userId == me();
-      allow create: if signedIn() && request.resource.data.userId == me();
-      allow update: if signedIn() && resource.data.userId == me()
-        && request.resource.data.userId == resource.data.userId;
+      allow read: if signedIn() && resource.data.userId == me();
+      allow create, update, delete: if false;
     }
 
     // Public invoice links (F5-03): readable by exact token only, by anyone. Written

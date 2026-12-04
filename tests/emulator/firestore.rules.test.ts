@@ -519,20 +519,23 @@ describe('assets', () => {
   });
 });
 
-describe('legacy invoices (transition)', () => {
-  it('keep the old per-user rules so older app versions still work', async () => {
+describe('legacy invoices (read-only)', () => {
+  it('can be read by their owner, so the workspace migration can copy them', async () => {
     await assertSucceeds(db('owner').doc('invoices/legacy1').get());
     await assertSucceeds(db('owner').collection('invoices').where('userId', '==', 'owner').get());
-    await assertSucceeds(db('owner').doc('invoices/legacy1').update({ total: 6 }));
-    await assertSucceeds(db('owner').collection('invoices').add({ userId: 'owner' }));
-    await assertSucceeds(db('owner').doc('invoices/legacy1').delete());
+  });
+
+  it('cannot be written by anyone, owner included', async () => {
+    await assertFails(db('owner').doc('invoices/legacy1').update({ total: 6 }));
+    await assertFails(db('owner').doc('invoices/legacy1').set({ userId: 'owner', total: 6 }));
+    await assertFails(db('owner').collection('invoices').add({ userId: 'owner' }));
+    await assertFails(db('owner').doc('invoices/legacy1').delete());
   });
 
   it('are closed to everyone else', async () => {
     await assertFails(db('staff').doc('invoices/legacy1').get());
-    await assertFails(db('staff').collection('invoices').add({ userId: 'owner' }));
-    await assertFails(db('staff').doc('invoices/legacy1').update({ total: 7 }));
-    await assertFails(db('owner').doc('invoices/legacy1').update({ userId: 'staff' }));
+    await assertFails(db('staff').collection('invoices').where('userId', '==', 'owner').get());
+    await assertFails(db('staff').collection('invoices').add({ userId: 'staff' }));
     await assertFails(db().doc('invoices/legacy1').get());
   });
 });
