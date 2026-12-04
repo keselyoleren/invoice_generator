@@ -5,7 +5,7 @@ import { InvoiceFormData, InvoiceItem } from '../types/invoice';
 import { Plus, Trash2, Save, Tag, Hash, Percent, Wallet, Info, Settings as SettingsIcon, RefreshCw } from 'lucide-react';
 import { useOrg } from '../context/OrgContext';
 import { businessFromOrganization, newInvoiceDefaults } from '../utils/organization';
-import { calculateTotals } from '../utils/totals';
+import { calculateTotals } from '../../shared/invoiceTotals';
 import TemplateSelector, { InvoiceTemplate } from './TemplateSelector';
 import { formatCurrency } from '../utils/format';
 import { useImageSrc } from '../hooks/useImageSrc';

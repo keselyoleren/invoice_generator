@@ -8,3 +8,17 @@ export const createTestEnv = (): Promise<RulesTestEnvironment> =>
     projectId: PROJECT_ID,
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
   });
+
+/**
+ * Polls until `check` returns a value other than undefined, for results that
+ * Cloud Functions write some time after the triggering write.
+ */
+export const eventually = async <T>(check: () => Promise<T | undefined>, timeoutMs = 15_000): Promise<T> => {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await check();
+    if (value !== undefined) return value;
+    if (Date.now() > deadline) throw new Error(`Timed out after ${timeoutMs} ms`);
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+};

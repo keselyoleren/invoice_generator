@@ -109,6 +109,11 @@ service cloud.firestore {
         'parentInvoiceNumber', 'currency', 'language', 'createdAt', 'updatedAt', 'createdBy',
         'migratedFromLegacyAt'];
     }
+    // Totals are computed and written by the Cloud Function recomputeInvoiceTotals
+    // (F2-07), never by the app. Keep in sync with SERVER_TOTAL_FIELDS in shared/invoiceTotals.ts.
+    function invoiceServerKeys() {
+      return ['subtotal', 'taxTotal', 'total', 'balanceDue'];
+    }
     function invoiceStatuses() {
       return ['Dp', 'Belum Terbayar', 'Lunas'];
     }
@@ -209,12 +214,13 @@ service cloud.firestore {
         allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
           && request.resource.data.createdBy == me()
           && request.resource.data.keys().hasOnly(invoiceKeys())
+          && !request.resource.data.keys().hasAny(invoiceServerKeys())
           && validInvoice(request.resource.data)
           && validInvoiceEnums(request.resource.data, true);
-        // Totals are still computed by the app; they become server-only with Cloud Functions (F2-07).
         allow update: if hasRole(orgId, ['owner', 'admin', 'staff'])
           && unchanged('createdBy') && unchanged('createdAt')
           && changesOnly(invoiceKeys())
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(invoiceServerKeys())
           && validInvoice(request.resource.data)
           && validInvoiceEnums(request.resource.data, false);
         allow delete: if hasRole(orgId, ['owner', 'admin']);

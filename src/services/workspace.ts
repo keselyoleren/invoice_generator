@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import type { Invoice } from '../types/invoice';
+import { SERVER_TOTAL_FIELDS } from '../../shared/invoiceTotals';
 import type { Member, Organization, UserProfile } from '../types/organization';
 
 export interface WorkspaceUser {
@@ -149,8 +150,11 @@ export const INVOICE_FIELDS = [
 
 const LEGACY_STATUS: Record<string, Invoice['status']> = { paid: 'Lunas', draft: 'Belum Terbayar', sent: 'Belum Terbayar' };
 
+const serverFields = new Set<string>(SERVER_TOTAL_FIELDS);
+
 /**
- * Brings a legacy invoice in line with the current shape: only known fields,
+ * Brings a legacy invoice in line with the current shape: only known fields
+ * (totals excluded: the server computes them once the invoice is copied),
  * lower-case currency (the first app version stored 'IDR'/'USD'), current status
  * names (the first version used draft/sent/paid) and required fields filled in.
  */
@@ -158,7 +162,7 @@ export const sanitizeLegacyInvoice = (inv: LegacyInvoice, now: string): Record<s
   const source = inv as unknown as Record<string, unknown>;
   const data: Record<string, unknown> = {};
   for (const key of INVOICE_FIELDS) {
-    if (source[key] !== undefined) data[key] = source[key];
+    if (source[key] !== undefined && !serverFields.has(key)) data[key] = source[key];
   }
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
   const currency = str(data.currency).toLowerCase();

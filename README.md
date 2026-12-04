@@ -11,6 +11,7 @@ Aplikasi pembuat invoice (React + Vite + Tailwind + Firebase) dengan dukungan DP
 
 ```bash
 npm install
+npm install --prefix functions   # Cloud Functions
 cp .env.example .env   # isi dengan konfigurasi project Firebase
 npm run dev
 ```
@@ -32,13 +33,14 @@ Di mode emulator, halaman login menampilkan tombol **Emulator: masuk sebagai aku
 |---|---|
 | `npm run dev` | Dev server ke project Firebase di `.env` |
 | `npm run dev:emulator` | Dev server ke Firebase Emulator |
-| `npm run emulators` | Menjalankan Firebase Emulator Suite |
+| `npm run emulators` | Build Cloud Functions lalu menjalankan Firebase Emulator Suite |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript (`tsc -b`) |
 | `npm test` | Unit test (Vitest) |
 | `npm run test:watch` | Vitest mode watch |
 | `npm run test:coverage` | Unit test + laporan coverage |
 | `npm run test:emulator` | Tes rules Firestore & migrasi workspace di Firebase Emulator (butuh Java) |
+| `npm run test:functions` | Tes trigger Cloud Functions di emulator Firestore + Functions (butuh Java) |
 | `npm run build` | Build produksi |
 
 CI (`.github/workflows/ci.yml`) menjalankan lint, typecheck, test, build, dan tes emulator di setiap PR ke `dev`/`main`.
@@ -60,6 +62,20 @@ Saat login, `bootstrapWorkspace` (`src/services/workspace.ts`) membuat workspace
 - `firestore.rules`: akses berdasarkan keanggotaan workspace dan role; koleksi `invoices` lama masih memakai aturan per-user selama masa transisi (dikunci read-only setelah semua user termigrasi); koleksi lain tertutup. Diuji di `tests/emulator/firestore.rules.test.ts`.
 - `firestore.indexes.json`: index `userId` + `createdAt desc` (data lama).
 - `storage.rules`: semua ditutup, karena Storage belum dipakai.
+
+## Cloud Functions
+
+Kode ada di `functions/` (Node 22, region `us-west2`, sama dengan lokasi database Firestore). Butuh paket **Blaze**.
+
+- `recomputeInvoiceTotals`: setiap invoice dibuat atau diubah, menghitung `subtotal`, `taxTotal`, `total`, `balanceDue` dan menormalkan DP dari item invoice. Aplikasi tidak pernah menulis field total; `firestore.rules` menolaknya. Logika hitungnya ada di `shared/invoiceTotals.ts`, dipakai juga oleh aplikasi untuk preview, jadi angkanya selalu sama.
+
+Deploy (urutannya penting: function dulu, lalu aplikasi, terakhir rules, supaya invoice baru selalu mendapat total):
+
+```bash
+npx firebase deploy --only functions
+# deploy aplikasi versi baru
+npx firebase deploy --only firestore:rules
+```
 
 Deploy rules dan index ke project sungguhan:
 

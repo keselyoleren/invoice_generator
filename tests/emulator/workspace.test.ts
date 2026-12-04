@@ -120,7 +120,8 @@ describe('bootstrapWorkspace', () => {
     for (const d of invoices.docs) {
       expect(d.data().createdBy).toBe(user.uid);
       expect(d.data().userId).toBeUndefined();
-      expect(d.data().total).toBe(1000);
+      // Totals are not copied: the Cloud Function computes them from the items.
+      expect(d.data().total).toBeUndefined();
     }
 
     // Legacy data is kept as a backup.
@@ -134,7 +135,7 @@ describe('bootstrapWorkspace', () => {
     const first = await bootstrapWorkspace(db, user);
 
     const edited = doc(db, `organizations/${first.orgId}/invoices/legacy-${user.uid}-0`);
-    await updateDoc(edited, { total: 999 });
+    await updateDoc(edited, { notes: 'diedit' });
 
     const second = await bootstrapWorkspace(db, user);
     expect(second).toEqual({ orgId: first.orgId, created: false, migrated: 0 });
@@ -144,7 +145,7 @@ describe('bootstrapWorkspace', () => {
     await updateDoc(doc(db, `users/${user.uid}`), { legacyMigratedAt: deleteField() });
     const third = await bootstrapWorkspace(db, user);
     expect(third).toMatchObject({ orgId: first.orgId, migrated: 0 });
-    expect((await getDoc(edited)).data()?.total).toBe(999);
+    expect((await getDoc(edited)).data()?.notes).toBe('diedit');
   });
 
   it('creates exactly one workspace when two tabs sign in at once', async () => {

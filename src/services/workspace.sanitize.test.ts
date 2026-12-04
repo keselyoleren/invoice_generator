@@ -17,7 +17,8 @@ describe('sanitizeLegacyInvoice', () => {
     expect(out).not.toHaveProperty('template');
     expect(out).not.toHaveProperty('userId');
     expect(out).not.toHaveProperty('id');
-    expect(out).toMatchObject({ total: 5, items: [], invoiceNumber: 'LAMA-abcdefgh', createdAt: 'now', date: '', dueDate: '' });
+    expect(out).not.toHaveProperty('total');
+    expect(out).toMatchObject({ items: [], invoiceNumber: 'LAMA-abcdefgh', createdAt: 'now', date: '', dueDate: '' });
     expect(out.customer).toEqual({ name: '', email: '', address: '' });
   });
 });
