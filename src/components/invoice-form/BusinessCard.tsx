@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useOrg } from '../../context/OrgContext';
 import { useImageSrc } from '../../hooks/useImageSrc';
@@ -9,41 +9,49 @@ import type { InvoiceFormValues } from './schema';
 import type { FormLanguage } from './translations';
 
 /**
- * The business on this invoice: a snapshot of the workspace profile. An
- * existing invoice keeps its snapshot; it can be refreshed when the profile changed.
+ * The business on this invoice, as one line: a snapshot of the workspace
+ * profile. An existing invoice keeps its snapshot; it can be refreshed when
+ * the profile changed.
  */
 const BusinessCard = ({ language, existing }: { language: FormLanguage; existing: boolean }) => {
   const { organization } = useOrg();
   const { control, setValue } = useFormContext<InvoiceFormValues>();
   const business = useWatch({ control, name: 'business' });
   const logoSrc = useImageSrc(business.logo);
+  const id = language === 'id';
 
   const latest = organization ? businessFromOrganization(organization) : null;
   const outdated =
     !!latest && (['name', 'email', 'phone', 'address', 'logo'] as const).some(k => (business[k] ?? '') !== (latest[k] ?? ''));
+  const contact = [business.email, business.phone].filter(Boolean).join(' · ');
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-      <div className="flex items-start gap-3">
-        {logoSrc && <img src={logoSrc} alt="" className="h-12 w-12 shrink-0 rounded-lg border border-neutral-100 bg-white object-contain" />}
-        <div className="min-w-0 text-sm leading-relaxed text-neutral-600">
-          <p className="truncate font-semibold text-neutral-900">{business.name || '—'}</p>
-          {business.email && <p className="truncate">{business.email}</p>}
-          {business.phone && <p>{business.phone}</p>}
-          {business.address && <p className="whitespace-pre-line">{business.address}</p>}
-        </div>
+    <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5">
+      {logoSrc ? (
+        <img src={logoSrc} alt="" className="h-9 w-9 shrink-0 rounded-lg border border-neutral-100 bg-white object-contain" />
+      ) : (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-sm font-bold text-primary-800" aria-hidden>
+          {(business.name || '?').charAt(0).toUpperCase()}
+        </span>
+      )}
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="truncate">
+          <span className="text-neutral-500">{id ? 'Dari ' : 'From '}</span>
+          <span className="font-semibold text-neutral-900">{business.name || '—'}</span>
+        </p>
+        {contact && <p className="truncate text-xs text-neutral-500">{contact}</p>}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-neutral-200 pt-3 text-sm">
-        <Link to={ROUTES.settings} className="inline-flex items-center gap-1.5 font-medium text-primary-700 hover:text-primary-900">
-          <SettingsIcon size={14} aria-hidden /> {language === 'id' ? 'Ubah di Pengaturan' : 'Edit in Settings'}
+      <div className="flex shrink-0 flex-col items-end gap-0.5 text-xs font-medium">
+        <Link to={ROUTES.settings} className="text-primary-700 hover:text-primary-900">
+          {id ? 'Ubah profil' : 'Edit profile'}
         </Link>
         {existing && outdated && latest && (
           <button
             type="button"
             onClick={() => setValue('business', latest, { shouldDirty: true })}
-            className="inline-flex items-center gap-1.5 font-medium text-neutral-700 hover:text-neutral-900"
+            className="inline-flex items-center gap-1 text-neutral-600 hover:text-neutral-900"
           >
-            <RefreshCw size={14} aria-hidden /> {language === 'id' ? 'Pakai profil bisnis terbaru' : 'Use latest business profile'}
+            <RefreshCw size={12} aria-hidden /> {id ? 'Pakai profil bisnis terbaru' : 'Use latest business profile'}
           </button>
         )}
       </div>

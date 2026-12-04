@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { History } from 'lucide-react';
@@ -7,7 +7,6 @@ import { useCustomers } from '../../context/customers';
 import { useToast } from '../../context/ToastContext';
 import { newInvoiceDefaults } from '../../utils/organization';
 import { findDuplicate } from '../../utils/customers';
-import TemplateSelector, { InvoiceTemplate } from '../TemplateSelector';
 import { Alert, Button, Field, SegmentedControl, Textarea } from '../ui';
 import type { InvoiceFormData } from '../../types/invoice';
 import { initialValues, invoiceSchema, toInvoiceData, type InvoiceFormValues } from './schema';
@@ -28,8 +27,8 @@ export interface InvoiceFormProps {
   initialData?: Partial<InvoiceFormData>;
   /** Saves the invoice; return false when saving failed, so the draft is kept. */
   onSubmit: (data: InvoiceFormData) => Promise<boolean | void> | boolean | void;
-  selectedTemplate: InvoiceTemplate;
-  onTemplateChange: (template: InvoiceTemplate) => void;
+  /** Receives the invoice as typed so far, for the live preview (debounced). */
+  onPreviewChange?: (data: InvoiceFormData) => void;
   isLoading?: boolean;
   /**
    * Where unsaved input is kept in this browser: "new", "edit:<id>", … Without
@@ -38,7 +37,7 @@ export interface InvoiceFormProps {
   draftKey?: string;
 }
 
-const InvoiceForm = ({ initialData, onSubmit, selectedTemplate, onTemplateChange, isLoading = false, draftKey }: InvoiceFormProps) => {
+const InvoiceForm = ({ initialData, onSubmit, onPreviewChange, isLoading = false, draftKey }: InvoiceFormProps) => {
   const { organization, orgId } = useOrg();
   const { customers, createCustomer } = useCustomers();
   const { showToast } = useToast();
@@ -54,6 +53,16 @@ const InvoiceForm = ({ initialData, onSubmit, selectedTemplate, onTemplateChange
   const [submitting, setSubmitting] = useState(false);
 
   const draft = useDraftAutosave(form, orgId && draftKey ? `${orgId}:${draftKey}` : null);
+
+  // Live preview: the values as typed, a moment after typing stops.
+  const values = useWatch({ control });
+  const previewRef = useRef(onPreviewChange);
+  previewRef.current = onPreviewChange;
+  useEffect(() => {
+    if (!previewRef.current) return;
+    const timer = setTimeout(() => previewRef.current?.(toInvoiceData(getValues())), 250);
+    return () => clearTimeout(timer);
+  }, [values, getValues]);
 
   const switchLanguage = (next: FormLanguage) => {
     if (next === getValues('language')) return;
@@ -100,7 +109,7 @@ const InvoiceForm = ({ initialData, onSubmit, selectedTemplate, onTemplateChange
   });
 
   const saving = submitting || isLoading;
-  const savedLabel = draft.pending ? undefined : formState.isDirty ? 'Belum disimpan · draf tersimpan di perangkat ini' : undefined;
+  const savedLabel = draft.pending ? undefined : formState.isDirty ? 'Belum disimpan' : undefined;
 
   return (
     <FormProvider {...form}>
@@ -118,30 +127,27 @@ const InvoiceForm = ({ initialData, onSubmit, selectedTemplate, onTemplateChange
           </Alert>
         )}
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <TemplateSelector selectedTemplate={selectedTemplate} onTemplateChange={onTemplateChange} />
-          <SegmentedControl
-            label="Bahasa & mata uang invoice"
-            value={language}
-            onChange={switchLanguage}
-            options={[
-              { value: 'id', label: 'ID (Rp)' },
-              { value: 'en', label: 'EN ($)' },
-            ]}
-          />
-        </div>
+        <BusinessCard language={language} existing={!!initialData?.business} />
 
         <FormSection title={t('customerInfo')}>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <CustomerSection language={language} t={t} />
-            <div>
-              <p className="mb-1 text-sm font-medium text-neutral-700">{t('businessInfo')}</p>
-              <BusinessCard language={language} existing={!!initialData?.business} />
-            </div>
-          </div>
+          <CustomerSection language={language} t={t} />
         </FormSection>
 
-        <FormSection title={language === 'id' ? 'Detail invoice' : 'Invoice details'}>
+        <FormSection
+          title={language === 'id' ? 'Detail invoice' : 'Invoice details'}
+          aside={
+            <SegmentedControl
+              size="sm"
+              label="Bahasa & mata uang invoice"
+              value={language}
+              onChange={switchLanguage}
+              options={[
+                { value: 'id', label: 'ID · Rp' },
+                { value: 'en', label: 'EN · $' },
+              ]}
+            />
+          }
+        >
           <DetailsSection language={language} t={t} />
           {status === 'partially_paid' && <PaymentSection language={language} t={t} />}
         </FormSection>

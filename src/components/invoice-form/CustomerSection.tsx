@@ -93,7 +93,7 @@ const CustomerSection = ({ language, t }: { language: FormLanguage; t: (key: str
           </div>
         </Combobox>
         </div>
-        {customers.length > 0 && !e?.name && (
+        {customers.length > 0 && !e?.name && !name.trim() && (
           <p className="mt-1 text-xs text-neutral-500">
             {language === 'id' ? 'Ketik untuk mencari di daftar pelanggan.' : 'Type to search your customers.'}
           </p>

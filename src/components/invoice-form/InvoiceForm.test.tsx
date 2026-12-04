@@ -60,7 +60,7 @@ const renderForm = (props: Partial<React.ComponentProps<typeof InvoiceForm>> = {
     <MemoryRouter>
       <OrgContext.Provider value={value}>
         <CustomerContext.Provider value={customers}>
-          <InvoiceForm onSubmit={onSubmit} selectedTemplate="modern" onTemplateChange={() => {}} {...props} />
+          <InvoiceForm onSubmit={onSubmit} {...props} />
         </CustomerContext.Provider>
       </OrgContext.Provider>
     </MemoryRouter>
@@ -80,8 +80,7 @@ describe('InvoiceForm with a workspace', () => {
   it('starts a new invoice from the workspace profile', () => {
     renderForm();
     expect(screen.getByText('Toko Sinar')).toBeInTheDocument();
-    expect(screen.getByText('Jl. Melati 1')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ubah di Pengaturan/ })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('link', { name: 'Ubah profil' })).toHaveAttribute('href', '/settings');
     expect(screen.queryByLabelText(/Nama Bisnis/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText('Tanggal')).toHaveValue('2026-12-03');
     expect(screen.getByLabelText('Jatuh Tempo')).toHaveValue('2026-12-17');
@@ -95,8 +94,18 @@ describe('InvoiceForm with a workspace', () => {
     expect(input).toHaveValue('');
     expect(input).not.toBeRequired();
     vi.useRealTimers();
-    expect(input).toHaveAttribute('placeholder', 'Otomatis');
-    expect(await screen.findByText('INV/2026/12/0007')).toBeInTheDocument();
+    await waitFor(() => expect(input).toHaveAttribute('placeholder', 'INV/2026/12/0007'));
+    expect(screen.getByText('Otomatis saat disimpan.')).toBeInTheDocument();
+  });
+
+  it('reports what is typed for the live preview', async () => {
+    vi.useRealTimers();
+    const onPreviewChange = vi.fn();
+    renderForm({ onPreviewChange });
+    fireEvent.change(screen.getByLabelText('Nama Pelanggan'), { target: { value: 'Warung Rina' } });
+    await waitFor(() =>
+      expect(onPreviewChange).toHaveBeenLastCalledWith(expect.objectContaining({ customer: expect.objectContaining({ name: 'Warung Rina' }) }))
+    );
   });
 
   it('keeps the number of an existing invoice', () => {

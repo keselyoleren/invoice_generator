@@ -56,18 +56,17 @@ const EditInvoice: React.FC = () => {
 
   return (
     <InvoiceEditorLayout
-      title="Edit Invoice"
-      subtitle="Perbarui detail di bawah untuk mengubah invoice Anda."
+      title={`Edit ${previewInvoice.invoiceNumber}`}
+      subtitle="Perubahan baru tersimpan setelah Anda menekan Simpan."
       invoice={previewInvoice}
       fallbackName="edit"
       initialTab={(location.state as { created?: boolean } | null)?.created ? 'preview' : 'form'}
     >
-      {(template, setTemplate) => (
+      {onPreviewChange => (
         <InvoiceForm
           initialData={previewInvoice}
           onSubmit={handleSubmit}
-          selectedTemplate={template}
-          onTemplateChange={setTemplate}
+          onPreviewChange={onPreviewChange}
           isLoading={isSaving}
           draftKey={`edit:${id}`}
         />

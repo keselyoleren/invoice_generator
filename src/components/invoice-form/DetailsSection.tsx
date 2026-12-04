@@ -57,19 +57,9 @@ const DetailsSection = ({ language, t }: { language: FormLanguage; t: (key: stri
         <Field
           label={t('invoiceNumber')}
           error={errors.invoiceNumber?.message}
-          hint={
-            numberIsAuto ? (
-              nextNumber ? (
-                <>Berikutnya: <span className="inline-block whitespace-nowrap font-mono font-semibold text-neutral-700">{nextNumber}</span></>
-              ) : (
-                'Nomor berikutnya dipakai saat disimpan.'
-              )
-            ) : (
-              'Kosongkan untuk nomor otomatis.'
-            )
-          }
+          hint={numberIsAuto ? 'Otomatis saat disimpan.' : 'Kosongkan untuk nomor otomatis.'}
         >
-          <Input maxLength={60} placeholder="Otomatis" {...register('invoiceNumber')} />
+          <Input maxLength={60} placeholder={nextNumber || 'Otomatis'} {...register('invoiceNumber')} />
         </Field>
         <Field label={t('date')} error={errors.date?.message}>
           <Input type="date" {...register('date')} />
@@ -95,7 +85,7 @@ const DetailsSection = ({ language, t }: { language: FormLanguage; t: (key: stri
 
       <div>
         <p id="invoice-status-label" className={cn(labelClasses, 'mb-2')}>{t('status')}</p>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="group" aria-labelledby="invoice-status-label">
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="invoice-status-label">
           {INVOICE_STATUSES.map(value => {
             const active = status === value;
             return (
@@ -105,7 +95,7 @@ const DetailsSection = ({ language, t }: { language: FormLanguage; t: (key: stri
                 onClick={() => setStatus(value)}
                 aria-pressed={active}
                 className={cn(
-                  'rounded-xl border px-3 py-2.5 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600',
+                  'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600',
                   active ? `${statusStyle(value).badge} shadow-sm` : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300'
                 )}
               >

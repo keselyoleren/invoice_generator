@@ -95,7 +95,7 @@ const ItemsSection = ({ language, t }: { language: FormLanguage; t: (key: string
                   <ErrorText id={`${id('price')}-error`} message={err?.price?.message} />
                 </div>
                 <div>
-                  <label htmlFor={id('tax')} className="mb-1 block text-xs font-medium text-neutral-500 md:sr-only">{t('tax')} (%)</label>
+                  <label htmlFor={id('tax')} className="mb-1 block text-xs font-medium text-neutral-500 md:sr-only">{t('tax')}</label>
                   <Input
                     id={id('tax')}
                     type="number"

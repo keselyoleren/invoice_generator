@@ -72,6 +72,10 @@ export const translations: Translations = {
     en: 'Price',
     id: 'Harga'
   },
+  taxTotal: {
+    en: 'Tax',
+    id: 'Pajak'
+  },
   tax: {
     en: 'Tax %',
     id: 'PPN %'

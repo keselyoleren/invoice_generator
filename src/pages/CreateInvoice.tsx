@@ -76,18 +76,17 @@ const CreateInvoice: React.FC = () => {
       title={parentInvoice ? 'Buat Invoice Pelunasan' : 'Buat Invoice Baru'}
       subtitle={parentInvoice
         ? `Pelunasan otomatis terisi dari invoice #${parentInvoice.invoiceNumber}.`
-        : 'Isi detail di bawah untuk menghasilkan invoice Anda.'}
+        : 'Isi data pelanggan dan item; preview ikut berubah sambil Anda mengetik.'}
       banner={banner}
       invoice={previewInvoice}
       fallbackName="new"
     >
-      {(template, setTemplate) => (
+      {onPreviewChange => (
         <InvoiceForm
           key={initialData ? 'prefilled' : 'blank'}
           initialData={initialData}
           onSubmit={handleSubmit}
-          selectedTemplate={template}
-          onTemplateChange={setTemplate}
+          onPreviewChange={onPreviewChange}
           isLoading={isSaving}
           draftKey={draftKeyFor(state)}
         />

@@ -31,36 +31,38 @@ const TotalsBar = ({ t, saving, status }: TotalsBarProps) => {
 
   return (
     <div className="sticky bottom-0 z-10 -mx-4 -mb-4 rounded-b-2xl border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6" data-testid="totals-bar">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-0.5 text-xs sm:flex sm:gap-5">
-          <div>
+      <div className="flex items-center justify-between gap-3">
+        <dl className="flex min-w-0 gap-4 whitespace-nowrap text-xs sm:gap-5">
+          <div className="hidden sm:block">
             <dt className="text-neutral-500">{t('subtotal')}</dt>
-            <dd className="font-medium text-neutral-800">{money(totals.subtotal)}</dd>
+            <dd className="font-medium tabular-nums text-neutral-800">{money(totals.subtotal)}</dd>
           </div>
-          <div>
-            <dt className="text-neutral-500">{t('tax')}</dt>
-            <dd className="font-medium text-neutral-800">{money(totals.taxTotal)}</dd>
-          </div>
+          {totals.taxTotal > 0 && (
+            <div className="hidden sm:block">
+              <dt className="text-neutral-500">{t('taxTotal')}</dt>
+              <dd className="font-medium tabular-nums text-neutral-800">{money(totals.taxTotal)}</dd>
+            </div>
+          )}
           <div>
             <dt className="text-neutral-500">{t('grandTotal')}</dt>
-            <dd className="text-sm font-bold text-neutral-900">{money(totals.total)}</dd>
+            <dd className="text-base font-bold tabular-nums text-neutral-900">{money(totals.total)}</dd>
           </div>
           {isDp && (
             <>
-              <div>
+              <div className="hidden sm:block">
                 <dt className="text-neutral-500">DP ({Math.round(totals.downPaymentPercentage * 10) / 10}%)</dt>
                 <dd className="font-medium text-neutral-800">{money(totals.downPaymentAmount)}</dd>
               </div>
               <div>
                 <dt className="text-neutral-500">{t('balanceDue')}</dt>
-                <dd className="text-sm font-bold text-warning-700">{money(totals.balanceDue)}</dd>
+                <dd className="text-base font-bold tabular-nums text-warning-700">{money(totals.balanceDue)}</dd>
               </div>
             </>
           )}
         </dl>
-        <div className="flex items-center justify-end gap-3">
-          {status && <span className="text-xs text-neutral-500" aria-live="polite">{status}</span>}
-          <Button type="submit" loading={saving} icon={<Save size={16} />} className="w-full sm:w-auto">
+        <div className="flex shrink-0 items-center gap-3">
+          {status && <span className="hidden text-right text-xs text-neutral-500 md:block" aria-live="polite">{status}</span>}
+          <Button type="submit" loading={saving} icon={<Save size={16} />}>
             {saving ? 'Menyimpan…' : t('saveInvoice')}
           </Button>
         </div>
