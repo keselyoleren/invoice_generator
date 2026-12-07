@@ -49,7 +49,7 @@ export const InvoiceMock = ({ className }: { className?: string }) => (
       </div>
       <div className="text-right">
         <p className="text-neutral-400">Jatuh tempo</p>
-        <p className="font-semibold text-neutral-900">20 Des 2026</p>
+        <p className="font-semibold text-neutral-900">{EXAMPLE.due}</p>
       </div>
     </div>
     <div className="mt-5 border-y border-dashed border-neutral-200 py-3">
@@ -74,10 +74,10 @@ export const WhatsAppMock = ({ className }: { className?: string }) => {
     nomor: EXAMPLE.number,
     bisnis: EXAMPLE.business,
     sisa: rp(EXAMPLE.total - EXAMPLE.dp),
-    tempo: 'jatuh tempo 20 Desember 2026',
+    tempo: `jatuh tempo ${EXAMPLE.dueLong}`,
     link: 'tagihin.app/i/7Kq…',
     total: rp(EXAMPLE.total),
-    jatuh_tempo: '20 Desember 2026',
+    jatuh_tempo: EXAMPLE.dueLong,
     dibayar: rp(EXAMPLE.dp),
   });
   return (
@@ -106,7 +106,7 @@ export const ClaimMock = ({ className }: { className?: string }) => (
   <div className={cn('rounded-2xl border border-warning-200 bg-white p-4 text-[13px] shadow-lg', className)}>
     <p className="text-[11px] font-semibold uppercase tracking-wider text-warning-700">Menunggu konfirmasi</p>
     <p className="mt-1.5 text-base font-bold tabular-nums text-neutral-900">{rp(EXAMPLE.dp)}</p>
-    <p className="text-xs text-neutral-500">7 Des · Transfer bank · a.n. Arunika Kreasi</p>
+    <p className="text-xs text-neutral-500">21 Des · QRIS · a.n. Arunika Kreasi</p>
     <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary-700">
       <Paperclip size={12} aria-hidden /> bukti-transfer.jpg
     </p>
@@ -121,25 +121,25 @@ export const ClaimMock = ({ className }: { className?: string }) => (
 
 /** The bottom of a PDF: company stamp over the signature, and the LUNAS stamp. */
 export const SignoffMock = ({ className }: { className?: string }) => (
-  <div className={cn('rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm', className)}>
+  <div className={cn('rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6', className)}>
     <div className="space-y-1.5 text-[13px]">
       <Row label="Total" value={rp(EXAMPLE.total)} />
       <Row label="Sudah dibayar" value={rp(EXAMPLE.total)} strong />
     </div>
-    <div className="mt-8 flex items-end justify-between gap-4">
-      <Stamp className="mb-6 -rotate-[10deg] text-2xl">Lunas</Stamp>
-      <div className="w-52 text-center">
+    <div className="mt-8 flex items-end justify-between gap-2 sm:gap-4">
+      <Stamp className="stamp-in mb-6 shrink-0 -rotate-[10deg] text-lg xs:text-xl sm:text-2xl">Lunas</Stamp>
+      <div className="w-[8.5rem] min-w-0 text-center xs:w-40 sm:w-52">
         <p className="text-[11px] text-neutral-500">Hormat kami,</p>
-        <div className="relative mx-auto h-20 w-48">
+        <div className="relative mx-auto h-20 w-[8.5rem] xs:w-40 sm:w-48">
           {/* Company stamp */}
-          <svg viewBox="0 0 100 100" className="absolute left-0 top-0 h-20 w-20 text-violet-600/70" aria-hidden>
+          <svg viewBox="0 0 100 100" className="absolute left-0 top-0 h-16 w-16 xs:h-[4.5rem] xs:w-[4.5rem] text-violet-600/70 sm:h-20 sm:w-20" aria-hidden>
             <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="4" />
             <circle cx="50" cy="50" r="31" fill="none" stroke="currentColor" strokeWidth="2" />
             <text x="50" y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">STUDIO</text>
             <text x="50" y="60" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">SENJA</text>
           </svg>
           {/* Signature */}
-          <svg viewBox="0 0 160 70" className="absolute right-0 top-3 h-16 w-36 text-[#1e3a8a]" aria-hidden>
+          <svg viewBox="0 0 160 70" className="absolute right-0 top-3 h-16 w-24 text-[#1e3a8a] xs:w-28 sm:w-36" aria-hidden>
             <path
               d="M8 50 C 22 10, 34 12, 36 44 S 52 62, 60 30 S 74 6, 82 40 C 88 62, 104 54, 112 32 S 132 20, 152 30"
               fill="none"

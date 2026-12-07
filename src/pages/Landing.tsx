@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus } from 'lucide-react';
 import '@fontsource-variable/archivo/wdth.css';
@@ -18,7 +18,8 @@ import { cn } from '../components/ui/cn';
  * real ones.
  */
 
-const SIGNUP = '/login';
+/** Sign-up CTAs open the sign-in page on the sign-up form. */
+const SIGNUP = '/login?daftar';
 
 /** Pricing as it stands; change here when paid plans start. */
 const PRICING = {
@@ -37,17 +38,18 @@ const PAINS = [
   { quote: 'Mau mengingatkan, tapi sungkan.', then: 'Jadi Anda menunggu. Uangnya juga ikut menunggu.' },
 ];
 
+/** One job in December 2026; the weekdays are the real ones. */
 const STEPS = [
-  { day: 'Sen, 2 Des', title: 'Kirim invoice DP 50%', text: 'Lewat WhatsApp atau email. Klien membuka link berisi invoice, rekening Anda, dan QRIS. Tanpa daftar, tanpa aplikasi.' },
-  { day: 'Sel, 3 Des', title: 'Anda tahu invoicenya sudah dibuka', text: 'Tanda “Dilihat” muncul di daftar invoice. Tidak perlu bertanya “sudah diterima, Bu?”.' },
-  { day: 'Jum, 6 Des', title: 'Belum bayar? Satu ketukan', text: '“Ingatkan via WhatsApp” membuka pesan sopan yang sudah tertulis, berisi sisa tagihan dan link. Dikirim dari nomor Anda sendiri.' },
-  { day: 'Sab, 7 Des', title: 'Klien menekan “Saya sudah bayar”', text: 'Lengkap dengan jumlah dan foto bukti transfer. Anda cek mutasi, tekan Konfirmasi, dan pembayaran tercatat.' },
-  { day: 'Kam, 19 Des', title: 'Invoice pelunasan dari invoice DP', text: 'Satu klik. Item dan klien terbawa, sisa tagihan terhitung sendiri.' },
-  { day: 'Sen, 23 Des', title: 'Lunas', text: 'PDF bercap dan bertanda tangan untuk arsip klien, dengan stempel LUNAS.', stamp: true },
+  { day: 'Rab, 2 Des', title: 'Kirim invoice, minta DP 50%', text: 'Lewat WhatsApp atau email. Klien membuka link berisi invoice, rekening Anda, dan QRIS. Tanpa daftar, tanpa aplikasi.' },
+  { day: 'Kam, 3 Des', title: 'Anda tahu invoicenya sudah dibuka', text: 'Tanda “Dilihat” muncul di daftar invoice. Tidak perlu bertanya “sudah diterima, Bu?”.' },
+  { day: 'Sen, 7 Des', title: 'DP masuk, lengkap dengan bukti', text: 'Klien menekan “Saya sudah bayar” dan melampirkan bukti transfer. Anda cek mutasi, tekan Konfirmasi, dan invoice berstempel DP DITERIMA.' },
+  { day: 'Jum, 18 Des', title: 'Pelunasan jatuh tempo Senin', text: '“Ingatkan via WhatsApp” membuka pesan sopan berisi sisa tagihan dan link. Dikirim dari nomor Anda sendiri, dengan satu ketukan.' },
+  { day: 'Sen, 21 Des', title: 'Pelunasan lewat QRIS', text: 'Klien membayar dan menekan “Saya sudah bayar” lagi. Anda konfirmasi, sisa tagihan menjadi nol.' },
+  { day: 'Sen, 21 Des', title: 'Lunas', text: 'PDF bercap dan bertanda tangan untuk arsip klien, dengan stempel LUNAS.', stamp: true },
 ];
 
 const COMPARE: { row: string; old: string; ours: string }[] = [
-  { row: 'Invoice PDF yang rapi', old: 'Bisa, dari template Word', ours: '4 template, PDF dengan teks asli' },
+  { row: 'Invoice PDF yang rapi', old: 'Bisa, dari template Word', ours: '4 template, siap kirim dari HP' },
   { row: 'Siapa masih utang DP atau pelunasan', old: 'Dicatat manual di Excel', ours: 'Terlihat di daftar invoice, sisa terhitung' },
   { row: 'Tahu invoice sudah dibuka klien', old: 'Tanya lewat chat', ours: 'Tanda “Dilihat”' },
   { row: 'Mengingatkan pembayaran', old: 'Ketik ulang setiap kali', ours: 'Satu ketukan, dari nomor Anda' },
@@ -103,7 +105,35 @@ const Cta = ({ children = 'Buat invoice pertama', className }: { children?: Reac
   </Link>
 );
 
+/** Lands each .stamp-in stamp when it scrolls into view, once. */
+const useStampsInView = (root: React.RefObject<HTMLElement>) => {
+  useEffect(() => {
+    const stamps = Array.from(root.current?.querySelectorAll<HTMLElement>('.stamp-in') ?? []);
+    const land = (el: Element) => el.classList.add('is-stamped');
+    if (typeof IntersectionObserver === 'undefined') {
+      stamps.forEach(land);
+      return;
+    }
+    const io = new IntersectionObserver(
+      entries => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            land(e.target);
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { threshold: 0.6 }
+    );
+    stamps.forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, [root]);
+};
+
 const Landing = () => {
+  const root = useRef<HTMLDivElement>(null);
+  useStampsInView(root);
+
   useEffect(() => {
     document.title = `${BRAND.name}: tagih DP sampai lunas, tanpa canggung`;
     return () => {
@@ -112,7 +142,7 @@ const Landing = () => {
   }, []);
 
   return (
-    <div className="landing min-h-screen bg-[#faf8f3] text-neutral-800 antialiased">
+    <div ref={root} className="landing min-h-screen bg-[#faf8f3] text-neutral-800 antialiased">
       <a href="#isi" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">
         Lewati ke isi
       </a>
@@ -130,7 +160,7 @@ const Landing = () => {
             <a href="#tanya" className="hover:text-neutral-950">Tanya jawab</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-neutral-700 hover:text-neutral-950">
+            <Link to="/login" className="rounded-lg px-2.5 py-2 text-sm font-semibold text-neutral-700 hover:text-neutral-950 sm:px-3">
               Masuk
             </Link>
             <Link to={SIGNUP} className="rounded-lg bg-neutral-950 px-3.5 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
@@ -162,7 +192,7 @@ const Landing = () => {
             <SectionTitle kicker="Masalahnya">
               Membuat invoice itu gampang.
               <br />
-              <span className="text-neutral-400">Menagihnya yang capek.</span>
+              <span className="text-neutral-500">Menagihnya yang capek.</span>
             </SectionTitle>
             <ul className="divide-y divide-neutral-100">
               {PAINS.map(p => (
@@ -180,7 +210,7 @@ const Landing = () => {
           <SectionTitle kicker="Cara kerja" className="max-w-2xl">
             Satu proyek {EXAMPLE.business} untuk {EXAMPLE.client}, {rp(EXAMPLE.total)}.
           </SectionTitle>
-          <p className="mt-4 max-w-2xl text-lg text-neutral-600">Tiga minggu, dua invoice, nol pesan canggung.</p>
+          <p className="mt-4 max-w-2xl text-lg text-neutral-600">Tiga minggu, satu link invoice, nol pesan canggung.</p>
           <ol className="relative mt-12 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="relative border-t-2 border-neutral-900 pt-5">
@@ -191,7 +221,7 @@ const Landing = () => {
                   </span>
                 </div>
                 <h3 className="mt-2 text-lg font-bold text-neutral-950">
-                  {s.stamp ? <Stamp className="-rotate-3 text-base">Lunas</Stamp> : s.title}
+                  {s.stamp ? <Stamp className="stamp-in -rotate-3 text-base">Lunas</Stamp> : s.title}
                 </h3>
                 <p className="mt-2 leading-relaxed text-neutral-600">{s.text}</p>
               </li>
@@ -270,7 +300,21 @@ const Landing = () => {
           <SectionTitle kicker="Dibanding cara sekarang" className="max-w-2xl">
             Word, Excel, dan WhatsApp masih bisa. Hanya saja, semuanya Anda kerjakan sendiri.
           </SectionTitle>
-          <div className="mt-10 overflow-hidden rounded-2xl border border-neutral-900/10 bg-white">
+          {/* Phones: one card per job; a three-column table is too narrow there. */}
+          <ul className="mt-8 space-y-3 sm:hidden">
+            {COMPARE.map(c => (
+              <li key={c.row} className="rounded-xl border border-neutral-900/10 bg-white p-4">
+                <p className="font-semibold text-neutral-950">{c.row}</p>
+                <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1 text-sm">
+                  <dt className="text-neutral-500">Sekarang</dt>
+                  <dd className="text-neutral-600">{c.old}</dd>
+                  <dt className="font-semibold text-primary-800">Tagihin</dt>
+                  <dd className="font-medium text-neutral-950">{c.ours}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 hidden overflow-hidden rounded-2xl border border-neutral-900/10 bg-white sm:block">
             <table className="w-full text-left text-sm sm:text-[15px]">
               <thead>
                 <tr className="border-b border-neutral-100 text-xs uppercase tracking-wider text-neutral-500">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import EmulatorSignIn from '../components/EmulatorSignIn';
 import EmailAuthForm from '../components/EmailAuthForm';
@@ -24,6 +24,8 @@ const GoogleIcon = () => (
 const Login = () => {
     const { user, signInWithGoogle } = useAuth();
     const navigate = useNavigate();
+    // Visitors from the landing page's sign-up buttons arrive with ?daftar.
+    const signingUp = useSearchParams()[0].has('daftar');
     const [googleBusy, setGoogleBusy] = useState(false);
     const [googleError, setGoogleError] = useState<string | null>(null);
     const [emailBusy, setEmailBusy] = useState(false);
@@ -72,13 +74,13 @@ const Login = () => {
                         disabled={emailBusy}
                         icon={<GoogleIcon />}
                     >
-                        {googleBusy ? 'Menghubungkan ke Google…' : 'Masuk dengan Google'}
+                        {googleBusy ? 'Menghubungkan ke Google…' : signingUp ? 'Daftar dengan Google' : 'Masuk dengan Google'}
                     </Button>
                     {googleError && <Alert tone="danger">{googleError}</Alert>}
 
                     <Divider label="atau dengan email" />
 
-                    <EmailAuthForm disabled={googleBusy} onBusyChange={setEmailBusy} />
+                    <EmailAuthForm disabled={googleBusy} onBusyChange={setEmailBusy} initialMode={signingUp ? 'signup' : 'signin'} />
 
                     <EmulatorSignIn />
 

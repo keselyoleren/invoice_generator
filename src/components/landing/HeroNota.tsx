@@ -22,6 +22,9 @@ const LINES: [string, string][] = [
   ['Nagih-nagih', '0×'],
 ];
 
+/** Today as on a printed receipt: 07/12/2026. */
+const today = () => new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
 const Leader = ({ label, value }: { label: string; value: string }) => (
   <li className="flex items-baseline gap-2">
     <span>{label}</span>
@@ -37,7 +40,7 @@ const HeroNota = ({ to }: { to: string }) => (
         <BrandMark className="h-9 w-9" />
         <p className="mt-2 font-semibold uppercase tracking-[0.35em] text-neutral-950">{BRAND.name}</p>
         <p className="mt-1 text-[11px] uppercase tracking-[0.2em] text-neutral-500 sm:text-xs">
-          Nota No. {EXAMPLE.number.slice(-4)} · 07/12/2026
+          Nota No. {EXAMPLE.number.slice(-4)} · {today()}
         </p>
       </div>
 
@@ -71,7 +74,7 @@ const HeroNota = ({ to }: { to: string }) => (
       >
         Buat invoice pertama, gratis →
       </Link>
-      <p className="mt-3 text-center text-[11px] uppercase tracking-[0.2em] text-neutral-400">Terima kasih · Tanpa kartu kredit</p>
+      <p className="mt-3 text-center text-[11px] uppercase tracking-[0.2em] text-neutral-500">Terima kasih · Tanpa kartu kredit</p>
     </div>
   </div>
 );

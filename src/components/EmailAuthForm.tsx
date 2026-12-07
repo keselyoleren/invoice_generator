@@ -25,12 +25,14 @@ interface EmailAuthFormProps {
   disabled?: boolean;
   /** Reports whether this form is busy, so the page can disable other buttons. */
   onBusyChange?: (busy: boolean) => void;
+  /** The form to open on: sign-up when a visitor came from a "Coba gratis" button. */
+  initialMode?: 'signin' | 'signup';
 }
 
 /** Sign in, sign up and password reset with email and password. */
-const EmailAuthForm = ({ disabled = false, onBusyChange }: EmailAuthFormProps) => {
+const EmailAuthForm = ({ disabled = false, onBusyChange, initialMode = 'signin' }: EmailAuthFormProps) => {
   const { signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
-  const [mode, setMode] = useState<EmailAuthMode>('signin');
+  const [mode, setMode] = useState<EmailAuthMode>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

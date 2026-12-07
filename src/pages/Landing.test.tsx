@@ -14,9 +14,10 @@ describe('Landing', () => {
   it('leads with the promise and sends every call to action to sign-in', () => {
     renderLanding();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Dari DP sampai lunas,\s*tanpa nagih.nagih/i);
-    const ctas = screen.getAllByRole('link', { name: /gratis|mulai sekarang|buat invoice pertama|masuk/i });
-    expect(ctas.length).toBeGreaterThanOrEqual(4);
-    for (const link of ctas) expect(link).toHaveAttribute('href', '/login');
+    const signUps = screen.getAllByRole('link', { name: /gratis|mulai sekarang|buat invoice pertama/i });
+    expect(signUps.length).toBeGreaterThanOrEqual(4);
+    for (const link of signUps) expect(link).toHaveAttribute('href', '/login?daftar');
+    expect(screen.getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', '/login');
   });
 
   it('shows the reminder as the app writes it, with the remaining amount', () => {
@@ -29,6 +30,17 @@ describe('Landing', () => {
     renderLanding();
     expect(screen.getByText('Rp 0', { selector: '#harga p' })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/testimoni|ulasan|bintang 5|\d+\+? (bisnis|pengguna) (sudah|telah)/i);
+  });
+
+  it('tells one job in real December 2026 weekdays', () => {
+    renderLanding();
+    const days = Array.from(document.querySelectorAll('#cara-kerja ol li span.font-mono'), el => el.textContent);
+    expect(days).toHaveLength(6);
+    const names = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    for (const d of days) {
+      const [name, date] = d!.split(', ');
+      expect(names[new Date(2026, 11, parseInt(date)).getDay()]).toBe(name);
+    }
   });
 
   it('has the anchors the top menu points to', () => {

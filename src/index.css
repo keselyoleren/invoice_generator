@@ -160,11 +160,19 @@ input[type='number'] {
   60% { opacity: 1; transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0deg)) scale(0.94); }
   100% { opacity: 1; transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0deg)) scale(1); }
 }
+/* Hidden until the landing page marks it in view (is-stamped). */
 .stamp-in {
-  animation: stamp-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.5s both;
+  opacity: 0;
+}
+.stamp-in.is-stamped {
+  animation: stamp-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.2s both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .stamp-in { animation: none; }
+  .stamp-in,
+  .stamp-in.is-stamped {
+    opacity: 1;
+    animation: none;
+  }
 }
 
 /* Landing page: the torn top and bottom edges of the receipt in the hero. */
