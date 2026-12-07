@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus } from 'lucide-react';
-import '@fontsource-variable/fraunces/opsz.css';
-import '@fontsource-variable/fraunces/opsz-italic.css';
+import '@fontsource-variable/archivo/wdth.css';
 import BrandLogo, { BrandMark } from '../components/BrandLogo';
 import { ClaimMock, InvoiceMock, SheetMock, SignoffMock, Stamp, WhatsAppMock } from '../components/landing/Mockups';
 import { EXAMPLE, rp } from '../components/landing/example';
@@ -27,7 +26,8 @@ const PRICING = {
   later: `Nanti akan ada paket Pro ${rp(49_000)}/bulan. Kami kabari jauh hari sebelumnya, dan invoice dasar tetap gratis.`,
 };
 
-const display = 'font-display';
+/** Headlines: Archivo, narrowed, like the lettering on a receipt or a rubber stamp. */
+const display = 'font-display [font-stretch:72%]';
 
 const PAINS = [
   { quote: '“Kak, DP-nya sudah ditransfer ya.”', then: 'Ke rekening yang mana, untuk invoice yang mana? Anda buka m-banking dan mencocokkan satu per satu.' },
@@ -85,7 +85,7 @@ const FAQ = [
 const SectionTitle = ({ kicker, children, className }: { kicker: string; children: React.ReactNode; className?: string }) => (
   <div className={className}>
     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{kicker}</p>
-    <h2 className={cn(display, 'mt-3 text-3xl font-semibold leading-[1.1] tracking-tight text-neutral-950 sm:text-[2.75rem]')}>{children}</h2>
+    <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] tracking-[-0.01em] text-neutral-950 sm:text-5xl')}>{children}</h2>
   </div>
 );
 
@@ -147,12 +147,14 @@ const Landing = () => {
               <span className="h-1.5 w-1.5 rounded-full bg-primary-600" aria-hidden />
               Untuk agensi, studio, dan workshop yang dibayar bertahap
             </p>
-            <h1 className={cn(display, 'mt-6 text-[2.6rem] font-semibold leading-[1.02] tracking-tight text-neutral-950 sm:text-6xl lg:text-[4.1rem]')}>
-              Dari DP sampai{' '}
-              <span className="relative inline-block align-baseline">
+            <h1 className={cn(display, 'mt-6 text-[3.2rem] font-black uppercase leading-[0.9] tracking-[-0.01em] text-neutral-950 sm:text-7xl lg:text-[5.2rem]')}>
+              Dari DP sampai
+              <span className="my-2 block sm:my-3">
                 <Stamp className="stamp-in -rotate-6 px-2 font-sans text-[0.7em] tracking-[0.1em]">Lunas</Stamp>
               </span>
-              <span className="block italic text-primary-800">tanpa nagih-nagih.</span>
+              <span className="block text-primary-700">
+                tanpa <span className="whitespace-nowrap">nagih&#8209;nagih.</span>
+              </span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-neutral-600">
               Tagihin mencatat uang muka, cicilan, dan pelunasan setiap proyek. Klien membayar dari link invoice, menekan{' '}
@@ -183,12 +185,12 @@ const Landing = () => {
             <SectionTitle kicker="Masalahnya">
               Membuat invoice itu gampang.
               <br />
-              <span className="italic text-neutral-500">Menagihnya yang capek.</span>
+              <span className="text-neutral-400">Menagihnya yang capek.</span>
             </SectionTitle>
             <ul className="divide-y divide-neutral-100">
               {PAINS.map(p => (
                 <li key={p.quote} className="grid gap-1 py-5 first:pt-0 sm:grid-cols-[14rem_1fr] sm:gap-6">
-                  <p className={cn(display, 'text-lg italic leading-snug text-neutral-950')}>{p.quote}</p>
+                  <p className="text-[17px] font-semibold leading-snug text-neutral-950">{p.quote}</p>
                   <p className="leading-relaxed text-neutral-600">{p.then}</p>
                 </li>
               ))}
@@ -207,7 +209,7 @@ const Landing = () => {
               <li key={s.title} className="relative border-t-2 border-neutral-900 pt-5">
                 <div className="flex items-baseline justify-between">
                   <span className="font-mono text-xs uppercase tracking-wider text-neutral-500">{s.day}</span>
-                  <span className={cn(display, 'text-3xl font-semibold text-neutral-200')} aria-hidden>
+                  <span className={cn(display, 'text-4xl font-black text-neutral-200')} aria-hidden>
                     {String(i + 1).padStart(2, '0')}
                   </span>
                 </div>
@@ -226,7 +228,7 @@ const Landing = () => {
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Untuk klien korporat</p>
-                <h2 className={cn(display, 'mt-3 text-3xl font-semibold leading-tight text-white sm:text-4xl')}>
+                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
                   Invoice yang tidak dikembalikan bagian keuangan.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed">
@@ -242,7 +244,7 @@ const Landing = () => {
               <WhatsAppMock className="order-2 mx-auto w-full max-w-sm lg:order-1" />
               <div className="order-1 lg:order-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Pengingat</p>
-                <h2 className={cn(display, 'mt-3 text-3xl font-semibold leading-tight text-white sm:text-4xl')}>
+                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
                   Dari nomor Anda, bukan nomor asing.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed">
@@ -256,7 +258,7 @@ const Landing = () => {
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Data Anda</p>
-                <h2 className={cn(display, 'mt-3 text-3xl font-semibold leading-tight text-white sm:text-4xl')}>
+                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
                   Bisa dibawa pergi kapan saja.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed">
@@ -301,7 +303,7 @@ const Landing = () => {
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1fr] lg:py-24">
             <SectionTitle kicker="Harga">{PRICING.now}.</SectionTitle>
             <div className="rounded-2xl border-2 border-neutral-950 p-6 sm:p-8">
-              <p className={cn(display, 'text-5xl font-semibold text-neutral-950')}>Rp0</p>
+              <p className={cn(display, 'text-7xl font-black text-neutral-950')}>Rp0</p>
               <p className="mt-3 text-lg text-neutral-700">{PRICING.nowNote}</p>
               <p className="mt-4 border-t border-dashed border-neutral-200 pt-4 text-sm leading-relaxed text-neutral-500">{PRICING.later}</p>
               <Cta className="mt-6 w-full">Mulai sekarang</Cta>
@@ -329,8 +331,8 @@ const Landing = () => {
         {/* Closing */}
         <section className="px-4 pb-16 sm:px-6">
           <div className="mx-auto max-w-6xl rounded-3xl bg-primary-800 px-6 py-14 text-center text-white sm:px-12 sm:py-20">
-            <h2 className={cn(display, 'mx-auto max-w-3xl text-4xl font-semibold leading-tight sm:text-5xl')}>
-              Proyek berikutnya, <span className="italic">tagih dengan tenang.</span>
+            <h2 className={cn(display, 'mx-auto max-w-3xl text-[2.6rem] font-black uppercase leading-[0.95] sm:text-6xl')}>
+              Proyek berikutnya, <span className="text-primary-200">tagih dengan tenang.</span>
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-primary-100">Daftar dengan Google atau email, lalu kirim invoice pertama hari ini.</p>
             <Link
