@@ -73,7 +73,8 @@ service cloud.firestore {
 
     // ---- Workspaces --------------------------------------------------------------
     function orgProfileKeys() {
-      return ['name', 'email', 'phone', 'address', 'logo', 'qris', 'bankAccounts', 'defaults', 'numbering', 'messages',
+      return ['name', 'email', 'phone', 'address', 'logo', 'qris', 'signature', 'stamp', 'signerName', 'signerTitle',
+        'bankAccounts', 'defaults', 'numbering', 'messages',
         'updatedAt', 'onboardingCompletedAt', 'logoMigratedAt', 'statusMigratedAt', 'paymentsMigratedAt'];
     }
     function validDefaults(v) {
@@ -100,6 +101,7 @@ service cloud.firestore {
     function validOrg(d, orgId) {
       return reqStr(d, 'name', 1, 120)
         && optStr(d, 'email', 320) && optStr(d, 'phone', 60) && optStr(d, 'address', 1000)
+        && optStr(d, 'signerName', 120) && optStr(d, 'signerTitle', 80)
         && ('bankAccounts' in d && d.bankAccounts is list && d.bankAccounts.size() <= 5)
         && ('defaults' in d && validDefaults(d.defaults))
         && (!('numbering' in d) || validNumbering(d.numbering))
@@ -107,13 +109,14 @@ service cloud.firestore {
         && optStr(d, 'updatedAt', 40) && optStr(d, 'onboardingCompletedAt', 40) && optStr(d, 'logoMigratedAt', 40)
         && optStr(d, 'statusMigratedAt', 40) && optStr(d, 'paymentsMigratedAt', 40);
     }
-    // An image (logo, QRIS) is set to an asset of this workspace (or removed); inline
+    // An image (logo, QRIS, signature, stamp) is set to an asset of this workspace (or removed); inline
     // images and paths from older versions may stay but cannot be written anew.
     function validImageChange(d, orgId, k) {
       return !changed(k) || d[k] == '' || (d[k] is string && d[k].matches('asset:' + orgId + '/[A-Za-z0-9]+'));
     }
     function validLogoChange(d, orgId) {
-      return validImageChange(d, orgId, 'logo') && validImageChange(d, orgId, 'qris');
+      return validImageChange(d, orgId, 'logo') && validImageChange(d, orgId, 'qris')
+        && validImageChange(d, orgId, 'signature') && validImageChange(d, orgId, 'stamp');
     }
 
     // ---- Invoices ----------------------------------------------------------------
@@ -219,13 +222,13 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Images: logos and QRIS codes (F4-02). Immutable: a new image is a new asset,
+      // Images: logos and QRIS codes (F4-02), signatures and stamps (F4-03). Immutable: a new image is a new asset,
       // so old invoices keep the images they were made with. Size is capped well
       // below the 1 MiB limit.
       match /assets/{assetId} {
         allow read: if isMember(orgId);
         allow create: if hasRole(orgId, ['owner', 'admin'])
-          && request.resource.data.kind in ['logo', 'qris']
+          && request.resource.data.kind in ['logo', 'qris', 'signature', 'stamp']
           && request.resource.data.createdBy == me()
           && request.resource.data.dataUrl is string
           && request.resource.data.dataUrl.size() <= 450000

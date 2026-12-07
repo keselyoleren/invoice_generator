@@ -253,6 +253,26 @@ const s = StyleSheet.create({
     fontSize: 7.5,
     color: C.emerald800,
   },
+  // Closing row (F4-03): the payment stamp on the left, who signs on the right.
+  closing: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 18 },
+  paymentStamp: {
+    marginLeft: 12,
+    marginBottom: 14,
+    borderWidth: 2,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    fontSize: 17,
+    fontWeight: 'bold',
+    letterSpacing: 2,
+    transform: 'rotate(-10deg)',
+    opacity: 0.85,
+  },
+  signoff: { width: 180, marginLeft: 'auto', alignItems: 'center' },
+  signArea: { width: 180, height: 66, position: 'relative' },
+  signStamp: { position: 'absolute', left: 14, top: 0, width: 66, height: 66, objectFit: 'contain', opacity: 0.9 },
+  signImage: { position: 'absolute', left: 30, right: 10, top: 6, height: 54, objectFit: 'contain' },
+  signLine: { width: 160, borderTopWidth: 0.75, borderTopColor: C.gray400, marginTop: 2, paddingTop: 4, alignItems: 'center' },
   footer: { marginTop: 18, paddingHorizontal: PAGE_PAD_X, paddingVertical: 12, textAlign: 'center' },
   pageNumber: { position: 'absolute', bottom: 17, right: PAGE_PAD_X, fontSize: 7.5, color: C.gray400 },
 });
@@ -267,11 +287,22 @@ export interface InvoiceDocumentProps {
   logo?: string;
   /** The QRIS image, ready to embed like the logo; empty for none. */
   qris?: string;
+  /** Signature and company stamp images (F4-03), ready to embed; empty for none. */
+  signature?: string;
+  stamp?: string;
   /** Today in the workspace's timezone (YYYY-MM-DD), for the overdue status. */
   today?: string;
 }
 
-const InvoiceDocument = ({ invoice, template = 'modern', logo = '', qris = '', today = todayIn() }: InvoiceDocumentProps) => {
+const InvoiceDocument = ({
+  invoice,
+  template = 'modern',
+  logo = '',
+  qris = '',
+  signature = '',
+  stamp = '',
+  today = todayIn(),
+}: InvoiceDocumentProps) => {
   const theme = THEMES[template] ?? THEMES.modern;
   const t = invoiceLabels(invoice.language);
   const currency = invoice.currency || 'idr';
@@ -284,6 +315,10 @@ const InvoiceDocument = ({ invoice, template = 'modern', logo = '', qris = '', t
   const settlement = summary.settles !== null;
   const { business, customer } = invoice;
   const qrisImage = summary.qris ? qris : '';
+  const { signoff, paymentStamp } = summary;
+  const signatureImage = signoff?.signature ? signature : '';
+  const stampImage = signoff?.stamp ? stamp : '';
+  const paymentStampColor = paymentStamp === 'stampPaid' ? C.emerald700 : C.blue800;
   const hasPayment = summary.accounts.length > 0 || !!qrisImage;
   const headlineColor =
     status === 'paid' ? C.emerald700 : status === 'void' ? C.gray500 : summary.overdue ? C.red600 : theme.accent;
@@ -497,6 +532,27 @@ const InvoiceDocument = ({ invoice, template = 'modern', logo = '', qris = '', t
             <View style={{ marginTop: 6 }}>
               <Text style={s.caption} minPresenceAhead={24}>{t.terms}</Text>
               <Text style={s.terms}>{invoice.terms}</Text>
+            </View>
+          )}
+
+          {(paymentStamp || signoff) && (
+            <View style={s.closing} wrap={false}>
+              {paymentStamp && (
+                <Text style={[s.paymentStamp, { color: paymentStampColor, borderColor: paymentStampColor }]}>{t[paymentStamp]}</Text>
+              )}
+              {signoff && (
+                <View style={s.signoff}>
+                  <Text style={[s.cardLabel, { marginBottom: 2 }]}>{t.sincerely}</Text>
+                  <View style={s.signArea}>
+                    {!!stampImage && <Image src={stampImage} style={s.signStamp} />}
+                    {!!signatureImage && <Image src={signatureImage} style={s.signImage} />}
+                  </View>
+                  <View style={s.signLine}>
+                    <Text style={[bold, { fontSize: 10, color: C.gray900 }]}>{signoff.name || business.name}</Text>
+                    {!!signoff.title && <Text style={{ fontSize: 8, color: C.gray500, marginTop: 1 }}>{signoff.title}</Text>}
+                  </View>
+                </View>
+              )}
             </View>
           )}
         </View>

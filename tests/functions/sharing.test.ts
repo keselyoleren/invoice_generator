@@ -74,6 +74,8 @@ beforeEach(async () => {
   await write(`organizations/${ORG}`, { name: 'Studio', email: 'halo@studio.dev', ownerId: 'owner', plan: 'free' });
   await write(`organizations/${ORG}/assets/logo1`, { kind: 'logo', dataUrl: 'data:image/png;base64,AAAA', contentType: 'image/png' });
   await write(`organizations/${ORG}/assets/qris1`, { kind: 'qris', dataUrl: 'data:image/png;base64,QQQQ', contentType: 'image/png' });
+  await write(`organizations/${ORG}/assets/sig1`, { kind: 'signature', dataUrl: 'data:image/png;base64,SSSS', contentType: 'image/png' });
+  await write(`organizations/${ORG}/assets/cap1`, { kind: 'stamp', dataUrl: 'data:image/png;base64,CCCC', contentType: 'image/png' });
 });
 
 describe('syncPublicInvoice', () => {
@@ -97,6 +99,22 @@ describe('syncPublicInvoice', () => {
     );
     const pub = await eventually(() => read(`publicInvoices/${TOKEN}`));
     expect((pub.invoice as Record<string, unknown>).business).toMatchObject({ qris: 'data:image/png;base64,QQQQ', bankAccounts });
+  });
+
+  it('publishes the signature and company stamp readable (F4-03)', async () => {
+    await write(
+      invoicePath('s1'),
+      invoice({
+        publicToken: TOKEN,
+        business: { name: 'S', email: '', address: '', logo: '', signature: `asset:${ORG}/sig1`, stamp: `asset:${ORG}/cap1`, signerName: 'Rina' },
+      })
+    );
+    const pub = await eventually(() => read(`publicInvoices/${TOKEN}`));
+    expect((pub.invoice as Record<string, unknown>).business).toMatchObject({
+      signature: 'data:image/png;base64,SSSS',
+      stamp: 'data:image/png;base64,CCCC',
+      signerName: 'Rina',
+    });
   });
 
   it('follows edits, moves to a new token and is removed when the link is turned off', async () => {

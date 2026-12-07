@@ -44,16 +44,38 @@ export const PUBLIC_INVOICE_FIELDS = [
 export interface PublicImages {
   logo: string;
   qris?: string;
+  signature?: string;
+  stamp?: string;
 }
+
+/** Images of the business that stand in for the stored refs, besides the logo (always replaced). */
+const OPTIONAL_IMAGES = ['qris', 'signature', 'stamp'] as const;
+
+/**
+ * Most characters the images of one public copy may take together: the copy
+ * is a single Firestore document (1 MiB). Past it, the signature and stamp are
+ * left out first; the logo and QRIS were always allowed to fill it.
+ */
+export const PUBLIC_IMAGES_MAX_CHARS = 900_000;
+
+/** The images trimmed to the budget: the stamp goes first, then the signature. */
+export const fitPublicImages = (images: PublicImages, max = PUBLIC_IMAGES_MAX_CHARS): PublicImages => {
+  const out = { ...images };
+  const size = () => [out.logo, out.qris, out.signature, out.stamp].reduce((n, v) => n + (v?.length ?? 0), 0);
+  for (const key of ['stamp', 'signature'] as const) if (size() > max && out[key]) out[key] = '';
+  return out;
+};
 
 /**
  * The public copy of an invoice: only the listed fields, with the business's
- * images (logo, QRIS) replaced by the given ones.
+ * images (logo, QRIS, signature, stamp) replaced by the given ones.
  */
 export const publicInvoiceData = (invoice: Record<string, unknown>, images: PublicImages): Record<string, unknown> => {
   const out: Record<string, unknown> = {};
   for (const key of PUBLIC_INVOICE_FIELDS) if (invoice[key] !== undefined) out[key] = invoice[key];
   const business = (invoice.business ?? {}) as Record<string, unknown>;
-  out.business = { ...business, logo: images.logo, ...('qris' in business ? { qris: images.qris ?? '' } : {}) };
+  const replaced: Record<string, string> = { logo: images.logo };
+  for (const key of OPTIONAL_IMAGES) if (key in business) replaced[key] = images[key] ?? '';
+  out.business = { ...business, ...replaced };
   return out;
 };

@@ -24,10 +24,13 @@ interface LogoUploadProps {
   onLogoChange: (logoUrl: string) => void;
   onLogoRemove: () => void;
   texts?: ImageUploadTexts;
+  /** Largest side and size of the stored image; the logo's limits by default. */
+  maxSize?: number;
+  maxBytes?: number;
 }
 
-/** Upload of an image stored with the workspace: the logo, or the QRIS code. */
-const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLogoRemove, texts = LOGO_TEXTS }) => {
+/** Upload of an image stored with the workspace: the logo, the QRIS code, the signature or the stamp. */
+const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLogoRemove, texts = LOGO_TEXTS, maxSize, maxBytes }) => {
   const labelId = useId();
   const hintId = useId();
   const [dragActive, setDragActive] = useState(false);
@@ -75,7 +78,7 @@ const LogoUpload: React.FC<LogoUploadProps> = ({ currentLogo, onLogoChange, onLo
     }
 
     setUploading(true);
-    resizeImageToDataUrl(file)
+    resizeImageToDataUrl(file, maxSize, maxBytes)
       .then(onLogoChange)
       .catch((err: Error) => showToast(err.message || `Gambar ${texts.noun} gagal diproses.`, 'error'))
       .finally(() => {

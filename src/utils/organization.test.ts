@@ -55,7 +55,18 @@ describe('business snapshot', () => {
       logo: 'data:image/png;base64,AA',
       bankAccounts: [{ bank: 'BCA', accountNumber: '4400136641', accountName: 'Rida' }],
       qris: 'asset:o/q1',
+      signature: '',
+      stamp: '',
+      signerName: '',
+      signerTitle: '',
     });
+  });
+
+  it('carries who signs: signature, stamp, name and position (F4-03)', () => {
+    const b = businessFromOrganization({ ...org, signature: 'asset:o/s1', stamp: 'asset:o/c1', signerName: 'Rida', signerTitle: 'Owner' });
+    expect(b).toMatchObject({ signature: 'asset:o/s1', stamp: 'asset:o/c1', signerName: 'Rida', signerTitle: 'Owner' });
+    expect(sameBusiness({ ...b, signature: '' }, b)).toBe(false);
+    expect(sameBusiness({ ...b, signerTitle: 'Direktur' }, b)).toBe(false);
   });
 
   it('compares snapshots by what they print', () => {

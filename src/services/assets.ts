@@ -10,8 +10,8 @@ export const ASSET_PREFIX = 'asset:';
 /** Upper bound for a stored data URL; rules enforce the same limit. */
 export const ASSET_MAX_CHARS = 450_000;
 
-/** What an image asset is for: the business logo or the QRIS payment code (F4-02). */
-export type AssetKind = 'logo' | 'qris';
+/** What an image asset is for: the business logo, the QRIS payment code (F4-02), the signature or the company stamp (F4-03). */
+export type AssetKind = 'logo' | 'qris' | 'signature' | 'stamp';
 
 export interface Asset {
   kind: AssetKind;
@@ -34,7 +34,7 @@ export const parseAssetRef = (ref: string): { orgId: string; assetId: string } |
 
 export const assetPath = (orgId: string, assetId: string) => `organizations/${orgId}/assets/${assetId}`;
 
-const KIND_NAMES: Record<AssetKind, string> = { logo: 'Logo', qris: 'Gambar QRIS' };
+const KIND_NAMES: Record<AssetKind, string> = { logo: 'Logo', qris: 'Gambar QRIS', signature: 'Tanda tangan', stamp: 'Cap' };
 
 /** A new image asset ready to be written (e.g. in the same batch as the workspace update). */
 export const prepareImageAsset = (

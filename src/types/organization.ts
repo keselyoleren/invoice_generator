@@ -40,6 +40,13 @@ export interface Organization {
   bankAccounts: BankAccount[];
   /** QRIS payment image as an asset ref (F4-02); empty or missing for none. */
   qris?: string;
+  /** Signature image as an asset ref (F4-03); empty or missing for none. */
+  signature?: string;
+  /** Company stamp (cap) image as an asset ref (F4-03); empty or missing for none. */
+  stamp?: string;
+  /** Who signs invoices and their position, printed under the signature (F4-03). */
+  signerName?: string;
+  signerTitle?: string;
   defaults: OrganizationDefaults;
   /** Missing on workspaces created before numbering existed: DEFAULT_NUMBERING applies. */
   numbering?: InvoiceNumbering;
@@ -62,7 +69,15 @@ export interface Organization {
 export type OrganizationProfile = Pick<
   Organization,
   'name' | 'email' | 'phone' | 'address' | 'logo' | 'bankAccounts' | 'defaults'
-> & { qris: string; numbering: InvoiceNumbering; messages: MessageTemplates };
+> & {
+  qris: string;
+  signature: string;
+  stamp: string;
+  signerName: string;
+  signerTitle: string;
+  numbering: InvoiceNumbering;
+  messages: MessageTemplates;
+};
 
 export interface Member {
   role: MemberRole;

@@ -27,6 +27,13 @@ export interface DocumentSummary {
   qris: string;
   /** Payment details come from the business, so the notes are only notes. */
   structuredPayment: boolean;
+  /**
+   * The rubber stamp across the document (F4-03): LUNAS once paid, DP or
+   * partly paid once something was received; none otherwise.
+   */
+  paymentStamp: keyof Pick<InvoiceLabels, 'stampPaid' | 'stampDeposit' | 'stampPartial'> | null;
+  /** Who signs (F4-03): shown when the business has a signature, stamp or signer; else null. */
+  signoff: { signature: string; stamp: string; name: string; title: string } | null;
 }
 
 export const documentSummary = (invoice: Invoice, today: string): DocumentSummary => {
@@ -53,6 +60,18 @@ export const documentSummary = (invoice: Invoice, today: string): DocumentSummar
   const accounts = open ? usableBankAccounts(invoice.business?.bankAccounts) : [];
   const qris = open ? invoice.business?.qris || '' : '';
 
+  const paymentStamp: DocumentSummary['paymentStamp'] =
+    stored === 'paid' ? 'stampPaid' : downPayment ? (invoice.invoiceType === 'dp' || !recorded ? 'stampDeposit' : 'stampPartial') : null;
+
+  const b = invoice.business ?? ({} as Invoice['business']);
+  const signoffParts = {
+    signature: b.signature || '',
+    stamp: b.stamp || '',
+    name: (b.signerName || '').trim(),
+    title: (b.signerTitle || '').trim(),
+  };
+  const signoff = signoffParts.signature || signoffParts.stamp || signoffParts.name ? signoffParts : null;
+
   return {
     status,
     headline,
@@ -63,5 +82,7 @@ export const documentSummary = (invoice: Invoice, today: string): DocumentSummar
     accounts,
     qris,
     structuredPayment: Array.isArray(invoice.business?.bankAccounts) || 'qris' in (invoice.business ?? {}),
+    paymentStamp,
+    signoff,
   };
 };

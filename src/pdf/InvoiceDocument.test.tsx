@@ -34,8 +34,10 @@ const invoice = (extra: Partial<Invoice> = {}): Invoice => ({
   ...extra,
 });
 
-const render = (inv: Invoice, template: InvoiceTemplate = 'modern', logo = '', qris = '') =>
-  renderToBuffer(<InvoiceDocument invoice={inv} template={template} logo={logo} qris={qris} today="2026-12-04" />);
+const render = (inv: Invoice, template: InvoiceTemplate = 'modern', logo = '', qris = '', signature = '', stamp = '') =>
+  renderToBuffer(
+    <InvoiceDocument invoice={inv} template={template} logo={logo} qris={qris} signature={signature} stamp={stamp} today="2026-12-04" />
+  );
 
 const imageCount = (buf: Buffer) => (buf.toString('latin1').match(/\/Subtype\s*\/Image/g) ?? []).length;
 
@@ -162,5 +164,35 @@ describe('InvoiceDocument', () => {
     // Nothing left to pay: no payment block.
     const paid = pdfText(await render(invoice({ business, status: 'paid' }), 'modern', '', LOGO));
     expect(squash(paid)).not.toContain('4400136641');
+  });
+
+  it('signs off with the signature, company stamp, signer and a LUNAS stamp (F4-03)', async () => {
+    const business = {
+      name: 'Studio Rina',
+      email: '',
+      address: '',
+      signature: 'asset:o/s',
+      stamp: 'asset:o/c',
+      signerName: 'Rina Wijaya',
+      signerTitle: 'Direktur',
+    };
+    for (const template of INVOICE_TEMPLATES) {
+      const buf = await render(invoice({ business, status: 'paid' }), template, '', '', LOGO, LOGO);
+      const text = pdfText(buf);
+      has(text, 'Hormat kami,');
+      has(text, 'Rina Wijaya');
+      has(text, 'Direktur');
+      expect(squash(text).match(/lunas/g)?.length).toBeGreaterThanOrEqual(2);
+      expect(imageCount(buf)).toBeGreaterThan(0);
+      expect(pageCount(buf)).toBe(1);
+    }
+
+    const dp = pdfText(await render(invoice({ status: 'partially_paid', invoiceType: 'dp', amountPaid: 500_000, balanceDue: 1_665_000 })));
+    has(dp, 'DP DITERIMA');
+    has(pdfText(await render(invoice({ status: 'paid', language: 'en' }))), 'PAID');
+
+    // Nothing to sign or stamp: no closing.
+    const plain = pdfText(await render(invoice()));
+    expect(squash(plain)).not.toContain('hormatkami');
   });
 });

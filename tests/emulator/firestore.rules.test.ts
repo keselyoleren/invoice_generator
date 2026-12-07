@@ -423,6 +423,8 @@ describe('workspace schema', () => {
     await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u', statusMigratedAt: 'u' }));
     await assertSucceeds(ref().update({ qris: 'asset:org1/qris1' }));
     await assertSucceeds(ref().update({ qris: '' }));
+    await assertSucceeds(ref().update({ signature: 'asset:org1/sig1', stamp: 'asset:org1/cap1', signerName: 'Rina', signerTitle: 'Direktur' }));
+    await assertSucceeds(ref().update({ signature: '', stamp: '', signerName: '', signerTitle: '' }));
   });
 
   it('rejects unknown fields and invalid values', async () => {
@@ -442,6 +444,11 @@ describe('workspace schema', () => {
       { qris: 'data:image/png;base64,AAAA' },
       { qris: 'https://example.com/qris.png' },
       { qris: 5 },
+      { signature: 'data:image/png;base64,AAAA' },
+      { stamp: 'https://example.com/cap.png' },
+      { stamp: 'asset:orgB/logoB' },
+      { signerName: 'x'.repeat(121) },
+      { signerTitle: 5 },
       { createdAt: 'lain' },
     ];
     for (const patch of bad) {
@@ -518,6 +525,12 @@ describe('assets', () => {
   it('can be a QRIS code', async () => {
     await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/q1`).set(logo('owner', { kind: 'qris' })));
     await assertFails(db('staff').doc(`organizations/${ORG}/assets/q2`).set(logo('staff', { kind: 'qris' })));
+  });
+
+  it('can be a signature or a company stamp', async () => {
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/s1`).set(logo('owner', { kind: 'signature' })));
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/c1`).set(logo('owner', { kind: 'stamp' })));
+    await assertFails(db('staff').doc(`organizations/${ORG}/assets/c2`).set(logo('staff', { kind: 'stamp' })));
   });
 
   it('rejects other kinds, content types and oversized images', async () => {
