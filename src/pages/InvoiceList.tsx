@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, FileText, Plus, Search, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Download, FileText, Plus, Search, Trash2, X } from 'lucide-react';
 import { useInvoices } from '../context/InvoiceContext';
 import { useInvoiceActions } from '../hooks/useInvoiceActions';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useWorkspaceExport } from '../hooks/useWorkspaceExport';
 import InvoiceTable from '../components/invoice-list/InvoiceTable';
 import InvoiceCards from '../components/invoice-list/InvoiceCards';
 import { Button, ButtonLink, Card, EmptyState, Input, PageHeader, Select, Skeleton } from '../components/ui';
@@ -34,6 +35,7 @@ const ListSkeleton = () => (
 
 const InvoiceList: React.FC = () => {
   const { invoices, loading } = useInvoices();
+  const { exportWorkbook, exporting } = useWorkspaceExport();
   const actions = useInvoiceActions();
   const wide = useMediaQuery('(min-width: 768px)');
   const [filter, setFilter] = useState<StatusFilter>('all');
@@ -96,9 +98,21 @@ const InvoiceList: React.FC = () => {
         title="Invoice"
         description="Kelola semua invoice, DP, dan pelunasan."
         actions={
-          <ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />} className="hidden sm:inline-flex">
-            Invoice Baru
-          </ButtonLink>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              icon={<Download size={16} />}
+              loading={exporting}
+              onClick={exportWorkbook}
+              disabled={invoices.length === 0}
+              className="hidden sm:inline-flex"
+            >
+              Ekspor Excel
+            </Button>
+            <ButtonLink to={ROUTES.newInvoice} icon={<Plus size={16} />} className="hidden sm:inline-flex">
+              Invoice Baru
+            </ButtonLink>
+          </div>
         }
       />
 

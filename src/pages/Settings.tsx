@@ -15,6 +15,8 @@ import {
   SignatureSection,
 } from '../components/settings/ProfileSections';
 import { MessagesSection } from '../components/settings/MessagesSection';
+import { useWorkspaceExport } from '../hooks/useWorkspaceExport';
+import { Database, Download } from 'lucide-react';
 import type { OrganizationProfile } from '../types/organization';
 
 const Section: React.FC<{ icon: React.ReactNode; title: string; description: string; children: React.ReactNode }> = ({
@@ -37,6 +39,7 @@ const Settings: React.FC = () => {
   const { showToast } = useToast();
   const { user } = useAuth();
   const canEdit = role === 'owner' || role === 'admin';
+  const { exportWorkbook, exporting } = useWorkspaceExport();
 
   const saved = useMemo(() => profileFromOrganization(organization), [organization]);
   const [draft, setDraft] = useState<OrganizationProfile>(saved);
@@ -122,6 +125,20 @@ const Settings: React.FC = () => {
           </Section>
           <Section icon={<MessageSquareText size={20} aria-hidden />} title="Pesan pengiriman" description="Teks awal saat mengirim invoice lewat WhatsApp atau email.">
             <MessagesSection {...sectionProps} />
+          </Section>
+          <Section
+            icon={<Database size={20} aria-hidden />}
+            title="Data Anda"
+            description="Data bisnis Anda tetap milik Anda. Unduh semuanya kapan saja."
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-neutral-600">
+                Satu file Excel berisi semua invoice, item, pembayaran, dan pelanggan.
+              </p>
+              <Button variant="secondary" icon={<Download size={16} />} loading={exporting} onClick={exportWorkbook} className="shrink-0">
+                Unduh Excel
+              </Button>
+            </div>
           </Section>
         </div>
       </div>
