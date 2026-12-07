@@ -39,6 +39,8 @@ vi.mock('../context/InvoiceContext', () => ({
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ logout: vi.fn(), user: { email: 'a@b.c' } }) }));
 vi.mock('../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('../context/OrgContext', () => ({ useOrg: () => ({ organization: { name: 'Toko' }, role: 'owner' }) }));
+const exportWorkbook = vi.fn();
+vi.mock('../hooks/useWorkspaceExport', () => ({ useWorkspaceExport: () => ({ exportWorkbook, exporting: false }) }));
 
 const row = (number: string) => document.querySelector(`[data-invoice="${number}"]`) as HTMLElement;
 
