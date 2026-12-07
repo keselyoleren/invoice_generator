@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button, Card, CardHeader, PageHeader } from '../components/ui';
-import { Building2, Landmark, FileText, Lock, Hash, MessageSquareText, Download, Database } from 'lucide-react';
+import { Building2, Landmark, FileText, Lock, Hash, MessageSquareText } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +10,7 @@ import { normalizeProfile, profileFromOrganization, ProfileErrors, validateProfi
 import { BankAccountsSection, BusinessProfileSection, InvoiceDefaultsSection, InvoiceNumberingSection } from '../components/settings/ProfileSections';
 import { MessagesSection } from '../components/settings/MessagesSection';
 import { useWorkspaceExport } from '../hooks/useWorkspaceExport';
+import { Database, Download } from 'lucide-react';
 import type { OrganizationProfile } from '../types/organization';
 
 const Section: React.FC<{ icon: React.ReactNode; title: string; description: string; children: React.ReactNode }> = ({
