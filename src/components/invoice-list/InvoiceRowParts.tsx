@@ -3,11 +3,15 @@ import { Badge, Dropdown, type DropdownItem } from '../ui';
 import { formatCurrency } from '../../utils/format';
 import type { Invoice } from '../../types/invoice';
 
-/** "Pelunasan" or "Dilunasi" next to the number. */
+/**
+ * "Pelunasan" or "Dilunasi" next to the number, and "Cek pembayaran" while a
+ * customer's "Saya sudah bayar" waits to be checked.
+ */
 export const TypeBadges = ({ invoice, settled }: { invoice: Invoice; settled: boolean }) => (
   <>
     {invoice.invoiceType === 'pelunasan' && <Badge tone="success">Pelunasan</Badge>}
     {settled && <Badge>Dilunasi</Badge>}
+    {(invoice.pendingClaims ?? 0) > 0 && <Badge tone="warning">Cek pembayaran</Badge>}
   </>
 );
 

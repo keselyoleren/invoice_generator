@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AlertTriangle, CalendarClock, CheckCircle2, Download, FileX2 } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, CalendarClock, CheckCircle2, Download, FileX2 } from 'lucide-react';
 import InvoicePreview from '../components/InvoicePreview';
+import ClaimPaymentDialog from '../components/public/ClaimPaymentDialog';
 import PreviewScaler from '../components/PreviewScaler';
 import { Button, PageSpinner } from '../components/ui';
 import { db, functions } from '../config/firebase';
@@ -28,6 +29,9 @@ const TEXT = {
     voidTitle: 'Invoice ini dibatalkan',
     voidBody: (n: string, b: string) => `Invoice ${n} dari ${b} sudah dibatalkan dan tidak perlu dibayar.`,
     madeWith: 'Dibuat dengan',
+    claim: 'Saya sudah bayar',
+    claimAgain: 'Kirim konfirmasi lagi',
+    claimSent: (b: string) => `Konfirmasi pembayaran terkirim. ${b || 'Penjual'} akan mengecek dan mencatatnya.`,
   },
   en: {
     invoiceFor: (n: string, c: string) => `Invoice ${n}${c ? ` for ${c}` : ''}`,
@@ -44,6 +48,9 @@ const TEXT = {
     voidTitle: 'This invoice was cancelled',
     voidBody: (n: string, b: string) => `Invoice ${n} from ${b} was cancelled and does not need to be paid.`,
     madeWith: 'Made with',
+    claim: 'I have paid',
+    claimAgain: 'Send another confirmation',
+    claimSent: (b: string) => `Payment confirmation sent. ${b || 'The seller'} will check and record it.`,
   },
 };
 
@@ -82,8 +89,20 @@ const NotFound = () => (
   </Shell>
 );
 
-const InvoicePage = ({ invoice }: { invoice: Invoice }) => {
+/** Remembers on this device that a claim was sent for a link, to say so on the next visit. */
+const claimKey = (token: string) => `tagihin:claimed:${token}`;
+const readClaimed = (token: string) => {
+  try {
+    return !!localStorage.getItem(claimKey(token));
+  } catch {
+    return false;
+  }
+};
+
+const InvoicePage = ({ invoice, token }: { invoice: Invoice; token: string }) => {
   const [today] = useState(() => todayIn());
+  const [claiming, setClaiming] = useState(false);
+  const [claimed, setClaimed] = useState(() => readClaimed(token));
   const t = TEXT[invoice.language === 'en' ? 'en' : 'id'];
   const template = invoice.template ?? 'modern';
   const { exportPdf, isExporting } = usePdfExport(invoice, template);
@@ -160,7 +179,24 @@ const InvoicePage = ({ invoice }: { invoice: Invoice }) => {
                 )}
               </>
             )}
-            <Button onClick={exportPdf} loading={isExporting} icon={<Download size={16} />} className="mt-4 w-full">
+            {!paid && claimed && (
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-success-50 p-3 text-sm text-success-800" role="status">
+                <BadgeCheck size={18} className="mt-0.5 shrink-0" aria-hidden />
+                <p>{t.claimSent(businessName)}</p>
+              </div>
+            )}
+            {!paid && (
+              <Button onClick={() => setClaiming(true)} icon={<BadgeCheck size={16} />} className="mt-4 w-full" variant={claimed ? 'secondary' : 'primary'}>
+                {claimed ? t.claimAgain : t.claim}
+              </Button>
+            )}
+            <Button
+              onClick={exportPdf}
+              loading={isExporting}
+              icon={<Download size={16} />}
+              variant={paid ? 'primary' : 'secondary'}
+              className={paid ? 'mt-4 w-full' : 'mt-2 w-full'}
+            >
               {isExporting ? t.downloading : t.download}
             </Button>
           </div>
@@ -173,6 +209,25 @@ const InvoicePage = ({ invoice }: { invoice: Invoice }) => {
           )}
 
           {businessName && <p className="px-1 text-xs text-neutral-500">{t.questions(businessName, contact)}</p>}
+
+          {!paid && (
+            <ClaimPaymentDialog
+              open={claiming}
+              onClose={() => setClaiming(false)}
+              token={token}
+              invoice={invoice}
+              balance={due}
+              onSent={() => {
+                setClaiming(false);
+                setClaimed(true);
+                try {
+                  localStorage.setItem(claimKey(token), new Date().toISOString());
+                } catch {
+                  // Private browsing: only this visit shows it.
+                }
+              }}
+            />
+          )}
         </section>
 
         <div className="min-w-0 rounded-2xl bg-neutral-100 p-2 sm:p-4">
@@ -220,7 +275,7 @@ const PublicInvoice = () => {
 
   if (state.status === 'loading') return <PageSpinner label="Memuat invoice" />;
   if (state.status === 'missing') return <NotFound />;
-  return <InvoicePage invoice={state.invoice} />;
+  return <InvoicePage invoice={state.invoice} token={token} />;
 };
 
 export default PublicInvoice;

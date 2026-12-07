@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PublicInvoice from './PublicInvoice';
 import type { Invoice } from '../types/invoice';
@@ -9,6 +10,11 @@ vi.mock('../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(
 
 const getPublicInvoice = vi.fn();
 const recordInvoiceView = vi.fn();
+const submitPaymentClaim = vi.fn(async () => ({ claimId: 'c1' }));
+vi.mock('../services/claims', async importOriginal => ({
+  ...(await importOriginal<typeof import('../services/claims')>()),
+  submitPaymentClaim: (...args: unknown[]) => submitPaymentClaim(...(args as [])),
+}));
 vi.mock('../services/sharing', () => ({
   getPublicInvoice: (...args: unknown[]) => getPublicInvoice(...args),
   recordInvoiceView: (...args: unknown[]) => recordInvoiceView(...args),
@@ -37,6 +43,8 @@ beforeEach(() => {
   getPublicInvoice.mockReset();
   recordInvoiceView.mockReset();
   sessionStorage.clear();
+  localStorage.clear();
+  submitPaymentClaim.mockClear();
 });
 
 describe('PublicInvoice', () => {
@@ -86,5 +94,51 @@ describe('PublicInvoice', () => {
     open();
     expect(await screen.findByText('Invoice INV-7 for Rina')).toBeInTheDocument();
     expect(screen.getByText('Amount due')).toBeInTheDocument();
+  });
+
+  it('lets the customer confirm a payment, and remembers it', async () => {
+    getPublicInvoice.mockResolvedValue({ orgId: 'o', invoice: invoice({ balanceDue: 900000, amountPaid: 600000, status: 'partially_paid' }) });
+    const user = userEvent.setup();
+    const { unmount } = open();
+    await user.click(await screen.findByRole('button', { name: 'Saya sudah bayar' }));
+    expect(screen.getByRole('dialog', { name: 'Konfirmasi pembayaran' })).toBeInTheDocument();
+    expect((screen.getByLabelText('Jumlah yang dibayar') as HTMLInputElement).value).toBe('900.000');
+    await user.type(screen.getByLabelText('Nama pengirim (opsional)'), 'Rina W');
+    await user.upload(screen.getByTestId('claim-proof'), new File(['%PDF-1.7'], 'bukti.pdf', { type: 'application/pdf' }));
+    expect(screen.getByText('bukti.pdf')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Kirim konfirmasi' }));
+
+    await waitFor(() =>
+      expect(submitPaymentClaim).toHaveBeenCalledWith(
+        {},
+        TOKEN,
+        expect.objectContaining({ amount: 900000, method: 'transfer', payerName: 'Rina W' }),
+        expect.objectContaining({ name: 'bukti.pdf' })
+      )
+    );
+    expect(await screen.findByText(/Konfirmasi pembayaran terkirim\. Studio Senja akan mengecek/)).toBeInTheDocument();
+    unmount();
+    open();
+    expect(await screen.findByRole('button', { name: 'Kirim konfirmasi lagi' })).toBeInTheDocument();
+  });
+
+  it('refuses more than the balance before sending', async () => {
+    getPublicInvoice.mockResolvedValue({ orgId: 'o', invoice: invoice() });
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: 'Saya sudah bayar' }));
+    const amount = screen.getByLabelText('Jumlah yang dibayar');
+    await user.clear(amount);
+    await user.type(amount, '2000000');
+    await user.click(screen.getByRole('button', { name: 'Kirim konfirmasi' }));
+    expect(await screen.findByText('Jumlahnya melebihi sisa tagihan.')).toBeInTheDocument();
+    expect(submitPaymentClaim).not.toHaveBeenCalled();
+  });
+
+  it('has no confirmation once paid', async () => {
+    getPublicInvoice.mockResolvedValue({ orgId: 'o', invoice: invoice({ status: 'paid', balanceDue: 0 }) });
+    open();
+    await screen.findByText('Invoice ini sudah lunas. Terima kasih!');
+    expect(screen.queryByRole('button', { name: 'Saya sudah bayar' })).not.toBeInTheDocument();
   });
 });

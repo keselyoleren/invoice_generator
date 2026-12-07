@@ -62,6 +62,8 @@ export const syncPublicInvoice = onDocumentWritten('organizations/{orgId}/invoic
     await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/deliveries`));
     // Each removed payment also removes its proof file (onPaymentWritten).
     await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/payments`));
+    // Each removed claim also removes its proof file (onClaimDeleted).
+    await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/claims`));
     return;
   }
   if (!newToken || serverPatch(after)) return;

@@ -12,6 +12,7 @@ import ShareCard from '../components/invoice-share/ShareCard';
 import SendDialog, { type SendChannel, type SendPurpose } from '../components/invoice-share/SendDialog';
 import ViewedBadge from '../components/invoice-share/ViewedBadge';
 import PaymentsCard from '../components/invoice-payments/PaymentsCard';
+import PaymentClaimsCard from '../components/invoice-payments/PaymentClaimsCard';
 import { invoiceBalance, invoicePaid } from '../utils/payments';
 import { useInvoiceActions } from '../hooks/useInvoiceActions';
 import { useDeliveries } from '../hooks/useDeliveries';
@@ -180,7 +181,8 @@ const InvoiceView: React.FC = () => {
           <h2 className="mb-3 text-sm font-semibold text-neutral-900">Template</h2>
           <TemplateSelector compact selectedTemplate={template} onTemplateChange={setTemplate} />
         </Card>
-        <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-2">
+        <div className="order-2 space-y-4 lg:order-none lg:col-start-2 lg:row-start-2">
+          <PaymentClaimsCard invoice={invoice} />
           <PaymentsCard invoice={invoice} />
         </div>
         <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-3">

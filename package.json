@@ -14,7 +14,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:emulator": "firebase emulators:exec --project demo-invoice --only auth,firestore,storage \"vitest run --config vitest.emulator.config.ts\"",
-    "test:functions": "npm --prefix functions run build && firebase emulators:exec --project demo-invoice --only auth,firestore,functions \"vitest run --config vitest.functions.config.ts\"",
+    "test:functions": "npm --prefix functions run build && firebase emulators:exec --project demo-invoice --only auth,firestore,functions,storage \"vitest run --config vitest.functions.config.ts\"",
     "preview": "vite preview"
   },
   "dependencies": {

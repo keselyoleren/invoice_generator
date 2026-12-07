@@ -255,6 +255,7 @@ describe('public links and sending (F5-03, F5-04)', () => {
     await assertFails(invRef('staff').update({ lastViewedAt: 't' }));
     await assertFails(invRef('staff').update({ viewCount: 3 }));
     await assertFails(invRef('staff').update({ sendCount: 3 }));
+    await assertFails(invRef('staff').update({ pendingClaims: 0 }));
   });
 
   it('lets members log WhatsApp and link sends, never emails', async () => {
@@ -593,6 +594,22 @@ describe('payments', () => {
   it('leave amountPaid to the server', async () => {
     await assertFails(db('owner').doc(`organizations/${ORG}/invoices/inv1`).update({ amountPaid: 100 }));
     await assertFails(db('owner').doc(`organizations/${ORG}/invoices/inv2`).set(invoice('owner', { amountPaid: 100 })));
+  });
+});
+
+describe('payment claims ("Saya sudah bayar")', () => {
+  const path = (id: string) => `organizations/${ORG}/invoices/inv1/claims/${id}`;
+  const claim = { amount: 50, date: '2026-12-04', method: 'transfer', status: 'pending', createdAt: 't' };
+
+  it('are read by members and written only by the server', async () => {
+    await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc(path('c1')).set(claim));
+    await assertSucceeds(db('viewer').doc(path('c1')).get());
+    await assertFails(db('stranger').doc(path('c1')).get());
+    await assertFails(env.unauthenticatedContext().firestore().doc(path('c1')).get());
+    await assertFails(env.unauthenticatedContext().firestore().doc(path('c2')).set(claim));
+    await assertFails(db('owner').doc(path('c3')).set(claim));
+    await assertFails(db('owner').doc(path('c1')).update({ status: 'accepted' }));
+    await assertFails(db('owner').doc(path('c1')).delete());
   });
 });
 

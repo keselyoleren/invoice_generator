@@ -130,7 +130,8 @@ service cloud.firestore {
     // Views of the public link (F5-03), the email count (F5-04) and the sum of
     // the payments (F5-05) are recorded by the Cloud Functions too.
     function invoiceServerKeys() {
-      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount', 'amountPaid'];
+      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount', 'amountPaid',
+        'pendingClaims'];
     }
     // Status codes (F2-08); overdue is derived from dueDate, never stored.
     // Keep in sync with INVOICE_STATUSES in shared/invoiceStatus.ts.
@@ -278,6 +279,14 @@ service cloud.firestore {
             && optStr(request.resource.data, 'to', 320)
             && reqStr(request.resource.data, 'createdAt', 1, 40);
           allow update, delete: if false;
+        }
+
+        // "Saya sudah bayar": customers' claims of payment, from the public link.
+        // Written only by the Cloud Functions submitPaymentClaim (the customer)
+        // and resolvePaymentClaim (a member accepting or rejecting it).
+        match /claims/{claimId} {
+          allow read: if isMember(orgId);
+          allow write: if false;
         }
 
         // Payments (F5-05). Recorded by members who may edit invoices; never
