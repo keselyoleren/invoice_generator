@@ -16,6 +16,10 @@ export const emptyProfile = (): OrganizationProfile => ({
   logo: '',
   bankAccounts: [],
   qris: '',
+  signature: '',
+  stamp: '',
+  signerName: '',
+  signerTitle: '',
   defaults: { currency: 'idr', language: 'id', notes: '', terms: '', dueDays: DEFAULT_DUE_DAYS },
   numbering: { ...DEFAULT_NUMBERING },
   messages: { whatsapp: '', emailSubject: '', emailBody: '', reminder: '' },
@@ -33,6 +37,10 @@ export const profileFromOrganization = (org: Partial<Organization> | null | unde
     logo: org.logo ?? '',
     bankAccounts: (org.bankAccounts ?? []).map(a => ({ ...a })),
     qris: org.qris ?? '',
+    signature: org.signature ?? '',
+    stamp: org.stamp ?? '',
+    signerName: org.signerName ?? '',
+    signerTitle: org.signerTitle ?? '',
     defaults: { ...base.defaults, ...(org.defaults ?? {}) },
     numbering: normalizeNumbering(org.numbering),
     messages: { ...base.messages, ...(org.messages ?? {}) },
@@ -52,6 +60,10 @@ export const normalizeProfile = (p: OrganizationProfile): OrganizationProfile =>
     .filter(a => !isBlankAccount(a))
     .map(a => ({ bank: a.bank.trim(), accountNumber: a.accountNumber.replace(/\s+/g, ''), accountName: a.accountName.trim() })),
   qris: p.qris,
+  signature: p.signature,
+  stamp: p.stamp,
+  signerName: p.signerName.trim(),
+  signerTitle: p.signerTitle.trim(),
   defaults: {
     ...p.defaults,
     notes: p.defaults.notes.trim(),
@@ -93,7 +105,8 @@ export const usableBankAccounts = (accounts: BankAccount[] | undefined): BankAcc
 
 /**
  * The business details printed on an invoice (snapshot taken when the invoice
- * is made), including where to pay: the bank accounts and QRIS (F4-02).
+ * is made), including where to pay: the bank accounts and QRIS (F4-02), and
+ * who signs it: the signature, company stamp and signer (F4-03).
  */
 export const businessFromOrganization = (org: Partial<Organization>): Business => ({
   name: org.name ?? '',
@@ -103,11 +116,15 @@ export const businessFromOrganization = (org: Partial<Organization>): Business =
   logo: org.logo ?? '',
   bankAccounts: usableBankAccounts(org.bankAccounts),
   qris: org.qris ?? '',
+  signature: org.signature ?? '',
+  stamp: org.stamp ?? '',
+  signerName: org.signerName ?? '',
+  signerTitle: org.signerTitle ?? '',
 });
 
 /** True when two business snapshots print the same (missing and empty count as equal). */
 export const sameBusiness = (a: Business, b: Business): boolean =>
-  (['name', 'email', 'phone', 'address', 'logo', 'qris'] as const).every(k => (a[k] ?? '') === (b[k] ?? '')) &&
+  (['name', 'email', 'phone', 'address', 'logo', 'qris', 'signature', 'stamp', 'signerName', 'signerTitle'] as const).every(k => (a[k] ?? '') === (b[k] ?? '')) &&
   JSON.stringify(usableBankAccounts(a.bankAccounts)) === JSON.stringify(usableBankAccounts(b.bankAccounts));
 
 /** YYYY-MM-DD `days` after `date` (YYYY-MM-DD), computed in UTC so time zones cannot shift it. */

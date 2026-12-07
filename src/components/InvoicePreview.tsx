@@ -103,6 +103,9 @@ const InvoicePreview = forwardRef(
     const { status } = summary;
     const logoSrc = useImageSrc(invoice.business.logo);
     const qrisSrc = useImageSrc(summary.qris);
+    const { signoff, paymentStamp } = summary;
+    const signatureSrc = useImageSrc(signoff?.signature);
+    const stampSrc = useImageSrc(signoff?.stamp);
 
     const t = invoiceLabels(invoice.language);
     const currency = invoice.currency || 'idr';
@@ -327,6 +330,37 @@ const InvoicePreview = forwardRef(
             <div className="mt-6">
               <h3 className={caption}>{t.terms}</h3>
               <p className="text-[10px] text-gray-500 whitespace-pre-line leading-relaxed">{invoice.terms}</p>
+            </div>
+          )}
+
+          {/* Closing (F4-03): the payment stamp, and who signs with the company stamp */}
+          {(paymentStamp || signoff) && (
+            <div className="mt-6 flex items-end justify-between gap-6 break-inside-avoid">
+              {paymentStamp && (
+                <span
+                  data-testid="payment-stamp"
+                  className={`ml-4 mb-5 inline-block -rotate-[10deg] rounded-lg border-[3px] px-4 py-1 text-2xl font-extrabold tracking-[0.15em] opacity-85 ${
+                    paymentStamp === 'stampPaid' ? 'border-emerald-700 text-emerald-700' : 'border-blue-800 text-blue-800'
+                  }`}
+                >
+                  {t[paymentStamp]}
+                </span>
+              )}
+              {signoff && (
+                <div className="ml-auto w-[240px] text-center" data-testid="signoff">
+                  <p className="text-[11px] text-gray-500">{t.sincerely}</p>
+                  <div className="relative mx-auto h-[88px] w-[240px]">
+                    {stampSrc && <img src={stampSrc} alt="Cap" className="absolute left-5 top-0 h-[88px] w-[88px] object-contain opacity-90" />}
+                    {signatureSrc && (
+                      <img src={signatureSrc} alt="Tanda tangan" className="absolute inset-x-10 top-2 mx-auto h-[72px] w-auto max-w-[180px] object-contain" />
+                    )}
+                  </div>
+                  <div className="mx-auto w-[210px] border-t border-gray-400 pt-1">
+                    <p className="text-sm font-bold text-gray-900">{signoff.name || invoice.business.name}</p>
+                    {signoff.title && <p className="text-[11px] text-gray-500">{signoff.title}</p>}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

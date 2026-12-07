@@ -2,6 +2,13 @@
 export const LOGO_MAX_SIZE = 512;
 /** Keep stored logos small: they live inside a Firestore document (1 MB limit) until F2-04. */
 export const LOGO_MAX_BYTES = 300 * 1024;
+/**
+ * Signature and stamp images (F4-03) are kept smaller: the public copy of an
+ * invoice holds every image of the business in one document, next to the logo
+ * and QRIS.
+ */
+export const SIGNATURE_MAX_SIZE = 400;
+export const SIGNATURE_MAX_BYTES = 80 * 1024;
 
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -56,7 +63,7 @@ export const resizeImageToDataUrl = async (
     if (dataUrlBytes(out) <= maxBytes) break;
     out = canvas.toDataURL(keepAlpha ? 'image/webp' : 'image/jpeg', quality);
   }
-  if (dataUrlBytes(out) > maxBytes) throw new Error('Logo terlalu besar. Coba gambar yang lebih sederhana.');
+  if (dataUrlBytes(out) > maxBytes) throw new Error('Gambar terlalu besar. Coba gambar yang lebih sederhana.');
   return out;
 };
 

@@ -6,6 +6,7 @@ import { emptyBankAccount, MAX_BANK_ACCOUNTS, ProfileErrors } from '../../utils/
 import type { BankAccount, InvoiceNumbering, OrganizationProfile } from '../../types/organization';
 import { formatInvoiceNumber, validateNumbering } from '../../utils/invoiceNumber';
 import { useImageSrc } from '../../hooks/useImageSrc';
+import { SIGNATURE_MAX_BYTES, SIGNATURE_MAX_SIZE } from '../../utils/image';
 
 export interface SectionProps {
   profile: OrganizationProfile;
@@ -115,6 +116,69 @@ export const BankAccountsSection: React.FC<SectionProps> = ({ profile, onChange,
             texts={QRIS_TEXTS}
           />
         )}
+      </div>
+    </div>
+  );
+};
+
+const SIGNATURE_TEXTS = {
+  label: 'Tanda tangan (opsional)',
+  noun: 'tanda tangan',
+  note: 'Foto atau scan tanda tangan di kertas putih. Paling rapi dengan latar transparan (PNG).',
+};
+
+const STAMP_TEXTS = {
+  label: 'Cap / stempel perusahaan (opsional)',
+  noun: 'cap',
+  note: 'Gambar cap perusahaan, sebaiknya PNG berlatar transparan. Dicetak menimpa tanda tangan.',
+};
+
+/**
+ * Who signs invoices (F4-03): the signature and company stamp images and the
+ * signer's name and position, printed at the bottom of new invoices.
+ */
+export const SignatureSection: React.FC<SectionProps> = ({ profile, onChange, readOnly }) => {
+  const readOnlySignature = useImageSrc(readOnly ? profile.signature : '');
+  const readOnlyStamp = useImageSrc(readOnly ? profile.stamp : '');
+  const set = (field: 'signerName' | 'signerTitle') => (e: React.ChangeEvent<HTMLInputElement>) =>
+    onChange({ ...profile, [field]: e.target.value });
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {readOnly ? (
+          <>
+            {readOnlySignature && <img src={readOnlySignature} alt="Tanda tangan" className="h-20 w-auto object-contain" />}
+            {readOnlyStamp && <img src={readOnlyStamp} alt="Cap" className="h-20 w-20 object-contain" />}
+          </>
+        ) : (
+          <>
+            <LogoUpload
+              currentLogo={profile.signature}
+              onLogoChange={signature => onChange({ ...profile, signature })}
+              onLogoRemove={() => onChange({ ...profile, signature: '' })}
+              texts={SIGNATURE_TEXTS}
+              maxSize={SIGNATURE_MAX_SIZE}
+              maxBytes={SIGNATURE_MAX_BYTES}
+            />
+            <LogoUpload
+              currentLogo={profile.stamp}
+              onLogoChange={stamp => onChange({ ...profile, stamp })}
+              onLogoRemove={() => onChange({ ...profile, stamp: '' })}
+              texts={STAMP_TEXTS}
+              maxSize={SIGNATURE_MAX_SIZE}
+              maxBytes={SIGNATURE_MAX_BYTES}
+            />
+          </>
+        )}
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Nama penanda tangan" optional hint="Kosongkan untuk memakai nama bisnis.">
+          <Input value={profile.signerName} onChange={set('signerName')} disabled={readOnly} maxLength={120} placeholder="mis. Rina Wijaya" />
+        </Field>
+        <Field label="Jabatan" optional>
+          <Input value={profile.signerTitle} onChange={set('signerTitle')} disabled={readOnly} maxLength={80} placeholder="mis. Direktur" />
+        </Field>
       </div>
     </div>
   );

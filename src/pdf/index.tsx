@@ -8,6 +8,8 @@ export const invoicePdfFilename = (invoice: Pick<Invoice, 'invoiceNumber'> | nul
 export interface InvoiceImages {
   logo: string;
   qris?: string;
+  signature?: string;
+  stamp?: string;
 }
 
 /**
@@ -21,8 +23,12 @@ export const renderInvoicePdf = async (invoice: Invoice, template: InvoiceTempla
     import('./InvoiceDocument'),
     import('./logo'),
   ]);
-  const [logo, qris] = await Promise.all([pdfLogo(images.logo), pdfLogo(images.qris ?? '')]);
-  return pdf(<InvoiceDocument invoice={invoice} template={template} logo={logo} qris={qris} />).toBlob();
+  const [logo, qris, signature, stamp] = await Promise.all(
+    [images.logo, images.qris, images.signature, images.stamp].map(src => pdfLogo(src ?? ''))
+  );
+  return pdf(
+    <InvoiceDocument invoice={invoice} template={template} logo={logo} qris={qris} signature={signature} stamp={stamp} />
+  ).toBlob();
 };
 
 /** Saves a blob as a file download. */

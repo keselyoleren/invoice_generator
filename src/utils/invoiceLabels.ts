@@ -34,6 +34,10 @@ export const INVOICE_LABELS = {
     notes: 'Notes',
     downPaymentReceived: 'Down payment received',
     amountPaid: 'Paid so far',
+    sincerely: 'Sincerely,',
+    stampPaid: 'PAID',
+    stampDeposit: 'DEPOSIT RECEIVED',
+    stampPartial: 'PARTIALLY PAID',
   },
   id: {
     invoice: 'INVOICE',
@@ -69,6 +73,10 @@ export const INVOICE_LABELS = {
     notes: 'Catatan',
     downPaymentReceived: 'Uang muka diterima',
     amountPaid: 'Sudah dibayar',
+    sincerely: 'Hormat kami,',
+    stampPaid: 'LUNAS',
+    stampDeposit: 'DP DITERIMA',
+    stampPartial: 'DIBAYAR SEBAGIAN',
   },
 } as const;
 

@@ -3,7 +3,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
-import { isPublicToken, publicInvoiceData } from '../../shared/publicInvoice';
+import { fitPublicImages, isPublicToken, publicInvoiceData } from '../../shared/publicInvoice';
 import { serverPatch } from './serverPatch';
 
 const publicRef = (token: string) => getFirestore().doc(`publicInvoices/${token}`);
@@ -15,7 +15,7 @@ const ownedBy = (data: FirebaseFirestore.DocumentData | undefined, orgId: string
 const MAX_LOGO = 600_000;
 
 /**
- * An image (logo, QRIS) as something a visitor without access to the workspace
+ * An image (logo, QRIS, signature, stamp) as something a visitor without access to the workspace
  * can show: an asset of this workspace becomes its data URL; a data URL or
  * https URL stays; anything else (another workspace's asset, old paths) is left out.
  */
@@ -66,9 +66,11 @@ export const syncPublicInvoice = onDocumentWritten('organizations/{orgId}/invoic
   }
   if (!newToken || serverPatch(after)) return;
 
-  const business = (after.business ?? {}) as { logo?: unknown; qris?: unknown };
-  const [logo, qris] = await Promise.all([publicImage(orgId, business.logo), publicImage(orgId, business.qris)]);
-  const invoice = publicInvoiceData(after, { logo, qris });
+  const business = (after.business ?? {}) as Record<'logo' | 'qris' | 'signature' | 'stamp', unknown>;
+  const [logo, qris, signature, stamp] = await Promise.all(
+    [business.logo, business.qris, business.signature, business.stamp].map(image => publicImage(orgId, image))
+  );
+  const invoice = publicInvoiceData(after, fitPublicImages({ logo, qris, signature, stamp }));
   const ref = publicRef(newToken);
   await getFirestore().runTransaction(async tx => {
     const snap = await tx.get(ref);

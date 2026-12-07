@@ -1,13 +1,19 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button, Card, CardHeader, PageHeader } from '../components/ui';
-import { Building2, Landmark, FileText, Lock, Hash, MessageSquareText } from 'lucide-react';
+import { Building2, Landmark, FileText, Lock, Hash, MessageSquareText, PenLine } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { saveOrganizationProfile } from '../services/organization';
 import { normalizeProfile, profileFromOrganization, ProfileErrors, validateProfile } from '../utils/organization';
-import { BankAccountsSection, BusinessProfileSection, InvoiceDefaultsSection, InvoiceNumberingSection } from '../components/settings/ProfileSections';
+import {
+  BankAccountsSection,
+  BusinessProfileSection,
+  InvoiceDefaultsSection,
+  InvoiceNumberingSection,
+  SignatureSection,
+} from '../components/settings/ProfileSections';
 import { MessagesSection } from '../components/settings/MessagesSection';
 import type { OrganizationProfile } from '../types/organization';
 
@@ -100,6 +106,13 @@ const Settings: React.FC = () => {
           </Section>
           <Section icon={<Landmark size={20} aria-hidden />} title="Pembayaran" description="Rekening dan QRIS ini tercantum di bagian Pembayaran pada invoice baru.">
             <BankAccountsSection {...sectionProps} />
+          </Section>
+          <Section
+            icon={<PenLine size={20} aria-hidden />}
+            title="Tanda tangan & cap"
+            description="Tercetak di bagian bawah invoice baru, dengan stempel LUNAS atau DP otomatis."
+          >
+            <SignatureSection {...sectionProps} />
           </Section>
           <Section icon={<FileText size={20} aria-hidden />} title="Default invoice" description="Nilai awal saat membuat invoice baru.">
             <InvoiceDefaultsSection {...sectionProps} />

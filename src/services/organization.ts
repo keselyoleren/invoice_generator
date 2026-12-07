@@ -6,7 +6,7 @@ import type { OrganizationProfile } from '../types/organization';
 
 /**
  * Saves the editable workspace profile (owner/admin only, enforced by rules).
- * A newly uploaded logo or QRIS image (data URL) is stored as an asset in the
+ * A newly uploaded image (logo, QRIS, signature, stamp; data URL) is stored as an asset in the
  * same batch and the profile keeps only its reference.
  */
 export const saveOrganizationProfile = async (
@@ -20,7 +20,7 @@ export const saveOrganizationProfile = async (
   const batch = writeBatch(db);
   const normalized = normalizeProfile(profile);
 
-  const { logo, qris, ...rest } = normalized;
+  const { logo, qris, signature, stamp, ...rest } = normalized;
   const update: Partial<OrganizationProfile> = rest;
   const image = (kind: AssetKind, value: string) => {
     if (isDataUrl(value)) {
@@ -35,6 +35,8 @@ export const saveOrganizationProfile = async (
   };
   image('logo', logo);
   image('qris', qris);
+  image('signature', signature);
+  image('stamp', stamp);
 
   batch.update(doc(db, paths.organization(orgId)), {
     ...update,

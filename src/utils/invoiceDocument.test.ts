@@ -73,4 +73,24 @@ describe('documentSummary', () => {
     const s = documentSummary(inv({ business: { name: 'B', email: '', address: '' } }), '2026-12-04');
     expect(s).toMatchObject({ accounts: [], qris: '', structuredPayment: false });
   });
+
+  it('stamps LUNAS once paid and DP or partly paid once something was received (F4-03)', () => {
+    expect(documentSummary(inv(), '2026-12-04').paymentStamp).toBeNull();
+    expect(documentSummary(inv({ status: 'paid' }), '2026-12-04').paymentStamp).toBe('stampPaid');
+    expect(documentSummary(inv({ status: 'void' }), '2026-12-04').paymentStamp).toBeNull();
+    expect(documentSummary(inv({ status: 'partially_paid', amountPaid: 600 }), '2026-12-04').paymentStamp).toBe('stampPartial');
+    expect(documentSummary(inv({ status: 'partially_paid', amountPaid: 300, invoiceType: 'dp' }), '2026-12-04').paymentStamp).toBe('stampDeposit');
+    // Still stamped once past due.
+    expect(documentSummary(inv({ status: 'partially_paid', amountPaid: 600 }), '2026-12-20').paymentStamp).toBe('stampPartial');
+  });
+
+  it('signs off when the business has a signature, stamp or signer', () => {
+    expect(documentSummary(inv(), '2026-12-04').signoff).toBeNull();
+    const business = { name: 'B', email: '', address: '', signature: 'asset:o/s', signerName: ' Rina ', signerTitle: 'Owner' };
+    expect(documentSummary(inv({ business }), '2026-12-04').signoff).toEqual({ signature: 'asset:o/s', stamp: '', name: 'Rina', title: 'Owner' });
+    expect(documentSummary(inv({ business: { name: 'B', email: '', address: '', stamp: 'asset:o/c' } }), '2026-12-04').signoff).toMatchObject({
+      stamp: 'asset:o/c',
+      name: '',
+    });
+  });
 });

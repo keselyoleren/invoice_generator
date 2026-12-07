@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
-import { isPublicToken, newPublicToken, publicInvoiceData } from './publicInvoice';
+import { fitPublicImages, isPublicToken, newPublicToken, publicInvoiceData } from './publicInvoice';
 
 describe('public invoice', () => {
   it('makes distinct tokens of 32 letters and digits', () => {
@@ -25,5 +25,20 @@ describe('public invoice', () => {
       { logo: '', qris: 'data:image/png;base64,qq' }
     );
     expect(data.business).toEqual({ name: 'B', logo: '', qris: 'data:image/png;base64,qq', bankAccounts });
+  });
+
+  it('replaces the signature and stamp, and leaves out what the invoice does not have', () => {
+    const data = publicInvoiceData(
+      { invoiceNumber: 'A', business: { name: 'B', logo: '', signature: 'asset:o/s', stamp: 'asset:o/c', signerName: 'Rina' } },
+      { logo: '', qris: 'data:q', signature: 'data:s', stamp: 'data:c' }
+    );
+    expect(data.business).toEqual({ name: 'B', logo: '', signature: 'data:s', stamp: 'data:c', signerName: 'Rina' });
+  });
+
+  it('drops the stamp, then the signature, when the images would not fit one document', () => {
+    const images = { logo: 'L'.repeat(40), qris: 'Q'.repeat(40), signature: 'S'.repeat(15), stamp: 'C'.repeat(15) };
+    expect(fitPublicImages(images, 110)).toEqual(images);
+    expect(fitPublicImages(images, 100)).toEqual({ ...images, stamp: '' });
+    expect(fitPublicImages(images, 90)).toEqual({ ...images, stamp: '', signature: '' });
   });
 });

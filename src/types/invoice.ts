@@ -30,6 +30,12 @@ export interface Business {
   bankAccounts?: BankAccount[];
   /** QRIS image, as an asset ref (data URL in the public copy). */
   qris?: string;
+  /** Signature and company stamp (F4-03), as asset refs (data URLs in the public copy). */
+  signature?: string;
+  stamp?: string;
+  /** Printed under the signature. */
+  signerName?: string;
+  signerTitle?: string;
 }
 
 export interface InvoiceItem {
