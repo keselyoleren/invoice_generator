@@ -36,7 +36,7 @@ export const recordInvoiceView = async (functions: Functions, token: string) => 
   }
 };
 
-export type ClientDelivery = Pick<InvoiceDelivery, 'channel' | 'to' | 'status'>;
+export type ClientDelivery = Pick<InvoiceDelivery, 'channel' | 'to' | 'status' | 'purpose'>;
 
 export const logDelivery = (db: Firestore, orgId: string, invoiceId: string, uid: string, entry: ClientDelivery) =>
   addDoc(collection(db, `${paths.invoice(orgId, invoiceId)}/deliveries`), {

@@ -123,4 +123,6 @@ export interface InvoiceDelivery {
   createdAt: string;
   createdBy: string;
   simulated?: boolean;
+  /** Set when the message was a payment reminder rather than the invoice itself. */
+  purpose?: 'reminder';
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, MoreHorizontal, Pencil, Send } from 'lucide-react';
+import { ArrowLeft, BellRing, Download, MoreHorizontal, Pencil, Send } from 'lucide-react';
 import InvoicePreview from '../components/InvoicePreview';
 import PreviewScaler from '../components/PreviewScaler';
 import TemplateSelector, { InvoiceTemplate } from '../components/TemplateSelector';
@@ -9,11 +9,13 @@ import { useInvoices } from '../context/InvoiceContext';
 import { useOrg } from '../context/OrgContext';
 import { usePdfExport } from '../hooks/usePdfExport';
 import ShareCard from '../components/invoice-share/ShareCard';
-import SendDialog, { type SendChannel } from '../components/invoice-share/SendDialog';
+import SendDialog, { type SendChannel, type SendPurpose } from '../components/invoice-share/SendDialog';
 import ViewedBadge from '../components/invoice-share/ViewedBadge';
 import PaymentsCard from '../components/invoice-payments/PaymentsCard';
 import { invoiceBalance, invoicePaid } from '../utils/payments';
 import { useInvoiceActions } from '../hooks/useInvoiceActions';
+import { useDeliveries } from '../hooks/useDeliveries';
+import { canRemind, daysAgoLabel, lastReminder } from '../utils/reminders';
 import { displayStatus, todayIn } from '../../shared/invoiceStatus';
 import { formatCurrency, formatDate } from '../utils/format';
 import { ROUTES } from '../config/navigation';
@@ -40,9 +42,15 @@ const InvoiceView: React.FC = () => {
   const invoice = getInvoice(id) ?? null;
   const template: InvoiceTemplate = invoice?.template ?? 'modern';
   const { exportPdf, isExporting, pdfBase64, filename } = usePdfExport(invoice, template);
-  const [sendChannel, setSendChannel] = useState<SendChannel | null>(
-    () => (location.state as { send?: SendChannel } | null)?.send ?? null
-  );
+  // "Kirim" and "Ingatkan pembayaran" from the list open this page with the dialog open.
+  const [send, setSend] = useState<{ channel: SendChannel; purpose: SendPurpose } | null>(() => {
+    const requested = (location.state as { send?: SendChannel | 'reminder' } | null)?.send;
+    if (!requested) return null;
+    return requested === 'reminder' ? { channel: 'whatsapp', purpose: 'reminder' } : { channel: requested, purpose: 'invoice' };
+  });
+  const openSend = (channel: SendChannel, purpose: SendPurpose = 'invoice') => setSend({ channel, purpose });
+  const deliveries = useDeliveries(invoice?.id);
+  const reminded = lastReminder(deliveries);
 
   // The template is part of the invoice: the public page and PDFs use it too.
   const setTemplate = (next: InvoiceTemplate) => {
@@ -95,7 +103,7 @@ const InvoiceView: React.FC = () => {
         </div>
         <div className="flex shrink-0 gap-2">
           {canSend && (
-            <Button onClick={() => setSendChannel('whatsapp')} icon={<Send size={16} />} className="flex-1 sm:flex-none">
+            <Button onClick={() => openSend('whatsapp')} icon={<Send size={16} />} className="flex-1 sm:flex-none">
               Kirim
             </Button>
           )}
@@ -151,6 +159,22 @@ const InvoiceView: React.FC = () => {
               {left > 0 ? money(left) : status === 'void' ? 'Dibatalkan' : 'Lunas'}
             </span>
           </div>
+          {canSend && canRemind(invoice) && (
+            <div className="mt-3">
+              <Button
+                size="sm"
+                variant={status === 'overdue' ? 'primary' : 'secondary'}
+                fullWidth
+                icon={<BellRing size={14} />}
+                onClick={() => openSend('whatsapp', 'reminder')}
+              >
+                Ingatkan via WhatsApp
+              </Button>
+              <p className="mt-1.5 text-center text-xs text-neutral-500">
+                {reminded ? `Terakhir diingatkan ${daysAgoLabel(reminded.createdAt)}` : 'Belum pernah diingatkan'}
+              </p>
+            </div>
+          )}
         </Card>
         <Card padding="sm" className="order-4 sm:p-5 lg:order-none lg:col-start-2 lg:row-start-4">
           <h2 className="mb-3 text-sm font-semibold text-neutral-900">Template</h2>
@@ -160,15 +184,17 @@ const InvoiceView: React.FC = () => {
           <PaymentsCard invoice={invoice} />
         </div>
         <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-3">
-          <ShareCard invoice={invoice} onSend={setSendChannel} />
+          <ShareCard invoice={invoice} onSend={openSend} deliveries={deliveries} />
         </div>
       </div>
 
       <SendDialog
-        open={sendChannel !== null}
-        onClose={() => setSendChannel(null)}
+        open={send !== null}
+        onClose={() => setSend(null)}
         invoice={invoice}
-        initialChannel={sendChannel ?? 'whatsapp'}
+        initialChannel={send?.channel ?? 'whatsapp'}
+        purpose={send?.purpose ?? 'invoice'}
+        lastReminderAt={reminded?.createdAt}
         pdfBase64={pdfBase64}
         pdfFilename={filename}
       />

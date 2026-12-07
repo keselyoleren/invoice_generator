@@ -30,9 +30,15 @@ const invoice = (extra: Partial<Invoice> = {}) =>
     ...extra,
   }) as Invoice;
 
-const renderDialog = (inv: Invoice, channel: 'whatsapp' | 'email' = 'whatsapp') => {
+const renderDialog = (
+  inv: Invoice,
+  channel: 'whatsapp' | 'email' = 'whatsapp',
+  extra: { purpose?: 'invoice' | 'reminder'; lastReminderAt?: string } = {}
+) => {
   const onClose = vi.fn();
-  render(<SendDialog open onClose={onClose} invoice={inv} initialChannel={channel} pdfBase64={async () => 'JVBER'} pdfFilename="invoice-INV-7.pdf" />);
+  render(
+    <SendDialog open onClose={onClose} invoice={inv} initialChannel={channel} pdfBase64={async () => 'JVBER'} pdfFilename="invoice-INV-7.pdf" {...extra} />
+  );
   return { onClose };
 };
 
@@ -96,5 +102,36 @@ describe('SendDialog', () => {
     renderDialog(invoice({ status: 'void' }));
     expect(screen.getByText('Invoice ini dibatalkan dan tidak bisa dikirim.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Buka WhatsApp' })).toBeDisabled();
+  });
+
+  describe('payment reminder', () => {
+    it('opens WhatsApp with the reminder text, logs it as a reminder and leaves the status alone', async () => {
+      const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const user = userEvent.setup();
+      renderDialog(invoice({ status: 'partially_paid', amountPaid: 500000, publicToken: 'OldTokenOldTokenOldTokenOldToken' }), 'email', { purpose: 'reminder' });
+      expect(screen.getByText('Ingatkan pembayaran INV-7')).toBeInTheDocument();
+      expect(screen.queryByText('Email')).not.toBeInTheDocument();
+      const message = (screen.getByLabelText('Pesan') as HTMLTextAreaElement).value;
+      expect(message).toContain('Mengingatkan dengan hormat');
+      expect(message).toContain('/i/OldTokenOldTokenOldTokenOldToken');
+
+      await user.click(screen.getByRole('button', { name: 'Buka WhatsApp' }));
+      expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/6281234567890\?text=Halo%20Rina/), '_blank', 'noopener,noreferrer');
+      await waitFor(() =>
+        expect(logDelivery).toHaveBeenCalledWith({}, 'org1', 'inv1', 'u1', { channel: 'whatsapp', to: '6281234567890', status: 'opened', purpose: 'reminder' })
+      );
+      expect(setInvoiceStatus).not.toHaveBeenCalled();
+    });
+
+    it('shows when the last reminder went out', () => {
+      renderDialog(invoice({ status: 'sent' }), 'whatsapp', { purpose: 'reminder', lastReminderAt: new Date().toISOString() });
+      expect(screen.getByText(/Pengingat terakhir dikirim hari ini/)).toBeInTheDocument();
+    });
+
+    it('does not remind about a paid invoice', () => {
+      renderDialog(invoice({ status: 'paid' }), 'whatsapp', { purpose: 'reminder' });
+      expect(screen.getByText('Invoice ini tidak punya sisa tagihan yang perlu diingatkan.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Buka WhatsApp' })).toBeDisabled();
+    });
   });
 });

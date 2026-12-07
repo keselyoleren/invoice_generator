@@ -26,6 +26,8 @@ export interface MessageTemplates {
   whatsapp: string;
   emailSubject: string;
   emailBody: string;
+  /** WhatsApp payment reminder for an invoice still owed (sent from the user's own WhatsApp). */
+  reminder: string;
 }
 
 export interface Organization {

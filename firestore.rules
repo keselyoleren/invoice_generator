@@ -93,8 +93,9 @@ service cloud.firestore {
     // Message templates for sending invoices (F5-04).
     function validMessages(v) {
       return v is map
-        && v.keys().hasOnly(['whatsapp', 'emailSubject', 'emailBody'])
-        && optStr(v, 'whatsapp', 2000) && optStr(v, 'emailSubject', 200) && optStr(v, 'emailBody', 5000);
+        && v.keys().hasOnly(['whatsapp', 'emailSubject', 'emailBody', 'reminder'])
+        && optStr(v, 'whatsapp', 2000) && optStr(v, 'emailSubject', 200) && optStr(v, 'emailBody', 5000)
+        && optStr(v, 'reminder', 2000);
     }
     function validOrg(d, orgId) {
       return reqStr(d, 'name', 1, 120)
@@ -267,10 +268,13 @@ service cloud.firestore {
         match /deliveries/{deliveryId} {
           allow read: if isMember(orgId);
           allow create: if hasRole(orgId, ['owner', 'admin', 'staff'])
-            && request.resource.data.keys().hasOnly(['channel', 'to', 'status', 'createdAt', 'createdBy'])
+            && request.resource.data.keys().hasOnly(['channel', 'to', 'status', 'createdAt', 'createdBy', 'purpose'])
             && request.resource.data.createdBy == me()
             && request.resource.data.channel in ['whatsapp', 'link']
             && request.resource.data.status in ['opened', 'copied']
+            // A payment reminder is only ever a WhatsApp message.
+            && (!('purpose' in request.resource.data)
+              || (request.resource.data.purpose == 'reminder' && request.resource.data.channel == 'whatsapp'))
             && optStr(request.resource.data, 'to', 320)
             && reqStr(request.resource.data, 'createdAt', 1, 40);
           allow update, delete: if false;

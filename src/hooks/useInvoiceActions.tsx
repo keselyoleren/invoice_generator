@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Copy, Download, Eye, Pencil, Send, Trash2 } from 'lucide-react';
+import { BellRing, CheckCircle2, Copy, Download, Eye, Pencil, Send, Trash2 } from 'lucide-react';
 import ConfirmDialog from '../components/ConfirmDialog';
 import type { DropdownItem } from '../components/ui';
 import { useInvoices } from '../context/InvoiceContext';
@@ -8,6 +8,7 @@ import { useOrg } from '../context/OrgContext';
 import { useToast } from '../context/ToastContext';
 import { ROUTES } from '../config/navigation';
 import { normalizeStatus } from '../../shared/invoiceStatus';
+import { canRemind } from '../utils/reminders';
 import type { NewInvoiceState } from '../utils/invoicePrefill';
 import type { Invoice } from '../types/invoice';
 
@@ -43,6 +44,9 @@ export const useInvoiceActions = () => {
     if (!omit.has('edit')) items.push({ label: 'Edit', icon: <Pencil size={16} />, onSelect: () => navigate(ROUTES.editInvoice(inv.id)) });
     if (!omit.has('send') && canEdit && normalizeStatus(inv.status) !== 'void') {
       items.push({ label: 'Kirim WA / Email', icon: <Send size={16} />, onSelect: () => navigate(ROUTES.invoice(inv.id), { state: { send: 'whatsapp' } }) });
+    }
+    if (canEdit && canRemind(inv)) {
+      items.push({ label: 'Ingatkan pembayaran', icon: <BellRing size={16} />, onSelect: () => navigate(ROUTES.invoice(inv.id), { state: { send: 'reminder' } }) });
     }
     items.push({ label: 'Duplikat', icon: <Copy size={16} />, onSelect: () => startNew({ duplicateOf: inv }) });
     if (!omit.has('download')) {

@@ -18,7 +18,7 @@ export const emptyProfile = (): OrganizationProfile => ({
   qris: '',
   defaults: { currency: 'idr', language: 'id', notes: '', terms: '', dueDays: DEFAULT_DUE_DAYS },
   numbering: { ...DEFAULT_NUMBERING },
-  messages: { whatsapp: '', emailSubject: '', emailBody: '' },
+  messages: { whatsapp: '', emailSubject: '', emailBody: '', reminder: '' },
 });
 
 /** Editable copy of a workspace's profile, with missing fields filled in. */
