@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import EmulatorSignIn from '../components/EmulatorSignIn';
 import EmailAuthForm from '../components/EmailAuthForm';
@@ -50,6 +50,9 @@ const Login = () => {
     return (
         <div className="min-h-screen bg-neutral-50 flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8">
             <div className="sm:mx-auto sm:w-full sm:max-w-md">
+                <Link to="/" className="mb-6 inline-flex items-center gap-1 text-sm font-medium text-neutral-500 hover:text-neutral-800">
+                    ← Kembali ke beranda
+                </Link>
                 <div className="flex justify-center">
                     <BrandMark className="h-14 w-14 sm:h-16 sm:w-16" />
                 </div>

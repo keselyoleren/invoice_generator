@@ -30,6 +30,8 @@ export default {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans Variable"', ...defaultTheme.fontFamily.sans],
+        // Headlines of the landing page only; loaded there.
+        display: ['"Fraunces Variable"', 'ui-serif', 'Georgia', 'serif'],
       },
     },
   },

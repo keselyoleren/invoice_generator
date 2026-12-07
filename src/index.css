@@ -153,3 +153,16 @@ input[type='number'] {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.6);
 }
+
+/* Landing page: the LUNAS / DP stamp lands once, like a rubber stamp. */
+@keyframes stamp-in {
+  0% { opacity: 0; transform: scale(1.8) rotate(var(--tw-rotate, 0deg)); }
+  60% { opacity: 1; transform: scale(0.94) rotate(var(--tw-rotate, 0deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--tw-rotate, 0deg)); }
+}
+.stamp-in {
+  animation: stamp-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.5s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in { animation: none; }
+}
