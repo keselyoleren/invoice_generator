@@ -41,7 +41,7 @@ const HeroNota = ({ to }: { to: string }) => (
         </p>
       </div>
 
-      <h1 className="mt-6 border-y-2 border-dashed border-neutral-300 py-5 text-center font-display text-[2.15rem] font-black uppercase leading-[0.95] text-neutral-950 [font-stretch:72%] sm:text-5xl">
+      <h1 className="mt-6 border-y-2 border-dashed border-neutral-300 py-5 text-center type-display type-shout text-[2rem] text-neutral-950 sm:text-[2.9rem]">
         Dari DP sampai lunas, <span className="text-primary-700">tanpa nagih&#8209;nagih.</span>
       </h1>
 

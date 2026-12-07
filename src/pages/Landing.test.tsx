@@ -27,7 +27,7 @@ describe('Landing', () => {
 
   it('is honest about price and makes no claims of reviews or user counts', () => {
     renderLanding();
-    expect(screen.getByText('Rp0')).toBeInTheDocument();
+    expect(screen.getByText('Rp 0', { selector: '#harga p' })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/testimoni|ulasan|bintang 5|\d+\+? (bisnis|pengguna) (sudah|telah)/i);
   });
 

@@ -27,8 +27,8 @@ const PRICING = {
   later: `Nanti akan ada paket Pro ${rp(49_000)}/bulan. Kami kabari jauh hari sebelumnya, dan invoice dasar tetap gratis.`,
 };
 
-/** Headlines: Archivo, narrowed, like the lettering on a receipt or a rubber stamp. */
-const display = 'font-display [font-stretch:72%]';
+/** Headlines: Archivo, slightly narrowed; spacing lives in .type-display (index.css). */
+const display = 'type-display';
 
 const PAINS = [
   { quote: '“Kak, DP-nya sudah ditransfer ya.”', then: 'Ke rekening yang mana, untuk invoice yang mana? Anda buka m-banking dan mencocokkan satu per satu.' },
@@ -86,7 +86,7 @@ const FAQ = [
 const SectionTitle = ({ kicker, children, className }: { kicker: string; children: React.ReactNode; className?: string }) => (
   <div className={className}>
     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{kicker}</p>
-    <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] tracking-[-0.01em] text-neutral-950 sm:text-5xl')}>{children}</h2>
+    <h2 className={cn(display, 'mt-3 text-[2rem] sm:text-[2.75rem] text-neutral-950')}>{children}</h2>
   </div>
 );
 
@@ -112,7 +112,7 @@ const Landing = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#faf8f3] text-neutral-800 antialiased">
+    <div className="landing min-h-screen bg-[#faf8f3] text-neutral-800 antialiased">
       <a href="#isi" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">
         Lewati ke isi
       </a>
@@ -158,7 +158,7 @@ const Landing = () => {
 
         {/* The real problem */}
         <section className="border-y border-neutral-900/5 bg-white">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:py-24">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-24">
             <SectionTitle kicker="Masalahnya">
               Membuat invoice itu gampang.
               <br />
@@ -186,7 +186,7 @@ const Landing = () => {
               <li key={s.title} className="relative border-t-2 border-neutral-900 pt-5">
                 <div className="flex items-baseline justify-between">
                   <span className="font-mono text-xs uppercase tracking-wider text-neutral-500">{s.day}</span>
-                  <span className={cn(display, 'text-4xl font-black text-neutral-200')} aria-hidden>
+                  <span className={cn(display, 'text-4xl text-neutral-200')} aria-hidden>
                     {String(i + 1).padStart(2, '0')}
                   </span>
                 </div>
@@ -205,7 +205,7 @@ const Landing = () => {
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Pembayaran</p>
-                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
+                <h2 className={cn(display, 'mt-3 text-[2rem] sm:text-[2.75rem] text-white')}>
                   Bukti transfer tidak lagi tenggelam di chat.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed">
@@ -222,7 +222,7 @@ const Landing = () => {
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Untuk klien korporat</p>
-                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
+                <h2 className={cn(display, 'mt-3 text-[2rem] sm:text-[2.75rem] text-white')}>
                   Invoice yang tidak dikembalikan bagian keuangan.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed">
@@ -238,7 +238,7 @@ const Landing = () => {
               <WhatsAppMock className="order-2 mx-auto w-full max-w-sm lg:order-1" />
               <div className="order-1 lg:order-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Pengingat</p>
-                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
+                <h2 className={cn(display, 'mt-3 text-[2rem] sm:text-[2.75rem] text-white')}>
                   Dari nomor Anda, bukan nomor asing.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed">
@@ -252,7 +252,7 @@ const Landing = () => {
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Data Anda</p>
-                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
+                <h2 className={cn(display, 'mt-3 text-[2rem] sm:text-[2.75rem] text-white')}>
                   Bisa dibawa pergi kapan saja.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed">
@@ -297,7 +297,7 @@ const Landing = () => {
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1fr] lg:py-24">
             <SectionTitle kicker="Harga">{PRICING.now}.</SectionTitle>
             <div className="rounded-2xl border-2 border-neutral-950 p-6 sm:p-8">
-              <p className={cn(display, 'text-7xl font-black text-neutral-950')}>Rp0</p>
+              <p className={cn(display, 'text-7xl text-neutral-950')}>Rp 0</p>
               <p className="mt-3 text-lg text-neutral-700">{PRICING.nowNote}</p>
               <p className="mt-4 border-t border-dashed border-neutral-200 pt-4 text-sm leading-relaxed text-neutral-500">{PRICING.later}</p>
               <Cta className="mt-6 w-full">Mulai sekarang</Cta>
@@ -325,7 +325,7 @@ const Landing = () => {
         {/* Closing */}
         <section className="px-4 pb-16 sm:px-6">
           <div className="mx-auto max-w-6xl rounded-3xl bg-primary-800 px-6 py-14 text-center text-white sm:px-12 sm:py-20">
-            <h2 className={cn(display, 'mx-auto max-w-3xl text-[2.6rem] font-black uppercase leading-[0.95] sm:text-6xl')}>
+            <h2 className={cn(display, 'type-shout mx-auto max-w-3xl text-[2.4rem] sm:text-[3.5rem]')}>
               Proyek berikutnya, <span className="text-primary-200">tagih dengan tenang.</span>
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-primary-100">Daftar dengan Google atau email, lalu kirim invoice pertama hari ini.</p>

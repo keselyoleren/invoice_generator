@@ -128,18 +128,18 @@ export const SignoffMock = ({ className }: { className?: string }) => (
     </div>
     <div className="mt-8 flex items-end justify-between gap-4">
       <Stamp className="mb-6 -rotate-[10deg] text-2xl">Lunas</Stamp>
-      <div className="w-44 text-center">
+      <div className="w-52 text-center">
         <p className="text-[11px] text-neutral-500">Hormat kami,</p>
-        <div className="relative mx-auto h-20 w-40">
+        <div className="relative mx-auto h-20 w-48">
           {/* Company stamp */}
-          <svg viewBox="0 0 100 100" className="absolute left-1 top-0 h-20 w-20 text-violet-600/80" aria-hidden>
+          <svg viewBox="0 0 100 100" className="absolute left-0 top-0 h-20 w-20 text-violet-600/70" aria-hidden>
             <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="4" />
             <circle cx="50" cy="50" r="31" fill="none" stroke="currentColor" strokeWidth="2" />
             <text x="50" y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">STUDIO</text>
             <text x="50" y="60" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">SENJA</text>
           </svg>
           {/* Signature */}
-          <svg viewBox="0 0 160 70" className="absolute inset-x-0 top-3 h-16 w-40 text-[#1e3a8a]" aria-hidden>
+          <svg viewBox="0 0 160 70" className="absolute right-0 top-3 h-16 w-36 text-[#1e3a8a]" aria-hidden>
             <path
               d="M8 50 C 22 10, 34 12, 36 44 S 52 62, 60 30 S 74 6, 82 40 C 88 62, 104 54, 112 32 S 132 20, 152 30"
               fill="none"

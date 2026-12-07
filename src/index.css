@@ -179,3 +179,34 @@ input[type='number'] {
     linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--tooth) + 2px) no-repeat,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) var(--tooth) repeat-x;
 }
+
+/*
+ * Landing page type. Headlines: Archivo a little narrowed, with room
+ * between words and lines so descenders never touch the next line.
+ * Body: Plus Jakarta Sans has tight word spaces, so open them slightly.
+ */
+.landing {
+  word-spacing: 0.04em;
+}
+.landing p,
+.landing li {
+  text-wrap: pretty;
+}
+.type-display {
+  font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  font-stretch: 88%;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  word-spacing: 0.08em;
+  text-wrap: balance;
+}
+/* Uppercase headlines (hero, closing): wider letters and words, tighter lines. */
+.type-shout {
+  text-transform: uppercase;
+  font-stretch: 84%;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  word-spacing: 0.14em;
+}
