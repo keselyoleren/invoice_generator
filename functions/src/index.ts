@@ -13,6 +13,7 @@ initializeApp();
 export { syncPublicInvoice, recordInvoiceView } from './publicLinks';
 export { sendInvoiceEmail } from './email';
 export { onPaymentWritten } from './payments';
+export { submitPaymentClaim, resolvePaymentClaim, onClaimDeleted } from './claims';
 
 /**
  * Keeps an invoice's totals true to its items (F2-07) and its status a current

@@ -1,6 +1,7 @@
 import type { InvoiceStatus } from '../../shared/invoiceStatus';
 import type { INVOICE_TEMPLATES } from '../../shared/publicInvoice';
 import type { PaymentMethod, PaymentSource } from '../../shared/payments';
+import type { ClaimRecord } from '../../shared/paymentClaims';
 
 export type InvoiceTemplate = (typeof INVOICE_TEMPLATES)[number];
 
@@ -93,7 +94,12 @@ export interface Invoice {
   sendCount?: number;
   /** Sum of the recorded payments (server-written, F5-05). */
   amountPaid?: number;
+  /** Customers' "Saya sudah bayar" claims waiting to be checked (server-written). */
+  pendingClaims?: number;
 }
+
+/** A customer's claim that they paid, sent from the public link. */
+export type PaymentClaim = ClaimRecord & { id: string };
 
 export type { PaymentMethod, PaymentSource } from '../../shared/payments';
 
@@ -115,7 +121,7 @@ export interface InvoicePayment {
 export type InvoiceFormData = Omit<
   Invoice,
   | 'id' | 'subtotal' | 'taxTotal' | 'total' | 'balanceDue' | 'createdAt' | 'updatedAt' | 'createdBy'
-  | 'publicToken' | 'viewedAt' | 'lastViewedAt' | 'viewCount' | 'sendCount' | 'amountPaid'
+  | 'publicToken' | 'viewedAt' | 'lastViewedAt' | 'viewCount' | 'sendCount' | 'amountPaid' | 'pendingClaims'
 >;
 
 /** One entry of an invoice's sending log (F5-04). */
