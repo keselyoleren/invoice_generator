@@ -32,6 +32,8 @@ export default {
         sans: ['"Plus Jakarta Sans Variable"', ...defaultTheme.fontFamily.sans],
         // Headlines of the landing page only; loaded there.
         display: ['"Archivo Variable"', ...defaultTheme.fontFamily.sans],
+        // The receipt in the landing hero.
+        receipt: ['"IBM Plex Mono"', ...defaultTheme.fontFamily.mono],
       },
     },
   },

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus } from 'lucide-react';
 import '@fontsource-variable/archivo/wdth.css';
 import BrandLogo, { BrandMark } from '../components/BrandLogo';
+import HeroNota from '../components/landing/HeroNota';
 import { ClaimMock, InvoiceMock, SheetMock, SignoffMock, Stamp, WhatsAppMock } from '../components/landing/Mockups';
 import { EXAMPLE, rp } from '../components/landing/example';
 import { BRAND } from '../config/brand';
@@ -140,43 +141,19 @@ const Landing = () => {
       </header>
 
       <main id="isi">
-        {/* Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-24 lg:pt-20">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-neutral-900/10 bg-white px-3 py-1 text-xs font-medium text-neutral-600">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary-600" aria-hidden />
-              Untuk agensi, studio, dan workshop yang dibayar bertahap
-            </p>
-            <h1 className={cn(display, 'mt-6 text-[3.2rem] font-black uppercase leading-[0.9] tracking-[-0.01em] text-neutral-950 sm:text-7xl lg:text-[5.2rem]')}>
-              Dari DP sampai
-              <span className="my-2 block sm:my-3">
-                <Stamp className="stamp-in -rotate-6 px-2 font-sans text-[0.7em] tracking-[0.1em]">Lunas</Stamp>
-              </span>
-              <span className="block text-primary-700">
-                tanpa <span className="whitespace-nowrap">nagih&#8209;nagih.</span>
-              </span>
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-neutral-600">
-              Tagihin mencatat uang muka, cicilan, dan pelunasan setiap proyek. Klien membayar dari link invoice, menekan{' '}
-              <span className="font-semibold text-neutral-900">“Saya sudah bayar”</span>, dan Anda tinggal konfirmasi. Kalau perlu mengingatkan,
-              pesannya sudah siap dan dikirim dari WhatsApp Anda sendiri.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Cta>Buat invoice pertama, gratis</Cta>
-              <a href="#cara-kerja" className="inline-flex items-center justify-center px-2 py-3 text-[15px] font-semibold text-neutral-700 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-700">
-                Lihat satu proyek dari awal sampai lunas
-              </a>
-            </div>
-            <p className="mt-5 text-sm text-neutral-500">
-              Tanpa kartu kredit. Uang klien masuk langsung ke rekening Anda, tanpa potongan dari Tagihin.
-            </p>
-          </div>
-
-          {/* The product, as one job in progress */}
-          <div className="relative mx-auto w-full max-w-md lg:max-w-[28rem]">
-            <InvoiceMock className="relative z-10" />
-            <ClaimMock className="relative z-20 -mt-16 ml-auto mr-[-0.5rem] w-56 rotate-[2deg] sm:mr-[-2rem]" />
-          </div>
+        {/* Hero: the promise, printed as a receipt */}
+        <section className="bg-[#ebe5d6] px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-14">
+          <p className="mx-auto mb-8 max-w-[34rem] text-center text-sm text-neutral-600">
+            Untuk agensi, studio, dan workshop yang dibayar bertahap.
+          </p>
+          <HeroNota to={SIGNUP} />
+          <p className="mx-auto mt-10 max-w-xl text-center text-[15px] leading-relaxed text-neutral-700 sm:text-base">
+            Klien membayar dari link invoice, menekan <span className="font-semibold text-neutral-950">“Saya sudah bayar”</span>, dan Anda
+            tinggal konfirmasi.{' '}
+            <a href="#cara-kerja" className="font-semibold text-neutral-950 underline decoration-neutral-400 underline-offset-4 hover:decoration-neutral-950">
+              Lihat satu proyek dari awal sampai lunas
+            </a>
+          </p>
         </section>
 
         {/* The real problem */}
@@ -225,6 +202,23 @@ const Landing = () => {
         {/* Features, each answering one doubt */}
         <section id="fitur" className="scroll-mt-20 bg-neutral-950 text-neutral-300">
           <div className="mx-auto max-w-6xl space-y-24 px-4 py-20 sm:px-6 lg:py-28">
+            <div className="grid items-center gap-10 lg:grid-cols-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Pembayaran</p>
+                <h2 className={cn(display, 'mt-3 text-[2.1rem] font-extrabold leading-[1.02] text-white sm:text-5xl')}>
+                  Bukti transfer tidak lagi tenggelam di chat.
+                </h2>
+                <p className="mt-4 text-lg leading-relaxed">
+                  Di link invoice, klien melihat rekening dan QRIS Anda, lalu menekan “Saya sudah bayar” dan mengunggah bukti transfer. Bukti itu
+                  menempel di invoice yang benar. Anda cek mutasi, tekan Konfirmasi, dan sisa tagihan berkurang sendiri.
+                </p>
+              </div>
+              <div className="relative mx-auto w-full max-w-md">
+                <InvoiceMock className="relative z-10" />
+                <ClaimMock className="relative z-20 -mt-16 ml-auto mr-[-0.5rem] w-56 rotate-[2deg] sm:mr-[-2rem]" />
+              </div>
+            </div>
+
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300">Untuk klien korporat</p>
