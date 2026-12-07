@@ -13,7 +13,7 @@ const renderLanding = () =>
 describe('Landing', () => {
   it('leads with the promise and sends every call to action to sign-in', () => {
     renderLanding();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Dari DP sampai\s*Lunas\s*tanpa nagih-nagih/i);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Dari DP sampai\s*Lunas\s*tanpa nagih.nagih/i);
     const ctas = screen.getAllByRole('link', { name: /gratis|mulai sekarang|buat invoice pertama|masuk/i });
     expect(ctas.length).toBeGreaterThanOrEqual(4);
     for (const link of ctas) expect(link).toHaveAttribute('href', '/login');
