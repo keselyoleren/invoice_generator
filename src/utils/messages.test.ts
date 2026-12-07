@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MESSAGES, messageTemplatesFor, messageVars, normalizeMessages, renderMessage } from './messages';
+import { DEFAULT_MESSAGES, dueNote, messageTemplatesFor, messageVars, normalizeMessages, renderMessage } from './messages';
 import { whatsappNumber, whatsappUrl } from './phone';
 import type { Invoice } from '../types/invoice';
 
@@ -21,7 +21,28 @@ describe('messages', () => {
   });
 
   it('stores the default as empty', () => {
-    expect(normalizeMessages({ ...DEFAULT_MESSAGES.id, emailSubject: ' Tagihan {nomor} ' })).toEqual({ whatsapp: '', emailSubject: 'Tagihan {nomor}', emailBody: '' });
+    expect(normalizeMessages({ ...DEFAULT_MESSAGES.id, emailSubject: ' Tagihan {nomor} ' })).toEqual({
+      whatsapp: '',
+      emailSubject: 'Tagihan {nomor}',
+      emailBody: '',
+      reminder: '',
+    });
+  });
+
+  it('describes the due date for reminders', () => {
+    expect(dueNote('2026-12-31', 'id', '2026-12-07')).toBe('jatuh tempo 31 Desember 2026');
+    expect(dueNote('2026-12-07', 'id', '2026-12-07')).toBe('jatuh tempo hari ini');
+    expect(dueNote('2026-11-30', 'id', '2026-12-07')).toBe('lewat jatuh tempo sejak 30 November 2026');
+    expect(dueNote('2026-11-30', 'en', '2026-12-07')).toMatch(/^overdue since /);
+    expect(dueNote('', 'id', '2026-12-07')).toBe('mohon dapat segera diselesaikan');
+  });
+
+  it('renders the default reminder with what is still owed and what was paid', () => {
+    const vars = messageVars({ ...invoice, amountPaid: 750000, status: 'partially_paid' } as Invoice, 'https://x/i/t', '2027-01-05');
+    const text = renderMessage(messageTemplatesFor(undefined, 'id').reminder, vars).replace(/\u00a0/g, ' ');
+    expect(text).toContain('invoice INV-7 dari Studio Senja masih memiliki sisa tagihan Rp 750.000 (lewat jatuh tempo sejak 31 Desember 2026)');
+    expect(text).toContain('https://x/i/t');
+    expect(renderMessage('{dibayar}', vars).replace(/\u00a0/g, ' ')).toBe('Rp 750.000');
   });
 });
 

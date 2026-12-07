@@ -266,6 +266,9 @@ describe('public links and sending (F5-03, F5-04)', () => {
     await assertFails(col('staff').add(entry('owner')));
     await assertFails(col('viewer').add(entry('viewer')));
     await assertFails(col('staff').add(entry('staff', { extra: 1 })));
+    await assertSucceeds(col('staff').add(entry('staff', { purpose: 'reminder' })));
+    await assertFails(col('staff').add(entry('staff', { purpose: 'other' })));
+    await assertFails(col('staff').add(entry('staff', { channel: 'link', to: '', status: 'copied', purpose: 'reminder' })));
     await assertSucceeds(col('viewer').get());
     await assertFails(col('stranger').get());
   });
@@ -275,6 +278,8 @@ describe('public links and sending (F5-03, F5-04)', () => {
     await assertSucceeds(orgRef('owner').update({ messages: { whatsapp: 'Halo {pelanggan}', emailSubject: '', emailBody: '' } }));
     await assertFails(orgRef('owner').update({ messages: { whatsapp: 'x'.repeat(2001) } }));
     await assertFails(orgRef('owner').update({ messages: { sms: 'x' } }));
+    await assertSucceeds(orgRef('owner').update({ messages: { whatsapp: '', emailSubject: '', emailBody: '', reminder: 'Halo {pelanggan}, {sisa}' } }));
+    await assertFails(orgRef('owner').update({ messages: { reminder: 'x'.repeat(2001) } }));
     await assertFails(orgRef('staff').update({ messages: { whatsapp: 'x' } }));
   });
 });
