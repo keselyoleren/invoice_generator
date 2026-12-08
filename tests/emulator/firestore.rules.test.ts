@@ -223,6 +223,57 @@ describe('customers', () => {
   });
 });
 
+describe('products (F5-02)', () => {
+  const product = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+    name: 'Desain logo',
+    nameKey: 'desain logo',
+    price: 2500000,
+    currency: 'idr',
+    tax: 11,
+    createdAt: 't',
+    updatedAt: 't',
+    createdBy,
+    ...extra,
+  });
+  const col = (uid: string) => db(uid).collection(`organizations/${ORG}/products`);
+  const ref = (uid: string) => db(uid).doc(`organizations/${ORG}/products/p1`);
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc(`organizations/${ORG}/products/p1`).set(product('staff')));
+  });
+
+  it('are readable by members only', async () => {
+    await assertSucceeds(col('viewer').get());
+    await assertFails(col('stranger').get());
+  });
+
+  it('can be created by owner, admin and staff as themselves, with a valid shape', async () => {
+    for (const uid of ['owner', 'admin', 'staff']) await assertSucceeds(col(uid).add(product(uid)));
+    await assertSucceeds(col('staff').add(product('staff', { notes: 'per konsep', currency: 'usd', tax: 0, price: 0 })));
+    await assertFails(col('staff').add(product('owner')));
+    await assertFails(col('viewer').add(product('viewer')));
+    await assertFails(col('staff').add(product('staff', { name: '' })));
+    await assertFails(col('staff').add(product('staff', { name: 'x'.repeat(501) })));
+    await assertFails(col('staff').add(product('staff', { price: -1 })));
+    await assertFails(col('staff').add(product('staff', { price: '2500000' })));
+    await assertFails(col('staff').add(product('staff', { tax: 101 })));
+    await assertFails(col('staff').add(product('staff', { currency: 'eur' })));
+    await assertFails(col('staff').add(product('staff', { stock: 5 })));
+  });
+
+  it('can be edited by staff, but createdBy and createdAt are fixed', async () => {
+    await assertSucceeds(ref('staff').update({ price: 3000000, notes: '', updatedAt: 'u' }));
+    await assertFails(ref('staff').update({ createdBy: 'owner' }));
+    await assertFails(ref('staff').update({ createdAt: 'x' }));
+    await assertFails(ref('viewer').update({ price: 1 }));
+  });
+
+  it('can be deleted by owner and admin only', async () => {
+    await assertFails(ref('staff').delete());
+    await assertSucceeds(ref('admin').delete());
+  });
+});
+
 describe('public links and sending (F5-03, F5-04)', () => {
   const TOKEN = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z';
   const invRef = (uid: string) => db(uid).doc(`organizations/${ORG}/invoices/inv1`);

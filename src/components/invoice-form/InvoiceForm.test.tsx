@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import InvoiceForm from './InvoiceForm';
 import { OrgContext, OrgContextType } from '../../context/OrgContext';
 import { CustomerContext } from '../../context/customers';
+import { ProductContext } from '../../context/products';
+import type { ProductRecord } from '../../types/product';
 import type { Organization } from '../../types/organization';
 import type { CustomerRecord } from '../../types/customer';
 import type { InvoiceFormData } from '../../types/invoice';
@@ -43,6 +45,18 @@ const savedCustomer: CustomerRecord = {
   createdBy: 'u1',
 };
 
+const savedProduct: ProductRecord = {
+  id: 'p1',
+  name: 'Desain logo, 3 konsep',
+  nameKey: 'desain logo, 3 konsep',
+  price: 2_500_000,
+  currency: 'idr',
+  tax: 11,
+  createdAt: 't',
+  updatedAt: 't',
+  createdBy: 'u1',
+};
+
 const renderForm = (props: Partial<React.ComponentProps<typeof InvoiceForm>> = {}, org: Organization = organization) => {
   const value: OrgContextType = { status: 'ready', orgId: org.id, organization: org, role: 'owner', error: null, retry: () => {} };
   const onSubmit = vi.fn<(data: InvoiceFormData) => Promise<boolean>>(async () => true);
@@ -56,16 +70,20 @@ const renderForm = (props: Partial<React.ComponentProps<typeof InvoiceForm>> = {
     deleteCustomer: vi.fn(),
     importCustomers: vi.fn(),
   };
+  const createProduct = vi.fn(async (input: Partial<ProductRecord>) => ({ ...savedProduct, ...input, id: 'p2' }) as ProductRecord);
+  const products = { products: [savedProduct], loading: false, createProduct, updateProduct: vi.fn(), deleteProduct: vi.fn() };
   render(
     <MemoryRouter>
       <OrgContext.Provider value={value}>
         <CustomerContext.Provider value={customers}>
-          <InvoiceForm onSubmit={onSubmit} {...props} />
+          <ProductContext.Provider value={products}>
+            <InvoiceForm onSubmit={onSubmit} {...props} />
+          </ProductContext.Provider>
         </CustomerContext.Provider>
       </OrgContext.Provider>
     </MemoryRouter>
   );
-  return { onSubmit, createCustomer };
+  return { onSubmit, createCustomer, createProduct };
 };
 
 describe('InvoiceForm with a workspace', () => {
@@ -165,6 +183,32 @@ describe('InvoiceForm input', () => {
     await fillItem(user, '1500000');
     expect(screen.getByLabelText('Harga')).toHaveValue('1.500.000');
     expect(screen.getByTestId('totals-bar')).toHaveTextContent(/Total\s*Rp\s1\.500\.000/);
+  });
+
+  it('fills an item from a saved product', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText('Deskripsi'), 'logo');
+    await user.click(await screen.findByRole('option', { name: /Desain logo, 3 konsep/ }));
+    expect(screen.getByLabelText('Deskripsi')).toHaveValue('Desain logo, 3 konsep');
+    expect(screen.getByLabelText('Harga')).toHaveValue('2.500.000');
+    expect(screen.getByLabelText('PPN %')).toHaveValue(11);
+    // Already a product: nothing to save.
+    expect(screen.queryByRole('button', { name: 'Simpan ke Produk' })).not.toBeInTheDocument();
+  });
+
+  it('saves a typed item as a product without saving the invoice', async () => {
+    const user = userEvent.setup();
+    const { onSubmit, createProduct } = renderForm();
+    await fillItem(user, '25000');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Simpan ke Produk' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByLabelText('Nama produk / jasa')).toHaveValue('Mug keramik');
+    expect(within(dialog).getByLabelText('Harga satuan')).toHaveValue('25.000');
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(createProduct).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mug keramik', price: 25000, currency: 'idr', tax: 0 })));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('shows what is missing instead of saving', async () => {

@@ -34,8 +34,9 @@ const TabLink = ({ item }: { item: NavItem }) => (
 
 /** Bottom navigation on phones and tablets, with "new invoice" in the middle. */
 export const BottomNav = () => {
-  const half = Math.ceil(MAIN_NAV.length / 2);
-  const tabs = [...MAIN_NAV, SETTINGS_NAV];
+  const main = MAIN_NAV.filter(item => !item.desktopOnly);
+  const half = Math.ceil(main.length / 2);
+  const tabs = [...main, SETTINGS_NAV];
   return (
     <nav
       aria-label="Menu utama"

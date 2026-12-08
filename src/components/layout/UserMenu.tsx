@@ -5,7 +5,7 @@ import { useOrg } from '../../context/OrgContext';
 import { useToast } from '../../context/ToastContext';
 import { Dropdown } from '../ui';
 import { cn } from '../ui/cn';
-import { ROUTES } from '../../config/navigation';
+import { MAIN_NAV, ROUTES } from '../../config/navigation';
 
 const initials = (name: string) =>
   name
@@ -83,6 +83,14 @@ const UserMenu = ({ variant = 'full' }: UserMenuProps) => {
         )
       }
       items={[
+        // Pages the phone's bottom navigation has no room for.
+        ...(variant === 'compact'
+          ? MAIN_NAV.filter(item => item.desktopOnly).map(item => ({
+              label: item.label,
+              icon: <item.icon size={16} />,
+              onSelect: () => navigate(item.to),
+            }))
+          : []),
         { label: 'Pengaturan workspace', icon: <Settings size={16} />, onSelect: () => navigate(ROUTES.settings) },
         { label: 'Keluar', icon: <LogOut size={16} />, onSelect: signOut, danger: true, separated: true },
       ]}
