@@ -13,6 +13,7 @@ import SendDialog, { type SendChannel, type SendPurpose } from '../components/in
 import ViewedBadge from '../components/invoice-share/ViewedBadge';
 import PaymentsCard from '../components/invoice-payments/PaymentsCard';
 import PaymentClaimsCard from '../components/invoice-payments/PaymentClaimsCard';
+import ActivityCard from '../components/invoice-activity/ActivityCard';
 import { invoiceBalance, invoicePaid } from '../utils/payments';
 import { useInvoiceActions } from '../hooks/useInvoiceActions';
 import { useDeliveries } from '../hooks/useDeliveries';
@@ -127,8 +128,8 @@ const InvoiceView: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-6">
-        <div className="min-w-0 rounded-2xl bg-neutral-100 p-3 sm:p-4 order-3 lg:order-none lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:p-6">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-6">
+        <div className="min-w-0 rounded-2xl bg-neutral-100 p-3 sm:p-4 order-3 lg:order-none lg:col-start-1 lg:row-span-5 lg:row-start-1 lg:p-6">
           <PreviewScaler className="rounded-lg bg-white shadow-md">
             <InvoicePreview invoice={invoice} template={template} />
           </PreviewScaler>
@@ -177,7 +178,7 @@ const InvoiceView: React.FC = () => {
             </div>
           )}
         </Card>
-        <Card padding="sm" className="order-4 sm:p-5 lg:order-none lg:col-start-2 lg:row-start-4">
+        <Card padding="sm" className="order-5 sm:p-5 lg:order-none lg:col-start-2 lg:row-start-5">
           <h2 className="mb-3 text-sm font-semibold text-neutral-900">Template</h2>
           <TemplateSelector compact selectedTemplate={template} onTemplateChange={setTemplate} />
         </Card>
@@ -186,7 +187,10 @@ const InvoiceView: React.FC = () => {
           <PaymentsCard invoice={invoice} />
         </div>
         <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-3">
-          <ShareCard invoice={invoice} onSend={openSend} deliveries={deliveries} />
+          <ShareCard invoice={invoice} onSend={openSend} />
+        </div>
+        <div className="order-4 lg:order-none lg:col-start-2 lg:row-start-4">
+          <ActivityCard invoice={invoice} deliveries={deliveries} today={today} />
         </div>
       </div>
 

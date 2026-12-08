@@ -76,3 +76,12 @@ export const subscribePendingClaims = (
       ),
     onError
   );
+
+/** All claims of an invoice, whatever their status, for its activity timeline. */
+export const subscribeClaims = (
+  db: Firestore,
+  orgId: string,
+  invoiceId: string,
+  onChange: (claims: PaymentClaim[]) => void,
+  onError: (error: Error) => void
+) => onSnapshot(collection(db, paths.claims(orgId, invoiceId)), snap => onChange(snap.docs.map(d => ({ id: d.id, ...d.data() }) as PaymentClaim)), onError);
