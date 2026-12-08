@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { InvoiceProvider } from './context/InvoiceContext';
 import { AuthProvider } from './context/AuthContext';
@@ -18,6 +19,10 @@ import PublicInvoice from './pages/PublicInvoice';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
 import { ROUTES } from './config/navigation';
+import { PageSpinner } from './components/ui';
+
+// Only visitors who are not signed in see it, so it loads on its own.
+const Landing = lazy(() => import('./pages/Landing'));
 
 /** Old /edit/:id links keep working. */
 const LegacyEditRedirect = () => {
@@ -47,7 +52,13 @@ function App() {
                 />
                 <Route
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute
+                      guestHome={
+                        <Suspense fallback={<PageSpinner label="Memuat" />}>
+                          <Landing />
+                        </Suspense>
+                      }
+                    >
                       <AppLayout />
                     </ProtectedRoute>
                   }
