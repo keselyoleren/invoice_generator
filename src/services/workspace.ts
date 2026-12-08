@@ -34,6 +34,8 @@ export const paths = {
   claims: (orgId: string, invoiceId: string) => `organizations/${orgId}/invoices/${invoiceId}/claims`,
   customers: (orgId: string) => `organizations/${orgId}/customers`,
   customer: (orgId: string, id: string) => `organizations/${orgId}/customers/${id}`,
+  products: (orgId: string) => `organizations/${orgId}/products`,
+  product: (orgId: string, id: string) => `organizations/${orgId}/products/${id}`,
   legacyInvoices: () => 'invoices',
 };
 

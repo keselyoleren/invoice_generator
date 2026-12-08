@@ -23,12 +23,17 @@ describe('workspaceSheets', () => {
     ],
     payments: { '2': [pay(300_000, { date: '2026-12-06', proofPath: 'x' }), pay(200_000, { source: 'down_payment', method: 'cash' })] },
     customers: [customer],
+    products: [{ id: 'p1', name: 'Desain logo', nameKey: 'desain logo', price: 2_500_000, currency: 'idr', tax: 11, createdAt: '', updatedAt: '', createdBy: 'u' }],
     today: '2026-12-20',
   });
-  const [invoices, items, payments, customers] = sheets;
+  const [invoices, items, payments, customers, products] = sheets;
 
-  it('makes one sheet each for invoices, items, payments and customers', () => {
-    expect(sheets.map(s => s.name)).toEqual(['Invoice', 'Item', 'Pembayaran', 'Pelanggan']);
+  it('lists products with price and tax as numbers', () => {
+    expect(products.rows).toEqual([['Desain logo', 2_500_000, 'IDR', 11, undefined]]);
+  });
+
+  it('makes one sheet each for invoices, items, payments, customers and products', () => {
+    expect(sheets.map(s => s.name)).toEqual(['Invoice', 'Item', 'Pembayaran', 'Pelanggan', 'Produk']);
     for (const s of sheets) for (const row of s.rows) expect(row).toHaveLength(s.columns.length);
   });
 

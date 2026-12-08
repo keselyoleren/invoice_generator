@@ -9,35 +9,22 @@ import { useOrg } from '../../context/OrgContext';
 import { useToast } from '../../context/ToastContext';
 import { generatePublicToken, logDelivery, publicInvoiceUrl } from '../../services/sharing';
 import { formatDateTime } from '../../utils/format';
-import type { Invoice, InvoiceDelivery } from '../../types/invoice';
+import type { Invoice } from '../../types/invoice';
 import type { SendChannel, SendPurpose } from './SendDialog';
 import { canRemind } from '../../utils/reminders';
-
-const CHANNEL_LABEL: Record<InvoiceDelivery['channel'], string> = { whatsapp: 'WhatsApp', email: 'Email', link: 'Link disalin' };
-
-const deliveryText = (d: InvoiceDelivery) => {
-  if (d.channel === 'link') return 'Link disalin';
-  if (d.channel === 'whatsapp') {
-    const what = d.purpose === 'reminder' ? 'Pengingat WhatsApp' : 'WhatsApp';
-    return d.to ? `${what} ke +${d.to}` : `${what} (pilih kontak)`;
-  }
-  if (d.status === 'failed') return `Email ke ${d.to} gagal`;
-  return `Email ke ${d.to}${d.simulated ? ' (emulator)' : ''}`;
-};
 
 interface ShareCardProps {
   invoice: Invoice;
   onSend: (channel: SendChannel, purpose?: SendPurpose) => void;
-  /** The invoice's sending log, newest first; null while loading. */
-  deliveries: InvoiceDelivery[] | null;
 }
 
 /**
  * The invoice's public link and sending (F5-03, F5-04): make, copy, replace
  * or turn off the link; send by WhatsApp or email; remind the customer to pay
- * what is still owed; see when the customer opened it and what was sent.
+ * what is still owed; see when the customer opened it. What was sent is in
+ * the activity timeline (ActivityCard).
  */
-const ShareCard = ({ invoice, onSend, deliveries }: ShareCardProps) => {
+const ShareCard = ({ invoice, onSend }: ShareCardProps) => {
   const { user } = useAuth();
   const { orgId, role } = useOrg();
   const { setInvoiceFields } = useInvoices();
@@ -146,22 +133,6 @@ const ShareCard = ({ invoice, onSend, deliveries }: ShareCardProps) => {
               Ingatkan pembayaran
             </Button>
           )}
-        </div>
-      )}
-
-      {deliveries && deliveries.length > 0 && (
-        <div className="mt-4 border-t border-neutral-100 pt-3">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">Riwayat pengiriman</h3>
-          <ul className="space-y-1.5">
-            {deliveries.slice(0, 5).map(d => (
-              <li key={d.id} className="flex items-start justify-between gap-2 text-xs">
-                <span className={d.status === 'failed' ? 'text-danger-700' : 'text-neutral-700'} title={CHANNEL_LABEL[d.channel]}>
-                  {deliveryText(d)}
-                </span>
-                <span className="shrink-0 text-neutral-400">{formatDateTime(d.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { OrgProvider } from './context/OrgContext';
 import { ToastProvider } from './context/ToastContext';
 import { CustomerProvider } from './context/CustomerContext';
+import { ProductProvider } from './context/ProductContext';
 import Dashboard from './pages/Dashboard';
 import InvoiceList from './pages/InvoiceList';
 import CreateInvoice from './pages/CreateInvoice';
@@ -15,6 +16,7 @@ import Settings from './pages/Settings';
 import Onboarding from './pages/Onboarding';
 import Customers from './pages/Customers';
 import CustomerDetail from './pages/CustomerDetail';
+import Products from './pages/Products';
 import PublicInvoice from './pages/PublicInvoice';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
@@ -38,6 +40,7 @@ function App() {
           <OrgProvider>
             <InvoiceProvider>
               <CustomerProvider>
+              <ProductProvider>
               <Routes>
                 <Route path="/login" element={<Login />} />
                 {/* Shared invoice links: open to anyone with the link (F5-03). */}
@@ -70,12 +73,14 @@ function App() {
                   <Route path="invoices/:id/edit" element={<EditInvoice />} />
                   <Route path="customers" element={<Customers />} />
                   <Route path="customers/:id" element={<CustomerDetail />} />
+                  <Route path="products" element={<Products />} />
                   <Route path="settings" element={<Settings />} />
                 </Route>
                 <Route path="/create" element={<Navigate to={ROUTES.newInvoice} replace />} />
                 <Route path="/edit/:id" element={<LegacyEditRedirect />} />
                 <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
               </Routes>
+              </ProductProvider>
               </CustomerProvider>
             </InvoiceProvider>
           </OrgProvider>

@@ -4,6 +4,7 @@ import { invoiceBalance, invoicePaid, paymentMethodLabel } from './payments';
 import type { Sheet } from './xlsx';
 import type { Invoice, InvoicePayment } from '../types/invoice';
 import type { CustomerRecord } from '../types/customer';
+import type { ProductRecord } from '../types/product';
 
 /**
  * Everything a workspace holds, as sheets of one Excel workbook: so the data
@@ -27,11 +28,12 @@ export interface WorkspaceData {
   /** Payments by invoice id. */
   payments: Record<string, InvoicePayment[]>;
   customers: CustomerRecord[];
+  products?: ProductRecord[];
   /** YYYY-MM-DD, for the overdue status. */
   today: string;
 }
 
-export const workspaceSheets = ({ invoices, payments, customers, today }: WorkspaceData): Sheet[] => {
+export const workspaceSheets = ({ invoices, payments, customers, products = [], today }: WorkspaceData): Sheet[] => {
   const sorted = [...invoices].sort(byNumber);
 
   const invoiceSheet: Sheet = {
@@ -148,7 +150,21 @@ export const workspaceSheets = ({ invoices, payments, customers, today }: Worksp
       .map(c => [c.name, c.email, c.phone, c.address, c.taxId, c.notes, invoices.filter(inv => inv.customerId === c.id).length]),
   };
 
-  return [invoiceSheet, itemSheet, paymentSheet, customerSheet];
+  const productSheet: Sheet = {
+    name: 'Produk',
+    columns: [
+      { header: 'Nama', width: 36 },
+      { header: 'Harga', type: 'number', width: 16 },
+      { header: 'Mata uang', width: 10 },
+      { header: 'Pajak %', type: 'number', width: 10 },
+      { header: 'Catatan', width: 40 },
+    ],
+    rows: [...products]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(p => [p.name, p.price, p.currency.toUpperCase(), p.tax, p.notes]),
+  };
+
+  return [invoiceSheet, itemSheet, paymentSheet, customerSheet, productSheet];
 };
 
 /** File name of the export: tagihin-<workspace>-<date>.xlsx. */
