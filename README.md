@@ -95,6 +95,12 @@ Aplikasi mendukung **Google** dan **email + password** (daftar, masuk, lupa pass
 
 Tes alur login asli ada di `tests/emulator/auth.test.tsx` (Auth emulator).
 
+## Pembayaran dan DP
+
+Setiap pembayaran disimpan di `invoices/{id}/payments`. Aplikasi menulis pembayaran, `amountPaid`, dan status invoice dalam satu transaksi (`src/services/invoices.ts`), jadi sisa tagihan benar **tanpa Cloud Functions**. Kalau functions di-deploy, `onPaymentWritten` menjumlah ulang catatan yang sama, sehingga tidak ada yang terhitung dua kali.
+
+DP versi lama tersimpan di invoice (`downPaymentAmount`) dan tetap dihitung apa adanya. DP itu baru menjadi catatan pembayaran saat invoicenya disimpan, ditandai lunas, atau menerima pembayaran.
+
 ## Pesanan dari Google Form
 
 Di menu **Pesanan**, pemilik atau admin workspace memilih Google Sheet hasil Google Form mereka sendiri. Tab dan kolomnya dikenali otomatis (bisa diubah), pesanan yang sudah ada bisa langsung dibuatkan draf, dan pesanan berikutnya menjadi draf invoice dengan sendirinya. Tidak butuh Cloud Functions, Apps Script, atau paket Blaze.

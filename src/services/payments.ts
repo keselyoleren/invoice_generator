@@ -8,50 +8,16 @@ import {
   orderBy,
   query,
   updateDoc,
-  writeBatch,
-  type WriteBatch,
+  deleteField,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
 import { paths } from './workspace';
-import { legacyDownPayment, MAX_PROOF_BYTES, type PaymentMethod, type PaymentSource } from '../../shared/payments';
+import { addPayment, recountPayments } from './invoices';
+import { normalizeStatus } from '../../shared/invoiceStatus';
+import { MAX_PROOF_BYTES } from '../../shared/payments';
+import type { PaymentInput } from '../utils/payments';
 import type { InvoicePayment } from '../types/invoice';
 import type { Organization } from '../types/organization';
-
-/** What is entered to record a payment. */
-export interface PaymentInput {
-  amount: number;
-  date: string;
-  method: PaymentMethod;
-  note?: string;
-  source?: PaymentSource;
-}
-
-/** The document of a new payment, as the rules expect it. */
-export const paymentData = (input: PaymentInput, uid: string, now: string, proofPath?: string) => ({
-  amount: input.amount,
-  date: input.date,
-  method: input.method,
-  ...(input.note?.trim() ? { note: input.note.trim().slice(0, 500) } : {}),
-  ...(proofPath ? { proofPath } : {}),
-  source: input.source ?? 'manual',
-  createdAt: now,
-  createdBy: uid,
-});
-
-/** Adds a new payment of an invoice to a batch (e.g. with the invoice it belongs to); returns its id. */
-export const addPaymentToBatch = (
-  db: Firestore,
-  batch: WriteBatch,
-  orgId: string,
-  invoiceId: string,
-  input: PaymentInput,
-  uid: string,
-  now: string = new Date().toISOString()
-): string => {
-  const paymentRef = doc(collection(db, paths.payments(orgId, invoiceId)));
-  batch.set(paymentRef, paymentData(input, uid, now));
-  return paymentRef.id;
-};
 
 const PROOF_TYPES = /^(image\/.+|application\/pdf)$/;
 
@@ -66,7 +32,7 @@ export const proofProblem = (file: File): string | null => {
 const safeName = (name: string) => name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-120) || 'bukti';
 
 /**
- * Records a payment. A proof file is uploaded first, next to where the payment
+ * Records a payment, with the invoice's new balance and status. A proof file is uploaded first, next to where the payment
  * will be, so the payment is only saved with a proof that is really there.
  */
 export const recordPayment = async (
@@ -86,17 +52,8 @@ export const recordPayment = async (
     proofPath = `${paths.payment(orgId, invoiceId, paymentRef.id)}/${safeName(proof.name)}`;
     await uploadBytes(ref(storage, proofPath), proof, { contentType: proof.type });
   }
-  const batch = writeBatch(db);
-  batch.set(paymentRef, paymentData(input, uid, new Date().toISOString(), proofPath));
-  await batch.commit();
+  await addPayment(db, orgId, uid, invoiceId, paymentRef.id, input, proofPath);
   return paymentRef.id;
-};
-
-/** Removes a payment; the server recounts the invoice and removes the proof file. */
-export const deletePayment = async (db: Firestore, orgId: string, invoiceId: string, paymentId: string) => {
-  const batch = writeBatch(db);
-  batch.delete(doc(db, paths.payment(orgId, invoiceId, paymentId)));
-  await batch.commit();
 };
 
 /** Payments of an invoice, the latest first. */
@@ -116,41 +73,26 @@ export const subscribePayments = (
 /** A link to open a proof of payment (members only). */
 export const proofUrl = (storage: FirebaseStorage, proofPath: string) => getDownloadURL(ref(storage, proofPath));
 
-const BATCH_LIMIT = 200;
-
 /**
- * One-time move of down payments stored on invoices by earlier versions into
- * payment records (F5-05), for every invoice of the workspace. Each invoice
- * gets its payment and loses its down payment fields in the same batch; the
- * server then counts the payment into amountPaid, so the balance stays the
- * same. Invoices that get a payment before this runs are converted by the
- * server itself.
+ * Repairs workspaces where a development version moved the down payments of
+ * all invoices into payment records (`paymentsMigratedAt`) and left counting
+ * them to Cloud Functions that were not deployed: counts the payments of every
+ * invoice without an `amountPaid`, then clears the mark. Down payments of other
+ * workspaces stay on their invoices until one is saved or paid.
  *
  * Must run as an owner/admin. Returns how many invoices changed, or null when
- * the workspace was already done.
+ * there is nothing to repair.
  */
-export const migrateDownPayments = async (
-  db: Firestore,
-  orgId: string,
-  uid: string,
-  now: string = new Date().toISOString()
-): Promise<number | null> => {
+export const repairMovedDownPayments = async (db: Firestore, orgId: string): Promise<number | null> => {
   const orgRef = doc(db, paths.organization(orgId));
   const org = (await getDoc(orgRef)).data() as Organization | undefined;
-  if (!org || org.paymentsMigratedAt) return null;
+  if (!org?.paymentsMigratedAt) return null;
 
-  const invoices = (await getDocs(collection(db, paths.invoices(orgId)))).docs.filter(d => legacyDownPayment(d.data()) > 0);
-  for (let i = 0; i < invoices.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(db);
-    for (const d of invoices.slice(i, i + BATCH_LIMIT)) {
-      const data = d.data();
-      const date = typeof data.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.date) ? data.date : now.slice(0, 10);
-      addPaymentToBatch(db, batch, orgId, d.id, { amount: legacyDownPayment(data), date, method: 'other', source: 'down_payment' }, uid, now);
-      batch.update(d.ref, { downPaymentMode: 'percentage', downPaymentPercentage: 0, downPaymentAmount: 0 });
-    }
-    await batch.commit();
+  let changed = 0;
+  for (const d of (await getDocs(collection(db, paths.invoices(orgId)))).docs) {
+    if (d.data().amountPaid !== undefined || normalizeStatus(d.data().status) === 'draft') continue;
+    if (await recountPayments(db, orgId, d.id)) changed++;
   }
-
-  await updateDoc(orgRef, { paymentsMigratedAt: now });
-  return invoices.length;
+  await updateDoc(orgRef, { paymentsMigratedAt: deleteField() });
+  return changed;
 };

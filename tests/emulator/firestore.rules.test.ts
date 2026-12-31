@@ -697,9 +697,15 @@ describe('payments', () => {
     await assertFails(db('viewer').doc(path('d3')).delete());
   });
 
-  it('leave amountPaid to the server', async () => {
-    await assertFails(db('owner').doc(`organizations/${ORG}/invoices/inv1`).update({ amountPaid: 100 }));
-    await assertFails(db('owner').doc(`organizations/${ORG}/invoices/inv2`).set(invoice('owner', { amountPaid: 100 })));
+  it('are added up into amountPaid by members who may record them', async () => {
+    const inv = (uid: string, id = 'inv1') => db(uid).doc(`organizations/${ORG}/invoices/${id}`);
+    await assertSucceeds(inv('staff').update({ amountPaid: 100, status: 'partially_paid' }));
+    await assertSucceeds(inv('owner', 'inv2').set(invoice('owner', { amountPaid: 100 })));
+    await assertFails(inv('viewer').update({ amountPaid: 200 }));
+    await assertFails(inv('stranger').update({ amountPaid: 200 }));
+    for (const amountPaid of [-1, '100', 1e16]) await assertFails(inv('owner').update({ amountPaid }));
+    // The totals stay with the server.
+    await assertFails(inv('owner').update({ amountPaid: 200, balanceDue: 0 }));
   });
 });
 
