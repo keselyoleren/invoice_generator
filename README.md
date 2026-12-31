@@ -103,6 +103,8 @@ Kode ada di `functions/` (Node 22, region `us-west2`, sama dengan lokasi databas
 - `recordInvoiceView` (callable): dipanggil halaman publik `/i/{token}`. Mencatat `viewedAt`, `lastViewedAt`, dan `viewCount`, paling sering sekali per 10 menit; kunjungan anggota workspace tidak dihitung.
 - `sendInvoiceEmail` (callable): mengirim invoice lewat [Resend](https://resend.com) dengan lampiran PDF dari aplikasi. Reply-To diisi email bisnis, dibatasi 100 email per workspace per hari, dan status Draf otomatis jadi Terkirim.
 
+- `createOrderInvoice` (HTTP): membuat invoice Draf dari pesanan di Google Sheet, dipanggil Apps Script dengan kunci rahasia (`ORDER_WEBHOOK_KEY`) untuk satu workspace (`ORDER_ORG_ID`). Cara pasang: [`integrations/google-sheet/README.md`](integrations/google-sheet/README.md).
+
 ### Link publik & pengiriman (F5-03, F5-04)
 
 - Link berbentuk `https://<domain>/i/<token>`: token 32 huruf/angka acak (±190 bit), bukan ID dokumen. `publicInvoices` hanya bisa dibaca per token, tidak bisa di-list.

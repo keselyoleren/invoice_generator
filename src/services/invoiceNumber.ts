@@ -1,6 +1,6 @@
 import { collection, doc, DocumentReference, Firestore, getDoc, getDocs, limit, query, runTransaction, where } from 'firebase/firestore';
 import { paths } from './workspace';
-import { formatInvoiceNumber, invoiceNumberKey, normalizeNumbering, numberingPeriod } from '../utils/invoiceNumber';
+import { formatInvoiceNumber, invoiceNumberKey, normalizeNumbering, numberingPeriod } from '../../shared/invoiceNumber';
 import type { InvoiceNumbering } from '../types/organization';
 
 /**
