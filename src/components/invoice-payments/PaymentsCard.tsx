@@ -7,7 +7,8 @@ import { db, storage } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useOrg } from '../../context/OrgContext';
 import { useToast } from '../../context/ToastContext';
-import { deletePayment, proofUrl, subscribePayments } from '../../services/payments';
+import { removePayment } from '../../services/invoices';
+import { proofUrl, subscribePayments } from '../../services/payments';
 import { normalizeStatus } from '../../../shared/invoiceStatus';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { invoiceBalance, paymentMethodLabel } from '../../utils/payments';
@@ -22,7 +23,7 @@ const SOURCE_NOTES: Record<string, string> = {
 /**
  * Payments received for an invoice (F5-05): the list, recording one (with a
  * proof of payment) and removing one. The invoice's paid amount, balance and
- * status follow on the server.
+ * status are saved together with each payment.
  */
 const PaymentsCard = ({ invoice }: { invoice: Invoice }) => {
   const { user } = useAuth();
@@ -63,10 +64,10 @@ const PaymentsCard = ({ invoice }: { invoice: Invoice }) => {
   };
 
   const confirmRemove = async () => {
-    if (!removing || !orgId) return;
+    if (!removing || !orgId || !user) return;
     setBusy(true);
     try {
-      await deletePayment(db, orgId, invoice.id, removing.id);
+      await removePayment(db, orgId, user.uid, invoice.id, removing.id);
       showToast('Pembayaran dihapus', 'success');
       setRemoving(null);
     } catch (error) {

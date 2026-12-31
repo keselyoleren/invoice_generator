@@ -92,7 +92,7 @@ export interface Invoice {
   viewCount?: number;
   /** Emails sent for this invoice (server-written, F5-04). */
   sendCount?: number;
-  /** Sum of the recorded payments (server-written, F5-05). */
+  /** Sum of the recorded payments (F5-05), written with each of them. */
   amountPaid?: number;
   /** Customers' "Saya sudah bayar" claims waiting to be checked (server-written). */
   pendingClaims?: number;

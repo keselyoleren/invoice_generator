@@ -1,8 +1,28 @@
 import { calculateTotals } from '../../shared/invoiceTotals';
 import { normalizeStatus } from '../../shared/invoiceStatus';
-import { legacyDownPayment, paidSoFar, type PaymentMethod } from '../../shared/payments';
+import { legacyDownPayment, paidSoFar, type PaymentMethod, type PaymentSource } from '../../shared/payments';
 import type { Invoice, InvoiceFormData } from '../types/invoice';
-import type { PaymentInput } from '../services/payments';
+
+/** What is entered to record a payment. */
+export interface PaymentInput {
+  amount: number;
+  date: string;
+  method: PaymentMethod;
+  note?: string;
+  source?: PaymentSource;
+}
+
+/** The document of a new payment, as the rules expect it. */
+export const paymentData = (input: PaymentInput, uid: string, now: string, proofPath?: string) => ({
+  amount: input.amount,
+  date: input.date,
+  method: input.method,
+  ...(input.note?.trim() ? { note: input.note.trim().slice(0, 500) } : {}),
+  ...(proofPath ? { proofPath } : {}),
+  source: input.source ?? 'manual',
+  createdAt: now,
+  createdBy: uid,
+});
 
 const METHOD_LABELS: Record<PaymentMethod, { id: string; en: string }> = {
   transfer: { id: 'Transfer bank', en: 'Bank transfer' },
@@ -34,7 +54,7 @@ export interface PaymentsOnSave {
 /**
  * The form still offers the familiar DP and paid statuses; what they mean is
  * recorded as payments, dated the invoice date, and the invoice itself keeps
- * no down payment fields (see `toWrite`):
+ * no down payment fields (see `toWrite` in src/services/invoices.ts):
  *
  * - a down payment stored on the invoice by an earlier version becomes a
  *   payment record as it is;

@@ -3,14 +3,15 @@
  * Functions.
  *
  * Each payment is a document in
- * `organizations/{orgId}/invoices/{invoiceId}/payments/{paymentId}`. The server
- * adds them up into the invoice's `amountPaid`; `balanceDue` and the status
- * (partially paid, paid) follow from it.
+ * `organizations/{orgId}/invoices/{invoiceId}/payments/{paymentId}`. They add
+ * up to the invoice's `amountPaid`, written by the app with every payment and
+ * checked by the server when Cloud Functions are deployed; `balanceDue` and
+ * the status (partially paid, paid) follow from it.
  *
  * Down payments of earlier versions were fields on the invoice
  * (`downPaymentAmount` on a partially paid invoice). They are turned into a
- * payment record when the workspace is migrated, or by the server as soon as a
- * payment is recorded for that invoice, so they are never counted twice.
+ * payment record as soon as the invoice is saved or receives a payment, so they
+ * are never counted twice.
  *
  * Self-contained on purpose: functions/ compiles shared/ on its own.
  */
@@ -76,7 +77,8 @@ export const statusForPayments = (
   options: { demote?: boolean } = {}
 ): InvoiceStatus => {
   if (status === 'void') return status;
-  if (paid > 0) return paid >= total ? 'paid' : 'partially_paid';
+  // Half a cent of slack: amounts with tax are not exact as floating point.
+  if (paid > 0) return paid >= total - 0.005 ? 'paid' : 'partially_paid';
   if (options.demote && (status === 'partially_paid' || status === 'paid')) return 'sent';
   return status;
 };

@@ -129,14 +129,16 @@ service cloud.firestore {
         'notes', 'terms', 'status', 'subtotal', 'taxTotal', 'total', 'downPaymentMode',
         'downPaymentPercentage', 'downPaymentAmount', 'balanceDue', 'invoiceType', 'parentInvoiceId',
         'parentInvoiceNumber', 'currency', 'language', 'createdAt', 'updatedAt', 'createdBy',
-        'migratedFromLegacyAt', 'publicToken', 'template'];
+        'migratedFromLegacyAt', 'publicToken', 'template', 'amountPaid'];
     }
     // Totals are computed and written by the Cloud Function recomputeInvoiceTotals
     // (F2-07), never by the app. Keep in sync with SERVER_TOTAL_FIELDS in shared/invoiceTotals.ts.
-    // Views of the public link (F5-03), the email count (F5-04) and the sum of
-    // the payments (F5-05) are recorded by the Cloud Functions too.
+    // Views of the public link (F5-03) and the email count (F5-04) are recorded by
+    // the Cloud Functions too. The sum of the payments (amountPaid, F5-05) is not
+    // among them: the app writes it together with each payment, which the same
+    // members may record, so balances do not depend on the functions.
     function invoiceServerKeys() {
-      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount', 'amountPaid',
+      return ['subtotal', 'taxTotal', 'total', 'balanceDue', 'viewedAt', 'lastViewedAt', 'viewCount', 'sendCount',
         'pendingClaims'];
     }
     // Status codes (F2-08); overdue is derived from dueDate, never stored.
@@ -152,6 +154,7 @@ service cloud.firestore {
         && optStr(d, 'notes', 5000) && optStr(d, 'terms', 5000)
         && optNum(d, 'subtotal') && optNum(d, 'taxTotal') && optNum(d, 'total') && optNum(d, 'balanceDue')
         && optNum(d, 'downPaymentPercentage') && optNum(d, 'downPaymentAmount')
+        && (!('amountPaid' in d) || (d.amountPaid is number && d.amountPaid >= 0 && d.amountPaid <= 1000000000000000))
         && (!('downPaymentMode' in d) || d.downPaymentMode in ['percentage', 'amount'])
         && (!('invoiceType' in d) || d.invoiceType in ['full', 'dp', 'pelunasan'])
         && optStr(d, 'parentInvoiceId', 128) && optStr(d, 'parentInvoiceNumber', 64) && optStr(d, 'customerId', 128)
@@ -328,7 +331,7 @@ service cloud.firestore {
 
         // Payments (F5-05). Recorded by members who may edit invoices; never
         // changed, only removed (by owners and admins, or by whoever recorded
-        // them) and recorded again. The server adds them up into amountPaid.
+        // them) and recorded again. The app adds them up into the invoice's amountPaid.
         // Keep in sync with shared/payments.ts.
         match /payments/{paymentId} {
           allow read: if isMember(orgId);

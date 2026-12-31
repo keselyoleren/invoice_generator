@@ -13,7 +13,7 @@ vi.mock('../../context/OrgContext', () => ({ useOrg: () => ({ orgId: 'org1', rol
 
 let stored: InvoicePayment[] = [];
 const recordPayment = vi.fn(async () => 'p9');
-const deletePayment = vi.fn(async () => {});
+const removePayment = vi.fn(async () => {});
 vi.mock('../../services/payments', async importOriginal => ({
   ...(await importOriginal<typeof import('../../services/payments')>()),
   subscribePayments: (_db: unknown, _org: string, _id: string, onChange: (p: InvoicePayment[]) => void) => {
@@ -21,7 +21,10 @@ vi.mock('../../services/payments', async importOriginal => ({
     return () => {};
   },
   recordPayment: (...a: unknown[]) => recordPayment(...(a as [])),
-  deletePayment: (...a: unknown[]) => deletePayment(...(a as [])),
+}));
+vi.mock('../../services/invoices', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../services/invoices')>()),
+  removePayment: (...a: unknown[]) => removePayment(...(a as [])),
 }));
 
 const invoice = (extra: Partial<Invoice> = {}) =>
@@ -71,7 +74,7 @@ describe('PaymentsCard', () => {
     render(<PaymentsCard invoice={invoice()} />);
     await userEvent.click(screen.getAllByRole('button', { name: /Hapus pembayaran/ })[1]);
     await userEvent.click(screen.getByRole('button', { name: 'Hapus' }));
-    await waitFor(() => expect(deletePayment).toHaveBeenCalledWith({}, 'org1', 'inv1', 'p2'));
+    await waitFor(() => expect(removePayment).toHaveBeenCalledWith({}, 'org1', 'u1', 'inv1', 'p2'));
   });
 
   it('offers no recording for a paid, void or draft invoice, or to viewers', () => {

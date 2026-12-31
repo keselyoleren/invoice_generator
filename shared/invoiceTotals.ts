@@ -27,7 +27,7 @@ export interface TotalsInput {
   downPaymentMode?: unknown;
   downPaymentPercentage?: unknown;
   downPaymentAmount?: unknown;
-  /** Sum of the recorded payments (F5-05), written by the server. */
+  /** Sum of the recorded payments (F5-05). */
   amountPaid?: unknown;
 }
 

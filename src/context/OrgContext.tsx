@@ -5,7 +5,7 @@ import { useAuth } from './AuthContext';
 import { bootstrapWorkspace, paths } from '../services/workspace';
 import { migrateLogos } from '../services/logoMigration';
 import { migrateInvoiceStatuses } from '../services/statusMigration';
-import { migrateDownPayments } from '../services/payments';
+import { repairMovedDownPayments } from '../services/payments';
 import { imageSrcToDataUrl } from '../utils/image';
 import type { Member, MemberRole, Organization } from '../types/organization';
 
@@ -133,19 +133,19 @@ export const OrgProvider = ({ children }: { children: ReactNode }) => {
       .catch(err => console.error('Status migration failed', err));
   }, [status, orgId, organization, role]);
 
-  // One-time background move of down payments stored on invoices into payment records (owners and admins only).
-  const paymentMigrationStarted = useRef<string | null>(null);
+  // One-time background count of down payments that a development version moved into payment records (owners and admins only).
+  const paymentRepairStarted = useRef<string | null>(null);
   useEffect(() => {
-    if (status !== 'ready' || !user || !orgId || !organization || organization.paymentsMigratedAt) return;
+    if (status !== 'ready' || !orgId || !organization?.paymentsMigratedAt) return;
     if (role !== 'owner' && role !== 'admin') return;
-    if (paymentMigrationStarted.current === orgId) return;
-    paymentMigrationStarted.current = orgId;
-    migrateDownPayments(db, orgId, user.uid)
+    if (paymentRepairStarted.current === orgId) return;
+    paymentRepairStarted.current = orgId;
+    repairMovedDownPayments(db, orgId)
       .then(n => {
-        if (n) console.info(`Down payment migration: ${n} invoice(s)`);
+        if (n) console.info(`Down payments counted: ${n} invoice(s)`);
       })
-      .catch(err => console.error('Down payment migration failed', err));
-  }, [status, user, orgId, organization, role]);
+      .catch(err => console.error('Counting down payments failed', err));
+  }, [status, orgId, organization, role]);
 
   return (
     <OrgContext.Provider value={{ status, orgId, organization, role, error, retry }}>{children}</OrgContext.Provider>

@@ -73,6 +73,23 @@ beforeEach(async () => {
 });
 
 describe('onPaymentWritten', () => {
+  it('agrees with a payment the app has already counted', async () => {
+    // As src/services/invoices.ts writes them: the payment and the invoice in one go.
+    await write(invoicePath('app'), invoice());
+    await settles('app', { total: 900, balanceDue: 900 });
+    await env.withSecurityRulesDisabled(async ctx => {
+      const f = ctx.firestore();
+      const batch = f.batch();
+      batch.set(f.doc(paymentPath('app', 'p1')), payment(300));
+      batch.update(f.doc(invoicePath('app')), { amountPaid: 300, status: 'partially_paid' });
+      await batch.commit();
+    });
+    await settles('app', { amountPaid: 300, balanceDue: 600, status: 'partially_paid' });
+    await write(paymentPath('app', 'p2'), payment(100));
+    await settles('app', { amountPaid: 400, balanceDue: 500, status: 'partially_paid' });
+    expect(await payments('app')).toHaveLength(2);
+  });
+
   it('follows three instalments from sent to partially paid to paid', async () => {
     await write(invoicePath('i1'), invoice());
     await settles('i1', { total: 900, balanceDue: 900, status: 'sent' });
