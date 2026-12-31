@@ -1,4 +1,16 @@
-import type { InvoiceNumbering } from '../types/organization';
+/**
+ * Invoice number formats, shared by the app and Cloud Functions (orders from
+ * the sheet are numbered on the server).
+ *
+ * Self-contained on purpose: functions/ compiles this file on its own.
+ */
+
+export interface InvoiceNumbering {
+  /** e.g. INV/{YYYY}/{MM}/{SEQ:4} */
+  format: string;
+  /** When the sequence starts again at 1. */
+  reset: 'yearly' | 'monthly' | 'never';
+}
 
 /**
  * Invoice number formats use tokens: {YYYY} {YY} {MM} {DD} and {SEQ} / {SEQ:n}

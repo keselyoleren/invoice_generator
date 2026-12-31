@@ -1,6 +1,8 @@
 import type { BankAccount, Invoice } from './invoice';
+import type { InvoiceNumbering } from '../../shared/invoiceNumber';
 
 export type { BankAccount } from './invoice';
+export type { InvoiceNumbering } from '../../shared/invoiceNumber';
 
 export type MemberRole = 'owner' | 'admin' | 'staff' | 'viewer';
 export type Plan = 'free' | 'pro' | 'business';
@@ -12,13 +14,6 @@ export interface OrganizationDefaults {
   terms: string;
   /** Days between invoice date and due date. */
   dueDays: number;
-}
-
-export interface InvoiceNumbering {
-  /** e.g. INV/{YYYY}/{MM}/{SEQ:4} */
-  format: string;
-  /** When the sequence starts again at 1. */
-  reset: 'yearly' | 'monthly' | 'never';
 }
 
 /** Texts used when sending invoices (F5-04); empty or missing means the default. */

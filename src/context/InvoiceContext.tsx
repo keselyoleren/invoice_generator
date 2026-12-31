@@ -17,7 +17,7 @@ import { paths } from '../services/workspace';
 import { addPaymentToBatch } from '../services/payments';
 import { markPaidPayment, paymentsOnSave, settlementPayment } from '../utils/payments';
 import { allocateInvoiceNumber, InvoiceNumberTakenError, isInvoiceNumberTaken } from '../services/invoiceNumber';
-import { invoiceNumberKey } from '../utils/invoiceNumber';
+import { invoiceNumberKey } from '../../shared/invoiceNumber';
 import { Invoice, InvoiceFormData, InvoiceTemplate } from '../types/invoice';
 import { SERVER_TOTAL_FIELDS, totalsPatch } from '../../shared/invoiceTotals';
 import { normalizeStatus, type InvoiceStatus } from '../../shared/invoiceStatus';
