@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Download, FileText, Plus, Search, Trash2, X } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Download, FileText, Plus, Search, Trash2, X } from 'lucide-react';
 import { useInvoices } from '../context/InvoiceContext';
+import { useOrders } from '../context/orders';
 import { useInvoiceActions } from '../hooks/useInvoiceActions';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useWorkspaceExport } from '../hooks/useWorkspaceExport';
@@ -37,6 +38,7 @@ const InvoiceList: React.FC = () => {
   const { invoices, loading } = useInvoices();
   const { exportWorkbook, exporting } = useWorkspaceExport();
   const actions = useInvoiceActions();
+  const orders = useOrders();
   const wide = useMediaQuery('(min-width: 768px)');
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [period, setPeriod] = useState<PeriodKey>('all');
@@ -99,6 +101,11 @@ const InvoiceList: React.FC = () => {
         description="Kelola semua invoice, DP, dan pelunasan."
         actions={
           <div className="flex gap-2">
+            {orders.sheet && orders.canImport && orders.configured && (
+              <Button variant="secondary" icon={<ClipboardList size={16} />} loading={orders.checking} onClick={orders.check}>
+                Ambil pesanan
+              </Button>
+            )}
             <Button
               variant="secondary"
               icon={<Download size={16} />}

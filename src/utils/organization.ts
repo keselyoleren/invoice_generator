@@ -1,11 +1,9 @@
 import { normalizeMessages } from './messages';
 import type { Business } from '../types/invoice';
 import type { BankAccount, Organization, OrganizationProfile } from '../types/organization';
-import { DEFAULT_NUMBERING, normalizeNumbering, validateNumbering } from '../../shared/invoiceNumber';
-import { addDays, businessFromOrganization, DEFAULT_DUE_DAYS, usableBankAccounts } from '../../shared/newInvoice';
+import { DEFAULT_NUMBERING, normalizeNumbering, validateNumbering } from './invoiceNumber';
 
-export { addDays, businessFromOrganization, DEFAULT_DUE_DAYS, usableBankAccounts };
-
+export const DEFAULT_DUE_DAYS = 30;
 export const MAX_BANK_ACCOUNTS = 5;
 
 export const emptyBankAccount = (): BankAccount => ({ bank: '', accountNumber: '', accountName: '' });
@@ -99,10 +97,42 @@ export const validateProfile = (p: OrganizationProfile): ProfileErrors => {
   return errors;
 };
 
+/** Accounts with at least a bank and a number: the ones worth printing on an invoice. */
+export const usableBankAccounts = (accounts: BankAccount[] | undefined): BankAccount[] =>
+  (accounts ?? [])
+    .filter(a => a.bank?.trim() && a.accountNumber?.trim())
+    .map(a => ({ bank: a.bank.trim(), accountNumber: a.accountNumber.trim(), accountName: (a.accountName ?? '').trim() }));
+
+/**
+ * The business details printed on an invoice (snapshot taken when the invoice
+ * is made), including where to pay: the bank accounts and QRIS (F4-02), and
+ * who signs it: the signature, company stamp and signer (F4-03).
+ */
+export const businessFromOrganization = (org: Partial<Organization>): Business => ({
+  name: org.name ?? '',
+  email: org.email ?? '',
+  address: org.address ?? '',
+  phone: org.phone ?? '',
+  logo: org.logo ?? '',
+  bankAccounts: usableBankAccounts(org.bankAccounts),
+  qris: org.qris ?? '',
+  signature: org.signature ?? '',
+  stamp: org.stamp ?? '',
+  signerName: org.signerName ?? '',
+  signerTitle: org.signerTitle ?? '',
+});
+
 /** True when two business snapshots print the same (missing and empty count as equal). */
 export const sameBusiness = (a: Business, b: Business): boolean =>
   (['name', 'email', 'phone', 'address', 'logo', 'qris', 'signature', 'stamp', 'signerName', 'signerTitle'] as const).every(k => (a[k] ?? '') === (b[k] ?? '')) &&
   JSON.stringify(usableBankAccounts(a.bankAccounts)) === JSON.stringify(usableBankAccounts(b.bankAccounts));
+
+/** YYYY-MM-DD `days` after `date` (YYYY-MM-DD), computed in UTC so time zones cannot shift it. */
+export const addDays = (date: string, days: number): string => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
 
 /** Starting values for a new invoice, taken from the workspace profile. */
 export const newInvoiceDefaults = (org: Partial<Organization>, today: string) => {

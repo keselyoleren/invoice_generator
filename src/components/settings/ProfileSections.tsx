@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import LogoUpload from '../LogoUpload';
 import { emptyBankAccount, MAX_BANK_ACCOUNTS, ProfileErrors } from '../../utils/organization';
 import type { BankAccount, InvoiceNumbering, OrganizationProfile } from '../../types/organization';
-import { formatInvoiceNumber, validateNumbering } from '../../../shared/invoiceNumber';
+import { formatInvoiceNumber, validateNumbering } from '../../utils/invoiceNumber';
 import { useImageSrc } from '../../hooks/useImageSrc';
 import { SIGNATURE_MAX_BYTES, SIGNATURE_MAX_SIZE } from '../../utils/image';
 
