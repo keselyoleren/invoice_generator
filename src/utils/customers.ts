@@ -2,9 +2,9 @@ import type { Customer, Invoice } from '../types/invoice';
 import type { CustomerInput, CustomerRecord } from '../types/customer';
 import { owedAmounts } from './outstanding';
 import { normalizeStatus } from '../../shared/invoiceStatus';
-import { nameKey } from '../../shared/contact';
 
-export { nameKey };
+/** Name as compared for duplicates and search: trimmed, single spaces, lower case. */
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 const emailKey = (email?: string) => (email ?? '').trim().toLowerCase();
 

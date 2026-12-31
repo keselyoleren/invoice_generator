@@ -274,6 +274,48 @@ describe('products (F5-02)', () => {
   });
 });
 
+describe('orders from a Google Sheet', () => {
+  const connection = (connectedBy: string, extra: Record<string, unknown> = {}) => ({
+    spreadsheetId: 'abc', spreadsheetName: 'Pesanan', tab: 'Pesanan', columns: { name: 'Nama', product: 'Produk' }, acceptedStatus: '',
+    connectedAt: 't', connectedBy, ...extra,
+  });
+  const GROUP = 'a'.repeat(32);
+  const handled = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+    groupId: GROUP, customerName: 'Rina', items: [{ description: 'Mug', quantity: 1 }], invoiceId: 'inv1', invoiceNumber: 'INV/1', createdAt: 't', createdBy, ...extra,
+  });
+  const sheet = (uid?: string) => db(uid).doc(`organizations/${ORG}/settings/orderSheet`);
+  const record = (uid: string, id = `${GROUP}-1`) => db(uid).doc(`organizations/${ORG}/orderImports/${id}`);
+
+  it('lets owners and admins connect a sheet, and members see it', async () => {
+    await assertFails(sheet('staff').set(connection('staff')));
+    await assertFails(sheet('owner').set(connection('admin')));
+    await assertFails(sheet('owner').set(connection('owner', { accessToken: 'x' })));
+    await assertFails(sheet('owner').set(connection('owner', { columns: { other: 'x' } })));
+    await assertSucceeds(sheet('admin').set(connection('admin')));
+    await assertSucceeds(sheet('owner').set(connection('owner', { tab: 'Lain' })));
+    await assertSucceeds(sheet('viewer').get());
+    await assertFails(sheet('stranger').get());
+    await assertFails(sheet().get());
+    await assertFails(db('owner').doc(`organizations/${ORG}/settings/other`).set({ a: 1 }));
+    await assertFails(sheet('staff').delete());
+    await assertSucceeds(sheet('owner').delete());
+  });
+
+  it('lets staff record a handled order once', async () => {
+    await assertFails(record('viewer').set(handled('viewer')));
+    await assertFails(record('staff').set(handled('owner')));
+    await assertFails(record('staff', 'something-else').set(handled('staff')));
+    await assertFails(record('staff').set(handled('staff', { total: 5 })));
+    await assertSucceeds(record('staff').set(handled('staff')));
+    await assertFails(record('owner').set(handled('owner')));
+    await assertFails(record('owner').update({ invoiceId: 'x' }));
+    await assertSucceeds(record('viewer').get());
+    await assertFails(record('stranger').get());
+    await assertFails(record('viewer').delete());
+    await assertSucceeds(record('staff').delete());
+  });
+});
+
 describe('public links and sending (F5-03, F5-04)', () => {
   const TOKEN = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z';
   const invRef = (uid: string) => db(uid).doc(`organizations/${ORG}/invoices/inv1`);
