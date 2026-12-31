@@ -1,5 +1,5 @@
 import { normalizeMessages } from './messages';
-import type { Business, Invoice } from '../types/invoice';
+import type { Business } from '../types/invoice';
 import type { BankAccount, Organization, OrganizationProfile } from '../types/organization';
 import { DEFAULT_NUMBERING, normalizeNumbering, validateNumbering } from './invoiceNumber';
 
@@ -15,9 +15,14 @@ export const emptyProfile = (): OrganizationProfile => ({
   address: '',
   logo: '',
   bankAccounts: [],
+  qris: '',
+  signature: '',
+  stamp: '',
+  signerName: '',
+  signerTitle: '',
   defaults: { currency: 'idr', language: 'id', notes: '', terms: '', dueDays: DEFAULT_DUE_DAYS },
   numbering: { ...DEFAULT_NUMBERING },
-  messages: { whatsapp: '', emailSubject: '', emailBody: '' },
+  messages: { whatsapp: '', emailSubject: '', emailBody: '', reminder: '' },
 });
 
 /** Editable copy of a workspace's profile, with missing fields filled in. */
@@ -31,6 +36,11 @@ export const profileFromOrganization = (org: Partial<Organization> | null | unde
     address: org.address ?? '',
     logo: org.logo ?? '',
     bankAccounts: (org.bankAccounts ?? []).map(a => ({ ...a })),
+    qris: org.qris ?? '',
+    signature: org.signature ?? '',
+    stamp: org.stamp ?? '',
+    signerName: org.signerName ?? '',
+    signerTitle: org.signerTitle ?? '',
     defaults: { ...base.defaults, ...(org.defaults ?? {}) },
     numbering: normalizeNumbering(org.numbering),
     messages: { ...base.messages, ...(org.messages ?? {}) },
@@ -49,6 +59,11 @@ export const normalizeProfile = (p: OrganizationProfile): OrganizationProfile =>
   bankAccounts: p.bankAccounts
     .filter(a => !isBlankAccount(a))
     .map(a => ({ bank: a.bank.trim(), accountNumber: a.accountNumber.replace(/\s+/g, ''), accountName: a.accountName.trim() })),
+  qris: p.qris,
+  signature: p.signature,
+  stamp: p.stamp,
+  signerName: p.signerName.trim(),
+  signerTitle: p.signerTitle.trim(),
   defaults: {
     ...p.defaults,
     notes: p.defaults.notes.trim(),
@@ -82,23 +97,35 @@ export const validateProfile = (p: OrganizationProfile): ProfileErrors => {
   return errors;
 };
 
-/** Payment instructions for the invoice notes, built from the workspace's bank accounts. */
-export const buildPaymentNotes = (accounts: BankAccount[], language: Invoice['language']): string => {
-  const usable = accounts.filter(a => a.bank && a.accountNumber);
-  if (usable.length === 0) return '';
-  const heading = language === 'en' ? 'Bank transfer:' : 'Transfer bank:';
-  const on = language === 'en' ? 'account name' : 'a.n.';
-  return [heading, ...usable.map(a => `${a.bank} ${a.accountNumber}${a.accountName ? ` ${on} ${a.accountName}` : ''}`)].join('\n');
-};
+/** Accounts with at least a bank and a number: the ones worth printing on an invoice. */
+export const usableBankAccounts = (accounts: BankAccount[] | undefined): BankAccount[] =>
+  (accounts ?? [])
+    .filter(a => a.bank?.trim() && a.accountNumber?.trim())
+    .map(a => ({ bank: a.bank.trim(), accountNumber: a.accountNumber.trim(), accountName: (a.accountName ?? '').trim() }));
 
-/** The business details printed on an invoice (snapshot taken when the invoice is made). */
+/**
+ * The business details printed on an invoice (snapshot taken when the invoice
+ * is made), including where to pay: the bank accounts and QRIS (F4-02), and
+ * who signs it: the signature, company stamp and signer (F4-03).
+ */
 export const businessFromOrganization = (org: Partial<Organization>): Business => ({
   name: org.name ?? '',
   email: org.email ?? '',
   address: org.address ?? '',
   phone: org.phone ?? '',
   logo: org.logo ?? '',
+  bankAccounts: usableBankAccounts(org.bankAccounts),
+  qris: org.qris ?? '',
+  signature: org.signature ?? '',
+  stamp: org.stamp ?? '',
+  signerName: org.signerName ?? '',
+  signerTitle: org.signerTitle ?? '',
 });
+
+/** True when two business snapshots print the same (missing and empty count as equal). */
+export const sameBusiness = (a: Business, b: Business): boolean =>
+  (['name', 'email', 'phone', 'address', 'logo', 'qris', 'signature', 'stamp', 'signerName', 'signerTitle'] as const).every(k => (a[k] ?? '') === (b[k] ?? '')) &&
+  JSON.stringify(usableBankAccounts(a.bankAccounts)) === JSON.stringify(usableBankAccounts(b.bankAccounts));
 
 /** YYYY-MM-DD `days` after `date` (YYYY-MM-DD), computed in UTC so time zones cannot shift it. */
 export const addDays = (date: string, days: number): string => {
@@ -115,7 +142,8 @@ export const newInvoiceDefaults = (org: Partial<Organization>, today: string) =>
     business: businessFromOrganization(org),
     currency,
     language,
-    notes: profile.defaults.notes || buildPaymentNotes(profile.bankAccounts, language),
+    // Bank accounts and QRIS are part of `business` and printed in their own block.
+    notes: profile.defaults.notes,
     terms,
     date: today,
     dueDate: addDays(today, dueDays),

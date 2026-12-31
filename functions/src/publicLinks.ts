@@ -3,7 +3,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
-import { isPublicToken, publicInvoiceData } from '../../shared/publicInvoice';
+import { fitPublicImages, isPublicToken, publicInvoiceData } from '../../shared/publicInvoice';
 import { serverPatch } from './serverPatch';
 
 const publicRef = (token: string) => getFirestore().doc(`publicInvoices/${token}`);
@@ -15,11 +15,11 @@ const ownedBy = (data: FirebaseFirestore.DocumentData | undefined, orgId: string
 const MAX_LOGO = 600_000;
 
 /**
- * The logo as something a visitor without access to the workspace can show:
- * an asset of this workspace becomes its data URL; a data URL or https URL
- * stays; anything else (another workspace's asset, old paths) is left out.
+ * An image (logo, QRIS, signature, stamp) as something a visitor without access to the workspace
+ * can show: an asset of this workspace becomes its data URL; a data URL or
+ * https URL stays; anything else (another workspace's asset, old paths) is left out.
  */
-const publicLogo = async (orgId: string, logo: unknown): Promise<string> => {
+const publicImage = async (orgId: string, logo: unknown): Promise<string> => {
   if (typeof logo !== 'string' || !logo) return '';
   const asset = /^asset:([^/]+)\/([A-Za-z0-9]+)$/.exec(logo);
   if (asset) {
@@ -46,7 +46,7 @@ const removePublic = async (token: string, orgId: string, invoiceId: string) => 
  * link (F5-03): written when the link is made and after each change, removed
  * when the link is turned off, replaced or the invoice deleted. Waits while
  * the totals are being corrected, so a visitor never sees unchecked numbers.
- * Deleting an invoice also removes its delivery log.
+ * Deleting an invoice also removes its delivery log and payments.
  */
 export const syncPublicInvoice = onDocumentWritten('organizations/{orgId}/invoices/{invoiceId}', async event => {
   const { orgId, invoiceId } = event.params;
@@ -60,11 +60,19 @@ export const syncPublicInvoice = onDocumentWritten('organizations/{orgId}/invoic
   if (!after) {
     const db = getFirestore();
     await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/deliveries`));
+    // Each removed payment also removes its proof file (onPaymentWritten).
+    await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/payments`));
+    // Each removed claim also removes its proof file (onClaimDeleted).
+    await db.recursiveDelete(db.collection(`organizations/${orgId}/invoices/${invoiceId}/claims`));
     return;
   }
   if (!newToken || serverPatch(after)) return;
 
-  const invoice = publicInvoiceData(after, await publicLogo(orgId, (after.business as { logo?: unknown } | undefined)?.logo));
+  const business = (after.business ?? {}) as Record<'logo' | 'qris' | 'signature' | 'stamp', unknown>;
+  const [logo, qris, signature, stamp] = await Promise.all(
+    [business.logo, business.qris, business.signature, business.stamp].map(image => publicImage(orgId, image))
+  );
+  const invoice = publicInvoiceData(after, fitPublicImages({ logo, qris, signature, stamp }));
   const ref = publicRef(newToken);
   await getFirestore().runTransaction(async tx => {
     const snap = await tx.get(ref);

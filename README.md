@@ -56,6 +56,8 @@ organizations/{orgId}/members/{uid}    keanggotaan + role (owner/admin/staff/vie
 organizations/{orgId}/invoices/{id}    invoice milik workspace
 organizations/{orgId}/invoices/{id}/deliveries/{id}  riwayat pengiriman (WhatsApp, email, link disalin)
 organizations/{orgId}/customers/{id}   daftar pelanggan
+organizations/{orgId}/settings/orderSheet  Google Sheet pesanan yang terhubung
+organizations/{orgId}/orderImports/{id}    pesanan dari sheet yang sudah diproses
 publicInvoices/{token}                 salinan publik invoice yang dibagikan (ditulis Cloud Function)
 invoices/{id}                          data lama per-user (cadangan; dikunci setelah transisi)
 ```
@@ -92,6 +94,31 @@ Aplikasi mendukung **Google** dan **email + password** (daftar, masuk, lupa pass
 - Opsional: Templates → ubah bahasa email reset password ke Indonesia
 
 Tes alur login asli ada di `tests/emulator/auth.test.tsx` (Auth emulator).
+
+## Pembayaran dan DP
+
+Setiap pembayaran disimpan di `invoices/{id}/payments`. Aplikasi menulis pembayaran, `amountPaid`, dan status invoice dalam satu transaksi (`src/services/invoices.ts`), jadi sisa tagihan benar **tanpa Cloud Functions**. Kalau functions di-deploy, `onPaymentWritten` menjumlah ulang catatan yang sama, sehingga tidak ada yang terhitung dua kali.
+
+DP versi lama tersimpan di invoice (`downPaymentAmount`) dan tetap dihitung apa adanya. DP itu baru menjadi catatan pembayaran saat invoicenya disimpan, ditandai lunas, atau menerima pembayaran.
+
+## Pesanan dari Google Form
+
+Di menu **Pesanan**, pemilik atau admin workspace memilih Google Sheet hasil Google Form mereka sendiri. Tab dan kolomnya dikenali otomatis (bisa diubah), pesanan yang sudah ada bisa langsung dibuatkan draf, dan pesanan berikutnya menjadi draf invoice dengan sendirinya. Tidak butuh Cloud Functions, Apps Script, atau paket Blaze.
+
+- Sheet dibaca langsung dari browser (`src/services/googleSheets.ts`), tiap menit selama aplikasi terbuka. Izin yang diminta hanya `drive.file`: aplikasi cuma bisa membuka sheet yang dipilih, dan tidak pernah mengubahnya.
+- Akses Google berlaku sekitar satu jam dan hanya disimpan di tab browser. Setelah itu, klik **Ambil pesanan** untuk menyambung lagi.
+- Satu invoice per pengisian form: baris dengan waktu, nomor telepon, dan nama yang sama digabung. Yang sudah diproses dicatat di `orderImports`, jadi pesanan tidak ditagih dua kali walau sheet diurutkan ulang atau dibuka dua orang.
+- Harga diambil dari kolom harga, dari nama produk seperti `Mug (80k)`, atau dari menu **Produk**. Kalau tidak jelas, pesanan ditampilkan di "perlu dibetulkan" dan tidak dibuatkan invoice.
+
+Diaktifkan sekali oleh pengelola aplikasi, bukan per akun, di [Google Cloud Console](https://console.cloud.google.com) pada project yang sama dengan Firebase:
+
+1. **APIs & Services → Library**: aktifkan **Google Sheets API** dan **Google Picker API**.
+2. **Google Auth Platform → Clients**: buka client jenis *Web application* (Firebase biasanya sudah membuatnya untuk login Google), lalu tambahkan alamat aplikasi ke **Authorized JavaScript origins**, termasuk `http://localhost:5173` untuk pengembangan. Salin **Client ID**-nya.
+3. **Google Auth Platform → Data Access**: tambahkan scope `.../auth/drive.file`. Di **Audience**, status aplikasi harus *In production*; selama *Testing*, hanya test user yang bisa menghubungkan sheet.
+4. Isi `VITE_GOOGLE_CLIENT_ID` di `.env` dan di environment variable hosting, lalu deploy ulang aplikasi.
+5. Deploy rules: `npx firebase deploy --only firestore:rules`.
+
+Kalau API key Firebase dibatasi, izinkan juga Google Picker API dan situs `https://docs.google.com/*`, atau isi key terpisah di `VITE_GOOGLE_PICKER_API_KEY`.
 
 ## Cloud Functions
 

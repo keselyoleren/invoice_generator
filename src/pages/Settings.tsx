@@ -1,14 +1,22 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button, Card, CardHeader, PageHeader } from '../components/ui';
-import { Building2, Landmark, FileText, Lock, Hash, MessageSquareText } from 'lucide-react';
+import { Building2, Landmark, FileText, Lock, Hash, MessageSquareText, PenLine } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useOrg } from '../context/OrgContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { saveOrganizationProfile } from '../services/organization';
 import { normalizeProfile, profileFromOrganization, ProfileErrors, validateProfile } from '../utils/organization';
-import { BankAccountsSection, BusinessProfileSection, InvoiceDefaultsSection, InvoiceNumberingSection } from '../components/settings/ProfileSections';
+import {
+  BankAccountsSection,
+  BusinessProfileSection,
+  InvoiceDefaultsSection,
+  InvoiceNumberingSection,
+  SignatureSection,
+} from '../components/settings/ProfileSections';
 import { MessagesSection } from '../components/settings/MessagesSection';
+import { useWorkspaceExport } from '../hooks/useWorkspaceExport';
+import { Database, Download } from 'lucide-react';
 import type { OrganizationProfile } from '../types/organization';
 
 const Section: React.FC<{ icon: React.ReactNode; title: string; description: string; children: React.ReactNode }> = ({
@@ -31,6 +39,7 @@ const Settings: React.FC = () => {
   const { showToast } = useToast();
   const { user } = useAuth();
   const canEdit = role === 'owner' || role === 'admin';
+  const { exportWorkbook, exporting } = useWorkspaceExport();
 
   const saved = useMemo(() => profileFromOrganization(organization), [organization]);
   const [draft, setDraft] = useState<OrganizationProfile>(saved);
@@ -98,8 +107,15 @@ const Settings: React.FC = () => {
           <Section icon={<Building2 size={20} aria-hidden />} title="Profil bisnis" description="Tampil di bagian atas setiap invoice.">
             <BusinessProfileSection {...sectionProps} />
           </Section>
-          <Section icon={<Landmark size={20} aria-hidden />} title="Rekening pembayaran" description="Dicantumkan otomatis di catatan pembayaran invoice baru.">
+          <Section icon={<Landmark size={20} aria-hidden />} title="Pembayaran" description="Rekening dan QRIS ini tercantum di bagian Pembayaran pada invoice baru.">
             <BankAccountsSection {...sectionProps} />
+          </Section>
+          <Section
+            icon={<PenLine size={20} aria-hidden />}
+            title="Tanda tangan & cap"
+            description="Tercetak di bagian bawah invoice baru, dengan stempel LUNAS atau DP otomatis."
+          >
+            <SignatureSection {...sectionProps} />
           </Section>
           <Section icon={<FileText size={20} aria-hidden />} title="Default invoice" description="Nilai awal saat membuat invoice baru.">
             <InvoiceDefaultsSection {...sectionProps} />
@@ -109,6 +125,20 @@ const Settings: React.FC = () => {
           </Section>
           <Section icon={<MessageSquareText size={20} aria-hidden />} title="Pesan pengiriman" description="Teks awal saat mengirim invoice lewat WhatsApp atau email.">
             <MessagesSection {...sectionProps} />
+          </Section>
+          <Section
+            icon={<Database size={20} aria-hidden />}
+            title="Data Anda"
+            description="Data bisnis Anda tetap milik Anda. Unduh semuanya kapan saja."
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-neutral-600">
+                Satu file Excel berisi semua invoice, item, pembayaran, dan pelanggan.
+              </p>
+              <Button variant="secondary" icon={<Download size={16} />} loading={exporting} onClick={exportWorkbook} className="shrink-0">
+                Unduh Excel
+              </Button>
+            </div>
           </Section>
         </div>
       </div>

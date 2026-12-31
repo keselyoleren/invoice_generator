@@ -1,5 +1,7 @@
 import type { InvoiceStatus } from '../../shared/invoiceStatus';
 import type { INVOICE_TEMPLATES } from '../../shared/publicInvoice';
+import type { PaymentMethod, PaymentSource } from '../../shared/payments';
+import type { ClaimRecord } from '../../shared/paymentClaims';
 
 export type InvoiceTemplate = (typeof INVOICE_TEMPLATES)[number];
 
@@ -12,12 +14,29 @@ export interface Customer {
   taxId?: string;
 }
 
+/** A bank account for payment (also the shape of the workspace's accounts in Settings). */
+export interface BankAccount {
+  bank: string;
+  accountNumber: string;
+  accountName: string;
+}
+
 export interface Business {
   name: string;
   email: string;
   address: string;
   phone?: string;
   logo?: string;
+  /** Where to pay (F4-02): snapshot of the workspace's accounts. Missing on older invoices. */
+  bankAccounts?: BankAccount[];
+  /** QRIS image, as an asset ref (data URL in the public copy). */
+  qris?: string;
+  /** Signature and company stamp (F4-03), as asset refs (data URLs in the public copy). */
+  signature?: string;
+  stamp?: string;
+  /** Printed under the signature. */
+  signerName?: string;
+  signerTitle?: string;
 }
 
 export interface InvoiceItem {
@@ -73,12 +92,36 @@ export interface Invoice {
   viewCount?: number;
   /** Emails sent for this invoice (server-written, F5-04). */
   sendCount?: number;
+  /** Sum of the recorded payments (F5-05), written with each of them. */
+  amountPaid?: number;
+  /** Customers' "Saya sudah bayar" claims waiting to be checked (server-written). */
+  pendingClaims?: number;
+}
+
+/** A customer's claim that they paid, sent from the public link. */
+export type PaymentClaim = ClaimRecord & { id: string };
+
+export type { PaymentMethod, PaymentSource } from '../../shared/payments';
+
+/** A payment received for an invoice (F5-05). */
+export interface InvoicePayment {
+  id: string;
+  amount: number;
+  /** YYYY-MM-DD */
+  date: string;
+  method: PaymentMethod;
+  note?: string;
+  /** Storage path of the proof of payment. */
+  proofPath?: string;
+  source?: PaymentSource;
+  createdAt: string;
+  createdBy: string;
 }
 
 export type InvoiceFormData = Omit<
   Invoice,
   | 'id' | 'subtotal' | 'taxTotal' | 'total' | 'balanceDue' | 'createdAt' | 'updatedAt' | 'createdBy'
-  | 'publicToken' | 'viewedAt' | 'lastViewedAt' | 'viewCount' | 'sendCount'
+  | 'publicToken' | 'viewedAt' | 'lastViewedAt' | 'viewCount' | 'sendCount' | 'amountPaid' | 'pendingClaims'
 >;
 
 /** One entry of an invoice's sending log (F5-04). */
@@ -92,4 +135,6 @@ export interface InvoiceDelivery {
   createdAt: string;
   createdBy: string;
   simulated?: boolean;
+  /** Set when the message was a payment reminder rather than the invoice itself. */
+  purpose?: 'reminder';
 }

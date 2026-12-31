@@ -14,7 +14,7 @@ import type { OrganizationProfile } from '../types/organization';
 
 const STEPS = [
   { title: 'Profil bisnis', description: 'Nama dan kontak yang tampil di invoice Anda.', fields: ['name', 'email'] },
-  { title: 'Rekening pembayaran', description: 'Ke mana pelanggan mentransfer pembayaran. Bisa diisi nanti.', fields: ['bank.'] },
+  { title: 'Pembayaran', description: 'Rekening dan QRIS untuk pelanggan membayar. Bisa diisi nanti.', fields: ['bank.'] },
   { title: 'Default invoice', description: 'Bahasa, jatuh tempo, dan catatan untuk invoice baru.', fields: ['dueDays'] },
 ] as const;
 

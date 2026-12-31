@@ -6,13 +6,15 @@ import { useOrg } from '../context/OrgContext';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
+    /** Shown instead of the sign-in page to visitors at the home address: the landing page. */
+    guestHome?: React.ReactNode;
 }
 
 const FullScreen = ({ children }: { children: React.ReactNode }) => (
     <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">{children}</div>
 );
 
-const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
+const ProtectedRoute = ({ children, guestHome }: ProtectedRouteProps) => {
     const { user, loading, logout } = useAuth();
     const { status, retry, error, organization, role } = useOrg();
     const location = useLocation();
@@ -27,6 +29,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     }
 
     if (!user) {
+        if (guestHome && location.pathname === '/') return <>{guestHome}</>;
         return <Navigate to="/login" replace />;
     }
 

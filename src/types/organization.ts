@@ -1,13 +1,9 @@
-import type { Invoice } from './invoice';
+import type { BankAccount, Invoice } from './invoice';
+
+export type { BankAccount } from './invoice';
 
 export type MemberRole = 'owner' | 'admin' | 'staff' | 'viewer';
 export type Plan = 'free' | 'pro' | 'business';
-
-export interface BankAccount {
-  bank: string;
-  accountNumber: string;
-  accountName: string;
-}
 
 export interface OrganizationDefaults {
   currency: Invoice['currency'];
@@ -30,6 +26,8 @@ export interface MessageTemplates {
   whatsapp: string;
   emailSubject: string;
   emailBody: string;
+  /** WhatsApp payment reminder for an invoice still owed (sent from the user's own WhatsApp). */
+  reminder: string;
 }
 
 export interface Organization {
@@ -40,6 +38,15 @@ export interface Organization {
   address: string;
   logo: string;
   bankAccounts: BankAccount[];
+  /** QRIS payment image as an asset ref (F4-02); empty or missing for none. */
+  qris?: string;
+  /** Signature image as an asset ref (F4-03); empty or missing for none. */
+  signature?: string;
+  /** Company stamp (cap) image as an asset ref (F4-03); empty or missing for none. */
+  stamp?: string;
+  /** Who signs invoices and their position, printed under the signature (F4-03). */
+  signerName?: string;
+  signerTitle?: string;
   defaults: OrganizationDefaults;
   /** Missing on workspaces created before numbering existed: DEFAULT_NUMBERING applies. */
   numbering?: InvoiceNumbering;
@@ -54,13 +61,23 @@ export interface Organization {
   logoMigratedAt?: string;
   /** Set once invoice statuses of earlier versions were rewritten to the current codes (F2-08). */
   statusMigratedAt?: string;
+  /** Set where a development version moved all down payments into payment records; cleared by repairMovedDownPayments. */
+  paymentsMigratedAt?: string;
 }
 
 /** The part of a workspace that owners and admins edit in Settings and onboarding. */
 export type OrganizationProfile = Pick<
   Organization,
   'name' | 'email' | 'phone' | 'address' | 'logo' | 'bankAccounts' | 'defaults'
-> & { numbering: InvoiceNumbering; messages: MessageTemplates };
+> & {
+  qris: string;
+  signature: string;
+  stamp: string;
+  signerName: string;
+  signerTitle: string;
+  numbering: InvoiceNumbering;
+  messages: MessageTemplates;
+};
 
 export interface Member {
   role: MemberRole;

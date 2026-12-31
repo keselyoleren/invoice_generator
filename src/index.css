@@ -153,3 +153,68 @@ input[type='number'] {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.6);
 }
+
+/* Landing page: the LUNAS / DP stamp lands once, like a rubber stamp. */
+@keyframes stamp-in {
+  0% { opacity: 0; transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0deg)) scale(1.8); }
+  60% { opacity: 1; transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0deg)) scale(0.94); }
+  100% { opacity: 1; transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0deg)) scale(1); }
+}
+/* Hidden until the landing page marks it in view (is-stamped). */
+.stamp-in {
+  opacity: 0;
+}
+.stamp-in.is-stamped {
+  animation: stamp-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.2s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in,
+  .stamp-in.is-stamped {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+/* Landing page: the torn top and bottom edges of the receipt in the hero. */
+.nota-edges {
+  --tooth: 9px;
+  -webkit-mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--tooth) + 2px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) var(--tooth) repeat-x;
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--tooth) + 2px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) var(--tooth) repeat-x;
+}
+
+/*
+ * Landing page type. Headlines: Archivo a little narrowed, with room
+ * between words and lines so descenders never touch the next line.
+ * Body: Plus Jakarta Sans has tight word spaces, so open them slightly.
+ */
+.landing {
+  word-spacing: 0.04em;
+}
+.landing p,
+.landing li {
+  text-wrap: pretty;
+}
+.type-display {
+  font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  font-stretch: 88%;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  word-spacing: 0.08em;
+  text-wrap: balance;
+}
+/* Uppercase headlines (hero, closing): wider letters and words, tighter lines. */
+.type-shout {
+  text-transform: uppercase;
+  font-stretch: 84%;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  word-spacing: 0.14em;
+}

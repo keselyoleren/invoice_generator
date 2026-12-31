@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import {
   collection,
-  addDoc,
   updateDoc,
   deleteDoc,
   deleteField,
@@ -14,37 +13,11 @@ import { db } from '../config/firebase';
 import { useAuth } from './AuthContext';
 import { useOrg } from './OrgContext';
 import { paths } from '../services/workspace';
+import { markPaid, saveInvoice, withTotals } from '../services/invoices';
 import { allocateInvoiceNumber, InvoiceNumberTakenError, isInvoiceNumberTaken } from '../services/invoiceNumber';
 import { invoiceNumberKey } from '../utils/invoiceNumber';
 import { Invoice, InvoiceFormData, InvoiceTemplate } from '../types/invoice';
-import { calculateTotals, SERVER_TOTAL_FIELDS, totalsPatch } from '../../shared/invoiceTotals';
-import { normalizeStatus, type InvoiceStatus } from '../../shared/invoiceStatus';
-
-/**
- * What the app writes: the form with its down payment clamped. Totals are left
- * out: a Cloud Function computes and stores them (F2-07), and firestore.rules
- * refuse them from the client.
- */
-const toWrite = (data: InvoiceFormData) => {
-  const out: Record<string, unknown> = { ...data };
-  for (const key of SERVER_TOTAL_FIELDS) delete out[key];
-  // Firestore refuses undefined values (e.g. no customerId picked).
-  for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key];
-  const { downPaymentPercentage, downPaymentAmount } = calculateTotals(data);
-  return { ...out, downPaymentPercentage, downPaymentAmount };
-};
-
-/**
- * An invoice as read. For a moment after a save the stored totals are missing
- * (new invoice) or stale (edited items) until the Cloud Function has written
- * them; meanwhile they are computed here with the same code, so the list and
- * previews never show blanks or old amounts. Status names of earlier versions
- * read as their current code (the function and the migration rewrite them).
- */
-const withTotals = (id: string, data: Record<string, unknown>): Invoice => {
-  const patch = totalsPatch(data);
-  return { id, ...data, ...patch, status: normalizeStatus(data.status) } as Invoice;
-};
+import type { InvoiceStatus } from '../../shared/invoiceStatus';
 
 interface InvoiceContextType {
   invoices: Invoice[];
@@ -53,8 +26,13 @@ interface InvoiceContextType {
   createInvoice: (data: InvoiceFormData) => Promise<Invoice>;
   updateInvoice: (id: string, data: InvoiceFormData) => Promise<Invoice>;
   deleteInvoice: (id: string) => Promise<void>;
-  /** Changes only the status (bulk actions); the server recomputes the balance. */
+  /** Changes only the status. */
   setInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+  /**
+   * Marks an invoice paid by recording what it still had to receive as a
+   * payment (on its DP invoice for a settlement invoice), with the status.
+   */
+  markInvoicePaid: (id: string) => Promise<void>;
   /** Sets or (with null) removes the public link token, or stores the chosen template. */
   setInvoiceFields: (id: string, patch: { publicToken?: string | null; template?: InvoiceTemplate }) => Promise<void>;
   getInvoice: (id: string) => Invoice | undefined;
@@ -118,19 +96,8 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
       throw new InvoiceNumberTakenError(invoiceNumber);
     }
 
-    const now = new Date().toISOString();
-    const newInvoiceData = {
-      ...toWrite(data),
-      invoiceNumber,
-      invoiceNumberKey: invoiceNumberKey(invoiceNumber),
-      createdBy: userId,
-      createdAt: now,
-      updatedAt: now
-    };
-
     try {
-      const docRef = await addDoc(collection(db, paths.invoices(orgId)), newInvoiceData);
-      return withTotals(docRef.id, newInvoiceData);
+      return await saveInvoice(db, orgId, userId, data, { invoiceNumber, invoiceNumberKey: invoiceNumberKey(invoiceNumber) });
     } catch (error) {
       console.error("Error creating invoice:", error);
       throw error;
@@ -147,18 +114,8 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
       throw new InvoiceNumberTakenError(invoiceNumber);
     }
 
-    const updatedData = {
-      ...toWrite(data),
-      invoiceNumber,
-      invoiceNumberKey: invoiceNumberKey(invoiceNumber),
-      updatedAt: new Date().toISOString()
-    };
-
     try {
-      const invoiceRef = doc(db, paths.invoice(orgId, id));
-      await updateDoc(invoiceRef, updatedData);
-      const createdAt = invoices.find(inv => inv.id === id)?.createdAt || new Date().toISOString();
-      return withTotals(id, { ...updatedData, createdAt });
+      return await saveInvoice(db, orgId, userId, data, { invoiceNumber, invoiceNumberKey: invoiceNumberKey(invoiceNumber) }, id);
     } catch (error) {
       console.error("Error updating invoice:", error);
       throw error;
@@ -192,6 +149,11 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
     await updateDoc(doc(db, paths.invoice(orgId, id)), { status, updatedAt: new Date().toISOString() });
   };
 
+  const markInvoicePaid = async (id: string) => {
+    if (!userId || !orgId) throw new Error("User must be logged in to update an invoice");
+    await markPaid(db, orgId, userId, id);
+  };
+
   const getInvoice = (id: string) => {
     return invoices.find((invoice) => invoice.id === id);
   };
@@ -206,6 +168,7 @@ export const InvoiceProvider: React.FC<InvoiceProviderProps> = ({ children }) =>
         updateInvoice,
         deleteInvoice,
         setInvoiceStatus,
+        markInvoicePaid,
         setInvoiceFields,
         getInvoice,
         loading

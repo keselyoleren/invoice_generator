@@ -223,6 +223,99 @@ describe('customers', () => {
   });
 });
 
+describe('products (F5-02)', () => {
+  const product = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+    name: 'Desain logo',
+    nameKey: 'desain logo',
+    price: 2500000,
+    currency: 'idr',
+    tax: 11,
+    createdAt: 't',
+    updatedAt: 't',
+    createdBy,
+    ...extra,
+  });
+  const col = (uid: string) => db(uid).collection(`organizations/${ORG}/products`);
+  const ref = (uid: string) => db(uid).doc(`organizations/${ORG}/products/p1`);
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc(`organizations/${ORG}/products/p1`).set(product('staff')));
+  });
+
+  it('are readable by members only', async () => {
+    await assertSucceeds(col('viewer').get());
+    await assertFails(col('stranger').get());
+  });
+
+  it('can be created by owner, admin and staff as themselves, with a valid shape', async () => {
+    for (const uid of ['owner', 'admin', 'staff']) await assertSucceeds(col(uid).add(product(uid)));
+    await assertSucceeds(col('staff').add(product('staff', { notes: 'per konsep', currency: 'usd', tax: 0, price: 0 })));
+    await assertFails(col('staff').add(product('owner')));
+    await assertFails(col('viewer').add(product('viewer')));
+    await assertFails(col('staff').add(product('staff', { name: '' })));
+    await assertFails(col('staff').add(product('staff', { name: 'x'.repeat(501) })));
+    await assertFails(col('staff').add(product('staff', { price: -1 })));
+    await assertFails(col('staff').add(product('staff', { price: '2500000' })));
+    await assertFails(col('staff').add(product('staff', { tax: 101 })));
+    await assertFails(col('staff').add(product('staff', { currency: 'eur' })));
+    await assertFails(col('staff').add(product('staff', { stock: 5 })));
+  });
+
+  it('can be edited by staff, but createdBy and createdAt are fixed', async () => {
+    await assertSucceeds(ref('staff').update({ price: 3000000, notes: '', updatedAt: 'u' }));
+    await assertFails(ref('staff').update({ createdBy: 'owner' }));
+    await assertFails(ref('staff').update({ createdAt: 'x' }));
+    await assertFails(ref('viewer').update({ price: 1 }));
+  });
+
+  it('can be deleted by owner and admin only', async () => {
+    await assertFails(ref('staff').delete());
+    await assertSucceeds(ref('admin').delete());
+  });
+});
+
+describe('orders from a Google Sheet', () => {
+  const connection = (connectedBy: string, extra: Record<string, unknown> = {}) => ({
+    spreadsheetId: 'abc', spreadsheetName: 'Pesanan', tab: 'Pesanan', columns: { name: 'Nama', product: 'Produk' }, acceptedStatus: '',
+    connectedAt: 't', connectedBy, ...extra,
+  });
+  const GROUP = 'a'.repeat(32);
+  const handled = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+    groupId: GROUP, customerName: 'Rina', items: [{ description: 'Mug', quantity: 1 }], invoiceId: 'inv1', invoiceNumber: 'INV/1', createdAt: 't', createdBy, ...extra,
+  });
+  const sheet = (uid?: string) => db(uid).doc(`organizations/${ORG}/settings/orderSheet`);
+  const record = (uid: string, id = `${GROUP}-1`) => db(uid).doc(`organizations/${ORG}/orderImports/${id}`);
+
+  it('lets owners and admins connect a sheet, and members see it', async () => {
+    await assertFails(sheet('staff').set(connection('staff')));
+    await assertFails(sheet('owner').set(connection('admin')));
+    await assertFails(sheet('owner').set(connection('owner', { accessToken: 'x' })));
+    await assertFails(sheet('owner').set(connection('owner', { columns: { other: 'x' } })));
+    await assertSucceeds(sheet('admin').set(connection('admin')));
+    await assertSucceeds(sheet('owner').set(connection('owner', { tab: 'Lain' })));
+    await assertSucceeds(sheet('viewer').get());
+    await assertFails(sheet('stranger').get());
+    await assertFails(sheet().get());
+    await assertFails(db('owner').doc(`organizations/${ORG}/settings/other`).set({ a: 1 }));
+    await assertFails(sheet('staff').delete());
+    await assertSucceeds(sheet('owner').delete());
+  });
+
+  it('lets staff record a handled order once', async () => {
+    await assertFails(record('viewer').set(handled('viewer')));
+    await assertFails(record('staff').set(handled('owner')));
+    await assertFails(record('staff', 'something-else').set(handled('staff')));
+    await assertFails(record('staff').set(handled('staff', { total: 5 })));
+    await assertSucceeds(record('staff').set(handled('staff')));
+    await assertFails(record('owner').set(handled('owner')));
+    await assertFails(record('owner').update({ invoiceId: 'x' }));
+    await assertSucceeds(record('viewer').get());
+    await assertFails(record('stranger').get());
+    await assertFails(record('viewer').delete());
+    await assertSucceeds(record('staff').delete());
+  });
+});
+
 describe('public links and sending (F5-03, F5-04)', () => {
   const TOKEN = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z';
   const invRef = (uid: string) => db(uid).doc(`organizations/${ORG}/invoices/inv1`);
@@ -255,6 +348,7 @@ describe('public links and sending (F5-03, F5-04)', () => {
     await assertFails(invRef('staff').update({ lastViewedAt: 't' }));
     await assertFails(invRef('staff').update({ viewCount: 3 }));
     await assertFails(invRef('staff').update({ sendCount: 3 }));
+    await assertFails(invRef('staff').update({ pendingClaims: 0 }));
   });
 
   it('lets members log WhatsApp and link sends, never emails', async () => {
@@ -266,6 +360,9 @@ describe('public links and sending (F5-03, F5-04)', () => {
     await assertFails(col('staff').add(entry('owner')));
     await assertFails(col('viewer').add(entry('viewer')));
     await assertFails(col('staff').add(entry('staff', { extra: 1 })));
+    await assertSucceeds(col('staff').add(entry('staff', { purpose: 'reminder' })));
+    await assertFails(col('staff').add(entry('staff', { purpose: 'other' })));
+    await assertFails(col('staff').add(entry('staff', { channel: 'link', to: '', status: 'copied', purpose: 'reminder' })));
     await assertSucceeds(col('viewer').get());
     await assertFails(col('stranger').get());
   });
@@ -275,6 +372,8 @@ describe('public links and sending (F5-03, F5-04)', () => {
     await assertSucceeds(orgRef('owner').update({ messages: { whatsapp: 'Halo {pelanggan}', emailSubject: '', emailBody: '' } }));
     await assertFails(orgRef('owner').update({ messages: { whatsapp: 'x'.repeat(2001) } }));
     await assertFails(orgRef('owner').update({ messages: { sms: 'x' } }));
+    await assertSucceeds(orgRef('owner').update({ messages: { whatsapp: '', emailSubject: '', emailBody: '', reminder: 'Halo {pelanggan}, {sisa}' } }));
+    await assertFails(orgRef('owner').update({ messages: { reminder: 'x'.repeat(2001) } }));
     await assertFails(orgRef('staff').update({ messages: { whatsapp: 'x' } }));
   });
 });
@@ -317,8 +416,9 @@ describe('isolation between workspaces', () => {
     }
   });
 
-  it('a workspace cannot point its logo at another workspace', async () => {
+  it('a workspace cannot point its logo or QRIS at another workspace', async () => {
     await assertFails(db('owner').doc(`organizations/${ORG}`).update({ logo: 'asset:orgB/logoB' }));
+    await assertFails(db('owner').doc(`organizations/${ORG}`).update({ qris: 'asset:orgB/logoB' }));
   });
 
   it('signed-out visitors see nothing', async () => {
@@ -415,6 +515,10 @@ describe('workspace schema', () => {
       logo: 'asset:org1/abc123', updatedAt: 'u', onboardingCompletedAt: 'u',
     }));
     await assertSucceeds(ref().update({ logo: '', logoMigratedAt: 'u', statusMigratedAt: 'u' }));
+    await assertSucceeds(ref().update({ qris: 'asset:org1/qris1' }));
+    await assertSucceeds(ref().update({ qris: '' }));
+    await assertSucceeds(ref().update({ signature: 'asset:org1/sig1', stamp: 'asset:org1/cap1', signerName: 'Rina', signerTitle: 'Direktur' }));
+    await assertSucceeds(ref().update({ signature: '', stamp: '', signerName: '', signerTitle: '' }));
   });
 
   it('rejects unknown fields and invalid values', async () => {
@@ -431,6 +535,14 @@ describe('workspace schema', () => {
       { numbering: { format: 'INV-{SEQ}', reset: 'weekly' } },
       { logo: 'data:image/png;base64,AAAA' },
       { logo: 'https://example.com/logo.png' },
+      { qris: 'data:image/png;base64,AAAA' },
+      { qris: 'https://example.com/qris.png' },
+      { qris: 5 },
+      { signature: 'data:image/png;base64,AAAA' },
+      { stamp: 'https://example.com/cap.png' },
+      { stamp: 'asset:orgB/logoB' },
+      { signerName: 'x'.repeat(121) },
+      { signerTitle: 5 },
       { createdAt: 'lain' },
     ];
     for (const patch of bad) {
@@ -504,6 +616,17 @@ describe('assets', () => {
     await assertFails(db('owner').doc(`organizations/${ORG}/assets/a5`).set(logo('admin')));
   });
 
+  it('can be a QRIS code', async () => {
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/q1`).set(logo('owner', { kind: 'qris' })));
+    await assertFails(db('staff').doc(`organizations/${ORG}/assets/q2`).set(logo('staff', { kind: 'qris' })));
+  });
+
+  it('can be a signature or a company stamp', async () => {
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/s1`).set(logo('owner', { kind: 'signature' })));
+    await assertSucceeds(db('owner').doc(`organizations/${ORG}/assets/c1`).set(logo('owner', { kind: 'stamp' })));
+    await assertFails(db('staff').doc(`organizations/${ORG}/assets/c2`).set(logo('staff', { kind: 'stamp' })));
+  });
+
   it('rejects other kinds, content types and oversized images', async () => {
     await assertFails(db('owner').doc(`organizations/${ORG}/assets/b1`).set(logo('owner', { kind: 'proof' })));
     await assertFails(db('owner').doc(`organizations/${ORG}/assets/b2`).set(logo('owner', { contentType: 'text/html' })));
@@ -519,20 +642,106 @@ describe('assets', () => {
   });
 });
 
-describe('legacy invoices (transition)', () => {
-  it('keep the old per-user rules so older app versions still work', async () => {
+describe('payments', () => {
+  const path = (id: string) => `organizations/${ORG}/invoices/inv1/payments/${id}`;
+  const payment = (createdBy: string, extra: Record<string, unknown> = {}) => ({
+    amount: 50,
+    date: '2026-12-04',
+    method: 'transfer',
+    note: 'Cicilan 1',
+    source: 'manual',
+    createdAt: 't',
+    createdBy,
+    ...extra,
+  });
+
+  it('are recorded by members who may edit invoices, as themselves', async () => {
+    await assertSucceeds(db('staff').doc(path('p1')).set(payment('staff')));
+    await assertSucceeds(db('owner').doc(path('p2')).set(payment('owner', { proofPath: `organizations/${ORG}/invoices/inv1/payments/p2/bukti.jpg` })));
+    await assertFails(db('viewer').doc(path('p3')).set(payment('viewer')));
+    await assertFails(db('stranger').doc(path('p4')).set(payment('stranger')));
+    await assertFails(db('staff').doc(path('p5')).set(payment('owner')));
+  });
+
+  it('must be a positive amount with a date, a known method and a proof next to it', async () => {
+    const bad: Record<string, unknown>[] = [
+      { amount: 0 },
+      { amount: -5 },
+      { amount: '50' },
+      { amount: 2e12 },
+      { date: '4 Des' },
+      { method: 'barter' },
+      { source: 'gateway' },
+      { note: 'x'.repeat(501) },
+      { proofPath: 'organizations/orgB/invoices/inv1/payments/p6/x.jpg' },
+      { proofPath: `organizations/${ORG}/invoices/inv1/payments/other/x.jpg` },
+      { extra: true },
+    ];
+    for (const patch of bad) await assertFails(db('owner').doc(path('p6')).set(payment('owner', patch)));
+  });
+
+  it('are read by members only and never changed', async () => {
+    await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc(path('p1')).set(payment('staff')));
+    await assertSucceeds(db('viewer').doc(path('p1')).get());
+    await assertFails(db('stranger').doc(path('p1')).get());
+    await assertFails(db('owner').doc(path('p1')).update({ amount: 60 }));
+  });
+
+  it('are removed by owners and admins, or by staff who recorded them', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      for (const id of ['d1', 'd2', 'd3']) await ctx.firestore().doc(path(id)).set(payment(id === 'd3' ? 'owner' : 'staff'));
+    });
+    await assertSucceeds(db('staff').doc(path('d1')).delete());
+    await assertSucceeds(db('admin').doc(path('d2')).delete());
+    await assertFails(db('staff').doc(path('d3')).delete());
+    await assertFails(db('viewer').doc(path('d3')).delete());
+  });
+
+  it('are added up into amountPaid by members who may record them', async () => {
+    const inv = (uid: string, id = 'inv1') => db(uid).doc(`organizations/${ORG}/invoices/${id}`);
+    await assertSucceeds(inv('staff').update({ amountPaid: 100, status: 'partially_paid' }));
+    await assertSucceeds(inv('owner', 'inv2').set(invoice('owner', { amountPaid: 100 })));
+    await assertFails(inv('viewer').update({ amountPaid: 200 }));
+    await assertFails(inv('stranger').update({ amountPaid: 200 }));
+    for (const amountPaid of [-1, '100', 1e16]) await assertFails(inv('owner').update({ amountPaid }));
+    // The totals stay with the server.
+    await assertFails(inv('owner').update({ amountPaid: 200, balanceDue: 0 }));
+  });
+});
+
+describe('payment claims ("Saya sudah bayar")', () => {
+  const path = (id: string) => `organizations/${ORG}/invoices/inv1/claims/${id}`;
+  const claim = { amount: 50, date: '2026-12-04', method: 'transfer', status: 'pending', createdAt: 't' };
+
+  it('are read by members and written only by the server', async () => {
+    await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc(path('c1')).set(claim));
+    await assertSucceeds(db('viewer').doc(path('c1')).get());
+    await assertFails(db('stranger').doc(path('c1')).get());
+    await assertFails(env.unauthenticatedContext().firestore().doc(path('c1')).get());
+    await assertFails(env.unauthenticatedContext().firestore().doc(path('c2')).set(claim));
+    await assertFails(db('owner').doc(path('c3')).set(claim));
+    await assertFails(db('owner').doc(path('c1')).update({ status: 'accepted' }));
+    await assertFails(db('owner').doc(path('c1')).delete());
+  });
+});
+
+describe('legacy invoices (read-only)', () => {
+  it('can be read by their owner, so the workspace migration can copy them', async () => {
     await assertSucceeds(db('owner').doc('invoices/legacy1').get());
     await assertSucceeds(db('owner').collection('invoices').where('userId', '==', 'owner').get());
-    await assertSucceeds(db('owner').doc('invoices/legacy1').update({ total: 6 }));
-    await assertSucceeds(db('owner').collection('invoices').add({ userId: 'owner' }));
-    await assertSucceeds(db('owner').doc('invoices/legacy1').delete());
+  });
+
+  it('cannot be written by anyone, owner included', async () => {
+    await assertFails(db('owner').doc('invoices/legacy1').update({ total: 6 }));
+    await assertFails(db('owner').doc('invoices/legacy1').set({ userId: 'owner', total: 6 }));
+    await assertFails(db('owner').collection('invoices').add({ userId: 'owner' }));
+    await assertFails(db('owner').doc('invoices/legacy1').delete());
   });
 
   it('are closed to everyone else', async () => {
     await assertFails(db('staff').doc('invoices/legacy1').get());
-    await assertFails(db('staff').collection('invoices').add({ userId: 'owner' }));
-    await assertFails(db('staff').doc('invoices/legacy1').update({ total: 7 }));
-    await assertFails(db('owner').doc('invoices/legacy1').update({ userId: 'staff' }));
+    await assertFails(db('staff').collection('invoices').where('userId', '==', 'owner').get());
+    await assertFails(db('staff').collection('invoices').add({ userId: 'staff' }));
     await assertFails(db().doc('invoices/legacy1').get());
   });
 });

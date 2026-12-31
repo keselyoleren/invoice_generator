@@ -1,4 +1,4 @@
-import { FileText, LayoutDashboard, Settings, Users, type LucideIcon } from 'lucide-react';
+import { ClipboardList, FileText, LayoutDashboard, Package, Settings, Users, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   to: string;
@@ -6,6 +6,11 @@ export interface NavItem {
   icon: LucideIcon;
   /** Active only on this exact path (for "/"). */
   end?: boolean;
+  /**
+   * Left out of the bottom navigation on phones, which has room for four
+   * pages; reached from the account menu there instead.
+   */
+  desktopOnly?: boolean;
 }
 
 /**
@@ -15,7 +20,9 @@ export interface NavItem {
 export const MAIN_NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/invoices', label: 'Invoice', icon: FileText },
+  { to: '/orders', label: 'Pesanan', icon: ClipboardList, desktopOnly: true },
   { to: '/customers', label: 'Pelanggan', icon: Users },
+  { to: '/products', label: 'Produk', icon: Package, desktopOnly: true },
 ];
 
 /** Shown apart from the main menu: at the bottom of the sidebar. */
@@ -29,5 +36,7 @@ export const ROUTES = {
   editInvoice: (id: string) => `/invoices/${id}/edit`,
   customers: '/customers',
   customer: (id: string) => `/customers/${id}`,
+  products: '/products',
+  orders: '/orders',
   settings: '/settings',
 } as const;

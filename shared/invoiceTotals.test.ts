@@ -116,3 +116,15 @@ describe('totalsPatch', () => {
     }
   });
 });
+
+describe('calculateTotals with recorded payments (F5-05)', () => {
+  it('takes the payments off the balance', () => {
+    expect(calculateTotals({ items, status: 'partially_paid', amountPaid: 360_000 }).balanceDue).toBe(1_000_000);
+    expect(calculateTotals({ items, status: 'paid', amountPaid: 2_000_000 }).balanceDue).toBe(0);
+  });
+
+  it('counts a down payment of an earlier version on top of the payments', () => {
+    const r = calculateTotals({ items, status: 'partially_paid', downPaymentMode: 'amount', downPaymentAmount: 360_000, amountPaid: 500_000 });
+    expect(r.balanceDue).toBe(500_000);
+  });
+});

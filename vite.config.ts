@@ -9,6 +9,9 @@ export default defineConfig({
   plugins: [react()],
   optimizeDeps: {
     exclude: ['lucide-react'],
+    // Loaded only when a PDF is made; pre-bundled up front so the dev server
+    // does not stop to optimize it (and reload) on the first download.
+    include: ['@react-pdf/renderer'],
   },
   server: {
     headers: {

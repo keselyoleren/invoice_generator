@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Copy, Download, Eye, Pencil, Send, Trash2 } from 'lucide-react';
+import { BellRing, CheckCircle2, Copy, Download, Eye, Pencil, Send, Trash2 } from 'lucide-react';
 import ConfirmDialog from '../components/ConfirmDialog';
 import type { DropdownItem } from '../components/ui';
 import { useInvoices } from '../context/InvoiceContext';
@@ -8,6 +8,7 @@ import { useOrg } from '../context/OrgContext';
 import { useToast } from '../context/ToastContext';
 import { ROUTES } from '../config/navigation';
 import { normalizeStatus } from '../../shared/invoiceStatus';
+import { canRemind } from '../utils/reminders';
 import type { NewInvoiceState } from '../utils/invoicePrefill';
 import type { Invoice } from '../types/invoice';
 
@@ -18,7 +19,7 @@ import type { Invoice } from '../types/invoice';
  */
 export const useInvoiceActions = () => {
   const navigate = useNavigate();
-  const { invoices, deleteInvoice, setInvoiceStatus } = useInvoices();
+  const { invoices, deleteInvoice, markInvoicePaid } = useInvoices();
   const { role } = useOrg();
   const { showToast } = useToast();
   const [pending, setPending] = useState<Invoice[] | null>(null);
@@ -43,6 +44,9 @@ export const useInvoiceActions = () => {
     if (!omit.has('edit')) items.push({ label: 'Edit', icon: <Pencil size={16} />, onSelect: () => navigate(ROUTES.editInvoice(inv.id)) });
     if (!omit.has('send') && canEdit && normalizeStatus(inv.status) !== 'void') {
       items.push({ label: 'Kirim WA / Email', icon: <Send size={16} />, onSelect: () => navigate(ROUTES.invoice(inv.id), { state: { send: 'whatsapp' } }) });
+    }
+    if (canEdit && canRemind(inv)) {
+      items.push({ label: 'Ingatkan pembayaran', icon: <BellRing size={16} />, onSelect: () => navigate(ROUTES.invoice(inv.id), { state: { send: 'reminder' } }) });
     }
     items.push({ label: 'Duplikat', icon: <Copy size={16} />, onSelect: () => startNew({ duplicateOf: inv }) });
     if (!omit.has('download')) {
@@ -78,10 +82,20 @@ export const useInvoiceActions = () => {
     afterDelete.current?.(pending.filter((_, i) => results[i].status === 'fulfilled').map(inv => inv.id));
   };
 
-  /** Marks open invoices as paid; returns how many were changed. */
+  /**
+   * Marks open invoices as paid, recording what each still had to receive as a
+   * payment; returns how many were changed. One after another: a settlement
+   * invoice and its DP invoice may both be in the list.
+   */
   const markPaid = async (list: Invoice[]) => {
     const open = list.filter(inv => ['sent', 'partially_paid', 'draft'].includes(normalizeStatus(inv.status)));
-    const results = await Promise.allSettled(open.map(inv => setInvoiceStatus(inv.id, 'paid')));
+    const results: PromiseSettledResult<void>[] = [];
+    for (const inv of open) {
+      results.push(await markInvoicePaid(inv.id).then(
+        () => ({ status: 'fulfilled', value: undefined }) as const,
+        (reason: unknown) => ({ status: 'rejected', reason }) as const
+      ));
+    }
     const failed = results.filter(r => r.status === 'rejected').length;
     if (failed) showToast(`${failed} invoice gagal diubah`, 'error');
     else showToast(open.length ? `${open.length} invoice ditandai lunas` : 'Tidak ada invoice yang belum lunas', open.length ? 'success' : 'info');

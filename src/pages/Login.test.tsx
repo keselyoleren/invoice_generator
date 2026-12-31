@@ -17,9 +17,9 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 
 const authError = (code: string) => Object.assign(new Error(code), { code });
 
-const renderLogin = () => {
+const renderLogin = (path = '/login') => {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <Login />
     </MemoryRouter>
   );
@@ -29,6 +29,14 @@ const renderLogin = () => {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('Login from a sign-up button', () => {
+  it('opens on the sign-up form', () => {
+    renderLogin('/login?daftar');
+    expect(screen.getByLabelText('Nama')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Daftar dengan Google' })).toBeInTheDocument();
+  });
 });
 
 describe('Login with email', () => {

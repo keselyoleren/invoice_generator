@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, Eye, Link2, Mail, MessageCircle, MoreHorizontal, RefreshCw, Unlink } from 'lucide-react';
+import { BellRing, Check, Copy, ExternalLink, Eye, Link2, Mail, MessageCircle, MoreHorizontal, RefreshCw, Unlink } from 'lucide-react';
 import ConfirmDialog from '../ConfirmDialog';
 import { Button, Card, Dropdown } from '../ui';
 import { db } from '../../config/firebase';
@@ -7,32 +7,28 @@ import { useAuth } from '../../context/AuthContext';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useOrg } from '../../context/OrgContext';
 import { useToast } from '../../context/ToastContext';
-import { useDeliveries } from '../../hooks/useDeliveries';
 import { generatePublicToken, logDelivery, publicInvoiceUrl } from '../../services/sharing';
 import { formatDateTime } from '../../utils/format';
-import type { Invoice, InvoiceDelivery } from '../../types/invoice';
-import type { SendChannel } from './SendDialog';
+import type { Invoice } from '../../types/invoice';
+import type { SendChannel, SendPurpose } from './SendDialog';
+import { canRemind } from '../../utils/reminders';
 
-const CHANNEL_LABEL: Record<InvoiceDelivery['channel'], string> = { whatsapp: 'WhatsApp', email: 'Email', link: 'Link disalin' };
-
-const deliveryText = (d: InvoiceDelivery) => {
-  if (d.channel === 'link') return 'Link disalin';
-  if (d.channel === 'whatsapp') return d.to ? `WhatsApp ke +${d.to}` : 'WhatsApp (pilih kontak)';
-  if (d.status === 'failed') return `Email ke ${d.to} gagal`;
-  return `Email ke ${d.to}${d.simulated ? ' (emulator)' : ''}`;
-};
+interface ShareCardProps {
+  invoice: Invoice;
+  onSend: (channel: SendChannel, purpose?: SendPurpose) => void;
+}
 
 /**
  * The invoice's public link and sending (F5-03, F5-04): make, copy, replace
- * or turn off the link; send by WhatsApp or email; see when the customer
- * opened it and what was sent.
+ * or turn off the link; send by WhatsApp or email; remind the customer to pay
+ * what is still owed; see when the customer opened it. What was sent is in
+ * the activity timeline (ActivityCard).
  */
-const ShareCard = ({ invoice, onSend }: { invoice: Invoice; onSend: (channel: SendChannel) => void }) => {
+const ShareCard = ({ invoice, onSend }: ShareCardProps) => {
   const { user } = useAuth();
   const { orgId, role } = useOrg();
   const { setInvoiceFields } = useInvoices();
   const { showToast } = useToast();
-  const deliveries = useDeliveries(invoice.id);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'regenerate' | 'revoke' | null>(null);
@@ -132,22 +128,11 @@ const ShareCard = ({ invoice, onSend }: { invoice: Invoice; onSend: (channel: Se
           <Button size="sm" variant="secondary" icon={<Mail size={14} />} onClick={() => onSend('email')}>
             Email
           </Button>
-        </div>
-      )}
-
-      {deliveries && deliveries.length > 0 && (
-        <div className="mt-4 border-t border-neutral-100 pt-3">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">Riwayat pengiriman</h3>
-          <ul className="space-y-1.5">
-            {deliveries.slice(0, 5).map(d => (
-              <li key={d.id} className="flex items-start justify-between gap-2 text-xs">
-                <span className={d.status === 'failed' ? 'text-danger-700' : 'text-neutral-700'} title={CHANNEL_LABEL[d.channel]}>
-                  {deliveryText(d)}
-                </span>
-                <span className="shrink-0 text-neutral-400">{formatDateTime(d.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
+          {canRemind(invoice) && (
+            <Button size="sm" variant="secondary" className="col-span-2" icon={<BellRing size={14} />} onClick={() => onSend('whatsapp', 'reminder')}>
+              Ingatkan pembayaran
+            </Button>
+          )}
         </div>
       )}
 

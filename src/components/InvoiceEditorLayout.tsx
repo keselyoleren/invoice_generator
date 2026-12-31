@@ -48,7 +48,7 @@ const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, c
   const onPreviewChange = useCallback((data: InvoiceFormData) => setDraft(data), []);
   const live = draft ? previewInvoice(draft, invoice) : invoice;
 
-  const { exportPdf, isExporting, captureArea } = usePdfExport(invoice, template, fallbackName);
+  const { exportPdf, isExporting } = usePdfExport(invoice, template, fallbackName);
 
   const switchTab = (tab: MobileTab) => {
     setMobileTab(tab);
@@ -113,7 +113,6 @@ const InvoiceEditorLayout = ({ title, subtitle, banner, invoice, fallbackName, c
         </aside>
       </div>
 
-      {captureArea}
     </div>
   );
 };

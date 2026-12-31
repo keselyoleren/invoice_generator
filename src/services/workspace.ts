@@ -29,8 +29,16 @@ export const paths = {
   member: (orgId: string, uid: string) => `organizations/${orgId}/members/${uid}`,
   invoices: (orgId: string) => `organizations/${orgId}/invoices`,
   invoice: (orgId: string, id: string) => `organizations/${orgId}/invoices/${id}`,
+  payments: (orgId: string, invoiceId: string) => `organizations/${orgId}/invoices/${invoiceId}/payments`,
+  payment: (orgId: string, invoiceId: string, id: string) => `organizations/${orgId}/invoices/${invoiceId}/payments/${id}`,
+  claims: (orgId: string, invoiceId: string) => `organizations/${orgId}/invoices/${invoiceId}/claims`,
   customers: (orgId: string) => `organizations/${orgId}/customers`,
   customer: (orgId: string, id: string) => `organizations/${orgId}/customers/${id}`,
+  products: (orgId: string) => `organizations/${orgId}/products`,
+  product: (orgId: string, id: string) => `organizations/${orgId}/products/${id}`,
+  orderSheet: (orgId: string) => `organizations/${orgId}/settings/orderSheet`,
+  orderImports: (orgId: string) => `organizations/${orgId}/orderImports`,
+  orderImport: (orgId: string, id: string) => `organizations/${orgId}/orderImports/${id}`,
   legacyInvoices: () => 'invoices',
 };
 

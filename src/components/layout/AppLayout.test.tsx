@@ -45,6 +45,16 @@ describe('AppLayout', () => {
     expect(screen.getByText('halaman invoice')).toBeInTheDocument();
   });
 
+  it('lists products in the sidebar and, on phones, in the account menu', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    const [sidebar, bottom] = screen.getAllByRole('navigation', { name: 'Menu utama' });
+    expect(within(sidebar).getByRole('link', { name: 'Produk' })).toHaveAttribute('href', '/products');
+    expect(within(bottom).queryByRole('link', { name: 'Produk' })).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Menu akun' })[1]);
+    expect(await screen.findByRole('menuitem', { name: 'Produk' })).toBeInTheDocument();
+  });
+
   it('hides the bottom navigation in the invoice editor', () => {
     renderAt('/invoices/new');
     expect(screen.getAllByRole('navigation', { name: 'Menu utama' })).toHaveLength(1);

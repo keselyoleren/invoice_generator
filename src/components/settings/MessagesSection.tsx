@@ -8,10 +8,12 @@ const FIELDS: { key: keyof MessageTemplates; label: string; rows?: number; max: 
   { key: 'whatsapp', label: 'Pesan WhatsApp', rows: 7, max: 2000 },
   { key: 'emailSubject', label: 'Subjek email', max: 200 },
   { key: 'emailBody', label: 'Isi email', rows: 9, max: 5000 },
+  { key: 'reminder', label: 'Pengingat pembayaran (WhatsApp)', rows: 7, max: 2000 },
 ];
 
 /**
- * Texts used when sending an invoice (F5-04). Empty means the default, which
+ * Texts used when sending an invoice (F5-04) and when reminding a customer
+ * to pay what is still owed. Empty means the default, which
  * follows the invoice's language; a written text is used for every invoice.
  */
 export const MessagesSection = ({ profile, onChange, readOnly }: SectionProps) => {

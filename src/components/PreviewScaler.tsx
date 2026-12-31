@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { A4_HEIGHT_MM, A4_WIDTH_MM } from '../utils/pdf';
 
 interface PreviewScalerProps {
   children: React.ReactNode;
   className?: string;
 }
 
+const A4_WIDTH_MM = 210;
+const A4_HEIGHT_MM = 297;
 const MM_TO_PX = 3.7795275591;
 const A4_WIDTH_PX = A4_WIDTH_MM * MM_TO_PX;
 const A4_HEIGHT_PX = A4_HEIGHT_MM * MM_TO_PX;

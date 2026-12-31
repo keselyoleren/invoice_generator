@@ -6,18 +6,18 @@ import { emailHtml, isEmail, pdfFilename, senderAddress } from '../../shared/ema
 import { isPublicToken } from '../../shared/publicInvoice';
 
 /** API key of Resend (resend.com). Set with `firebase functions:secrets:set RESEND_API_KEY`. */
-const RESEND_API_KEY = defineSecret('RESEND_API_KEY');
+export const RESEND_API_KEY = defineSecret('RESEND_API_KEY');
 /**
  * Sending address on a domain verified at Resend, e.g. `Tagihin <invoice@tagihin.app>`,
  * from functions/.env. Resend's test sender works only for the account's own email.
  * (Plain environment values: the emulator asks for every defined parameter.)
  */
-const emailFrom = () => (process.env.EMAIL_FROM ?? '').trim() || 'Tagihin <onboarding@resend.dev>';
+export const emailFrom = () => (process.env.EMAIL_FROM ?? '').trim() || 'Tagihin <onboarding@resend.dev>';
 /**
  * Address of the deployed app for the invoice link, e.g. https://tagihin.app,
  * from functions/.env. Optional: without it the app's own address is used.
  */
-const appUrl = () => (process.env.APP_URL ?? '').trim();
+export const appUrl = () => (process.env.APP_URL ?? '').trim();
 
 /** Emails one workspace can send per day (UTC), against abuse of the sending domain. */
 const DAILY_LIMIT = 100;
@@ -37,14 +37,37 @@ interface SendRequest {
 const text = (value: unknown, min: number, max: number) =>
   typeof value === 'string' && value.trim().length >= min && value.length <= max ? value.trim() : null;
 
-const emulated = () => process.env.FUNCTIONS_EMULATOR === 'true';
+export const emulated = () => process.env.FUNCTIONS_EMULATOR === 'true';
 
-const apiKey = () => {
+export const apiKey = () => {
   try {
     return RESEND_API_KEY.value();
   } catch {
     return '';
   }
+};
+
+/** An email as Resend takes it. */
+export interface OutgoingEmail {
+  from: string;
+  to: string[];
+  reply_to?: string;
+  subject: string;
+  text: string;
+  html: string;
+  attachments?: { filename: string; content: string }[];
+}
+
+/** Sends through Resend; returns its message id. Throws when Resend refuses. */
+export const postEmail = async (key: string, email: OutgoingEmail): Promise<string> => {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(email),
+  });
+  const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+  if (!res.ok) throw new Error(body.message || `Resend ${res.status}`);
+  return body.id ?? '';
 };
 
 /**
@@ -125,14 +148,8 @@ export const sendInvoiceEmail = onCall({ secrets: [RESEND_API_KEY], memory: '512
   let providerId = '';
   try {
     if (key) {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(email),
-      });
-      const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
-      if (!res.ok) throw new Error(body.message || `Resend ${res.status}`);
-      providerId = body.id ?? '';
+      // The attachment was checked to be base64 text above.
+      providerId = await postEmail(key, email as OutgoingEmail);
     } else {
       logger.info('Email not sent (emulator without RESEND_API_KEY)', { to, subject, attachment: attachment?.filename });
     }
